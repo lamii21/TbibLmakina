@@ -1,0 +1,21 @@
+{
+  "app": {
+    "name": "TbibLmakina",
+    "tagline": "GMAO pour PME industrielles",
+    "slogan": "Tbib lmakina, ta bla réseau"
+  },
+  "health": {
+    "title": "État du système",
+    "checking": "Vérification de la connexion à l'API…",
+    "connected": "API connectée",
+    "disconnected": "API injoignable",
+    "database": "Base de données : {{status}}",
+    "version": "Version {{version}}",
+    "retry": "Réessayer"
+  },
+  "language": {
+    "label": "Langue",
+    "fr": "Français",
+    "ar": "العربية"
+  }
+}

@@ -1,0 +1,35 @@
+# Environnement
+.env
+*.env.local
+
+# IDE / OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.iml
+.DS_Store
+Thumbs.db
+
+# Java / Maven
+api/target/
+!api/.mvn/wrapper/maven-wrapper.jar
+
+# Node
+node_modules/
+web/dist/
+web/coverage/
+*.tsbuildinfo
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+ai/models_store/*.joblib
+
+# Logs
+*.log

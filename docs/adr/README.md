@@ -1,0 +1,11 @@
+# Décisions d'architecture (ADR)
+
+Chaque décision structurante est consignée dans un fichier `NNNN-titre.md`
+(format : Contexte, Décision, Conséquences). Une ADR acceptée n'est jamais
+modifiée : on la remplace par une nouvelle ADR qui la marque « Remplacée ».
+
+| N°   | Titre                                         | Statut   |
+|------|-----------------------------------------------|----------|
+| 0001 | [Monorepo](0001-monorepo.md)                  | Acceptée |
+| 0002 | [Identifiants UUID v7](0002-uuid-v7.md)       | Acceptée |
+| 0003 | [Suppression logique](0003-soft-delete.md)    | Acceptée |
