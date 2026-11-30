@@ -9,3 +9,4 @@ modifiée : on la remplace par une nouvelle ADR qui la marque « Remplacée ».
 | 0001 | [Monorepo](0001-monorepo.md)                  | Acceptée |
 | 0002 | [Identifiants UUID v7](0002-uuid-v7.md)       | Acceptée |
 | 0003 | [Suppression logique](0003-soft-delete.md)    | Acceptée |
+| 0004 | [Sorties de stock : technicien et magasinier](0004-sorties-de-stock.md) | Acceptée |
