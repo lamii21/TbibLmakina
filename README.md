@@ -46,12 +46,55 @@ Puis ouvrir :
 |---------|-----|
 | Back-office web | http://localhost:3000 (affiche « API connectée ») |
 | API — health check | http://localhost:8080/api/health |
-| API — Swagger UI | http://localhost:8080/swagger-ui.html |
+| API — Swagger UI | http://localhost:8080/swagger-ui |
 | Service IA | http://localhost:8000/docs |
 | Console MinIO | http://localhost:9090 |
 | Broker MQTT | `localhost:1883` (WebSocket `9001`) |
 
 Les valeurs par défaut conviennent au développement. Pour les modifier, copiez `.env.example` vers `.env`.
+
+### Ports déjà utilisés
+
+Si un autre projet occupe déjà un port (8080, 9000, 5432…), `docker compose up` échoue avec « port is already allocated ». Décalez seulement les ports exposés sur votre machine, dans `.env` :
+
+```bash
+API_PORT=8088
+MINIO_API_PORT=9100
+MINIO_CONSOLE_PORT=9190
+MQTT_WS_PORT=9011
+POSTGRES_PORT=5433
+```
+
+Les services continuent de communiquer entre eux sur leurs ports internes ; le web, servi sur le port 3000, relaie `/api` vers l'API.
+
+## Comptes de démonstration
+
+Au premier démarrage, le profil `demo` (actif par défaut) crée une PME **fictive**, Atlas Emboutissage SARL. Elle comprend :
+- 2 sites (Casablanca et Tanger) ;
+- 6 lignes de production ;
+- 40 équipements : presses, tours et centres CNC, compresseurs, convoyeurs, robots de soudure, four, groupe électrogène… ;
+- les 12 comptes ci-dessous.
+
+**Mot de passe commun à tous les comptes : `Demo@2026!`**
+
+| Rôle | Nom | E-mail | Site |
+|---|---|---|---|
+| Administrateur | Youssef El Amrani | `youssef.elamrani@atlas-demo.test` | Tous |
+| Responsable maintenance | Khadija Benjelloun | `khadija.benjelloun@atlas-demo.test` | Casablanca |
+| Responsable maintenance | Rachid Tazi | `rachid.tazi@atlas-demo.test` | Tanger |
+| Technicien | Hamza Ouazzani | `hamza.ouazzani@atlas-demo.test` | Casablanca |
+| Technicien | Soufiane Alaoui | `soufiane.alaoui@atlas-demo.test` | Casablanca |
+| Technicien | Imane Berrada | `imane.berrada@atlas-demo.test` | Casablanca |
+| Technicien | Mehdi Chraibi | `mehdi.chraibi@atlas-demo.test` | Tanger |
+| Technicien | Ayoub Lahlou | `ayoub.lahlou@atlas-demo.test` | Tanger |
+| Opérateur de production | Fatima Zahra Idrissi | `fatimazahra.idrissi@atlas-demo.test` | Casablanca |
+| Opérateur de production | Omar Bennani | `omar.bennani@atlas-demo.test` | Tanger |
+| Magasinier | Nadia Fassi | `nadia.fassi@atlas-demo.test` | Casablanca |
+| Direction | Karim Sefrioui | `karim.sefrioui@atlas-demo.test` | Tous |
+
+Les personnes, l'entreprise et les fournisseurs sont fictifs. Le domaine `.test` est réservé et ne reçoit pas d'e-mails. Pour réinitialiser les données : `docker compose down -v && docker compose up --build`.
+
+> ⚠️ Ces comptes et le secret JWT par défaut servent **uniquement à la démonstration**. Avant tout déploiement réel, retirez le profil `demo` et définissez `JWT_SECRET`, `POSTGRES_PASSWORD` et `MINIO_ROOT_PASSWORD`.
 
 ## Développement
 
@@ -65,3 +108,9 @@ cd mobile && flutter analyze && flutter test                    # Mobile
 ```
 
 La CI GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) exécute ces mêmes vérifications à chaque push et pull request.
+
+## À faire plus tard
+
+| Sujet | Détail | Phase prévue |
+|---|---|---|
+| Taille du bundle web | Vite signale un bundle JavaScript de plus de 500 Ko (polices Inter et Noto Sans Arabic comprises). Prévoir un découpage par page (`React.lazy`) et une réduction des sous-ensembles de polices. | Phase 10 |

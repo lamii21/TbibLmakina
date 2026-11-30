@@ -20,8 +20,8 @@ jobs:
       simulator: ${{ steps.filter.outputs.simulator }}
       mobile: ${{ steps.filter.outputs.mobile }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: dorny/paths-filter@v3
+      - uses: actions/checkout@v5
+      - uses: dorny/paths-filter@v4
         id: filter
         with:
           filters: |
@@ -40,14 +40,52 @@ jobs:
       run:
         working-directory: api
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
           cache: maven
-      # verify = tests unitaires + tests d'intégration Testcontainers (Docker dispo sur ubuntu-latest)
+      # verify = tests unitaires (surefire) + tests d'intégration Testcontainers (failsafe, *IT).
+      # Docker est disponible sur ubuntu-latest ; CI=true rend les tests d'intégration obligatoires
+      # (DockerRequiredInCi) : sans Docker, ils échouent au lieu d'être ignorés.
       - run: ./mvnw -B verify
+      - name: Bilan des tests (aucun test d'intégration ignoré)
+        if: always()
+        run: |
+          summarize() {
+            local dir=$1 label=$2
+            local tests=0 failures=0 errors=0 skipped=0
+            for f in "$dir"/TEST-*.xml; do
+              [ -f "$f" ] || continue
+              line=$(grep -m1 -o '<testsuite [^>]*>' "$f")
+              for k in tests failures errors skipped; do
+                v=$(echo "$line" | grep -o " $k=\"[0-9]*\"" | grep -o '[0-9]*')
+                eval "$k=\$(( $k + ${v:-0} ))"
+              done
+            done
+            echo "| $label | $tests | $failures | $errors | $skipped |" >> "$GITHUB_STEP_SUMMARY"
+            echo "$label: tests=$tests failures=$failures errors=$errors skipped=$skipped"
+            [ "$label" != "Intégration (failsafe)" ] || { IT_TESTS=$tests; IT_SKIPPED=$skipped; }
+          }
+          echo "### API — résultats des tests" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Suite | Tests | Échecs | Erreurs | Ignorés |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|---|---|---|---|---|" >> "$GITHUB_STEP_SUMMARY"
+          summarize target/surefire-reports "Unitaires (surefire)"
+          summarize target/failsafe-reports "Intégration (failsafe)"
+          if [ "${IT_TESTS:-0}" -eq 0 ] || [ "${IT_SKIPPED:-0}" -ne 0 ]; then
+            echo "::error::Tests d'intégration absents ou ignorés (tests=${IT_TESTS:-0}, skipped=${IT_SKIPPED:-0})"
+            exit 1
+          fi
+      - name: Rapports de tests (en cas d'échec)
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: api-test-reports
+          path: |
+            api/target/surefire-reports
+            api/target/failsafe-reports
+          retention-days: 7
 
   web:
     name: Web (React)
@@ -58,8 +96,8 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
           cache: npm
@@ -78,8 +116,8 @@ jobs:
       run:
         working-directory: ai
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
           cache: pip
@@ -97,8 +135,8 @@ jobs:
       run:
         working-directory: simulator
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
           cache: pip
@@ -116,10 +154,13 @@ jobs:
       run:
         working-directory: mobile
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+      # Version stable figée = celle de l'équipe (voir CLAUDE.md, « Versions de référence »).
+      # Une montée de version se fait volontairement, dans une PR dédiée, en corrigeant le code déprécié.
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: 3.47.9
           cache: true
       - run: flutter pub get
       - run: flutter analyze

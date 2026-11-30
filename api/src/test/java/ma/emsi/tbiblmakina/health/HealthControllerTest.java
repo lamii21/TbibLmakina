@@ -2,33 +2,22 @@ package ma.emsi.tbiblmakina.health;
 
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
-import ma.emsi.tbiblmakina.config.SecurityConfig;
+import ma.emsi.tbiblmakina.support.WebSliceTestConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.mock.mockito.MockBean;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(HealthController.class)
-@Import({SecurityConfig.class, HealthControllerTest.FixedClock.class})
+@Import(WebSliceTestConfig.class)
 class HealthControllerTest {
-
-    @TestConfiguration
-    static class FixedClock {
-        @Bean
-        Clock clock() {
-            return Clock.fixed(Instant.parse("2026-11-29T10:00:00Z"), ZoneOffset.UTC);
-        }
-    }
 
     @Autowired
     private MockMvc mockMvc;
@@ -58,7 +47,12 @@ class HealthControllerTest {
     }
 
     @Test
-    void otherEndpointsRequireAuthentication() throws Exception {
-        mockMvc.perform(get("/api/anything")).andExpect(status().isUnauthorized());
+    void otherEndpointsRequireAuthenticationWithUniformErrorFormat() throws Exception {
+        mockMvc.perform(get("/api/anything"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"))
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.traceId").isNotEmpty());
     }
 }

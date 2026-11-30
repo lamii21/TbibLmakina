@@ -1,0 +1,103 @@
+package ma.emsi.tbiblmakina.security;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.stream.Stream;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.convert.converter.Converter;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.AbstractAuthenticationToken;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+/**
+ * API sans état : access token JWT dans l'en-tête Authorization (ENF-20).
+ * RBAC appliqué côté API (ENF-21) : règles d'URL ci-dessous + {@code @PreAuthorize} sur
+ * chaque endpoint protégé (défense en profondeur).
+ *
+ * <p>CSRF désactivé : l'API n'utilise pas de cookie de session. Le seul cookie (refresh token)
+ * est HttpOnly, SameSite=Strict et limité à /api/auth.
+ */
+@Configuration
+@EnableWebSecurity
+@EnableMethodSecurity
+public class SecurityConfig {
+
+    @Bean
+    SecurityFilterChain securityFilterChain(HttpSecurity http, ProblemResponseWriter problemWriter)
+            throws Exception {
+        return http
+                .csrf(AbstractHttpConfigurer::disable)
+                .cors(Customizer.withDefaults())
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .httpBasic(AbstractHttpConfigurer::disable)
+                .formLogin(AbstractHttpConfigurer::disable)
+                .logout(AbstractHttpConfigurer::disable)
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/refresh", "/api/auth/logout")
+                        .permitAll()
+                        .requestMatchers("/actuator/health/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui",
+                                "/swagger-ui.html").permitAll()
+                        .requestMatchers("/api/admin/**").hasRole(RoleCode.ADMIN.name())
+                        // Référentiels : lecture pour tout utilisateur authentifié, écriture ADMIN.
+                        .requestMatchers(HttpMethod.POST, "/api/sites/**", "/api/areas/**")
+                        .hasAuthority(Permission.REFERENTIAL_MANAGE.name())
+                        .requestMatchers(HttpMethod.PUT, "/api/sites/**", "/api/areas/**")
+                        .hasAuthority(Permission.REFERENTIAL_MANAGE.name())
+                        .requestMatchers(HttpMethod.DELETE, "/api/sites/**", "/api/areas/**")
+                        .hasAuthority(Permission.REFERENTIAL_MANAGE.name())
+                        .anyRequest().authenticated())
+                .oauth2ResourceServer(oauth -> oauth
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
+                        .authenticationEntryPoint(problemWriter.authenticationEntryPoint())
+                        .accessDeniedHandler(problemWriter.accessDeniedHandler()))
+                .exceptionHandling(e -> e
+                        .authenticationEntryPoint(problemWriter.authenticationEntryPoint())
+                        .accessDeniedHandler(problemWriter.accessDeniedHandler()))
+                .build();
+    }
+
+    /** Autorités = permissions (claim "perms") + rôles préfixés ROLE_ (claim "roles"). */
+    static Converter<Jwt, AbstractAuthenticationToken> jwtAuthenticationConverter() {
+        return jwt -> {
+            Collection<GrantedAuthority> authorities = Stream.concat(
+                            claimAsList(jwt, JwtTokenService.CLAIM_PERMISSIONS).stream(),
+                            claimAsList(jwt, JwtTokenService.CLAIM_ROLES).stream().map(role -> "ROLE_" + role))
+                    .<GrantedAuthority>map(SimpleGrantedAuthority::new)
+                    .toList();
+            return new JwtAuthenticationToken(jwt, authorities, jwt.getSubject());
+        };
+    }
+
+    private static List<String> claimAsList(Jwt jwt, String claim) {
+        List<String> values = jwt.getClaimAsStringList(claim);
+        return values == null ? List.of() : values;
+    }
+
+    @Bean
+    CorsConfigurationSource corsConfigurationSource(SecurityProperties properties) {
+        CorsConfiguration config = new CorsConfiguration();
+        config.setAllowedOrigins(properties.corsAllowedOrigins());
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Client", "X-Request-Id"));
+        config.setExposedHeaders(List.of("X-Request-Id"));
+        config.setAllowCredentials(true);
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/api/**", config);
+        return source;
+    }
+}
