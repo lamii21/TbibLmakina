@@ -20,8 +20,8 @@ jobs:
       simulator: ${{ steps.filter.outputs.simulator }}
       mobile: ${{ steps.filter.outputs.mobile }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: dorny/paths-filter@v3
+      - uses: actions/checkout@v5
+      - uses: dorny/paths-filter@v4
         id: filter
         with:
           filters: |
@@ -40,8 +40,8 @@ jobs:
       run:
         working-directory: api
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
@@ -79,7 +79,7 @@ jobs:
           fi
       - name: Rapports de tests (en cas d'échec)
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: api-test-reports
           path: |
@@ -96,8 +96,8 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
           cache: npm
@@ -116,8 +116,8 @@ jobs:
       run:
         working-directory: ai
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
           cache: pip
@@ -135,8 +135,8 @@ jobs:
       run:
         working-directory: simulator
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
           cache: pip
@@ -154,9 +154,9 @@ jobs:
       run:
         working-directory: mobile
     steps:
-      - uses: actions/checkout@v4
-      # Version figée = version de développement (évite qu'une nouvelle stable casse l'analyse
-      # sans changement de code, ex. dépréciation de package:flutter/material.dart après 3.47).
+      - uses: actions/checkout@v5
+      # Version stable figée = celle de l'équipe (voir CLAUDE.md, « Versions de référence »).
+      # Une montée de version se fait volontairement, dans une PR dédiée, en corrigeant le code déprécié.
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
