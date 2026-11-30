@@ -30,6 +30,46 @@ Référence fonctionnelle : [docs/Cahier_des_charges_TbibLmakina.pdf](docs/Cahie
   - aucune fonctionnalité Could avant que le socle Must soit validé.
 - Terminologie alignée sur NF EN 13306. Vocabulaire d'interface possible : fiche équipement = « dossier médical », état = « bilan de santé » (vert / orange / rouge), score IA = « risque de maladie ».
 
+## Sécurité et authentification (phase 1)
+
+- **Access token** : JWT HS256, durée 15 min, signé par l'API (secret `JWT_SECRET`, au moins 32 caractères). Il contient `sub` (id utilisateur), `roles` et `perms`. Une modification de rôle prend donc effet au plus tard 15 min après.
+- **Refresh token** : jeton opaque aléatoire dont seul le **hash SHA-256** est stocké (table `refresh_tokens`). Il est **renouvelé à chaque usage** (rotation). Si un jeton déjà renouvelé est présenté de nouveau, l'API considère qu'il a été volé et révoque toute sa famille (`REFRESH_TOKEN_REUSED`).
+  - **Web** (mode par défaut) : le refresh token est placé dans un cookie `tbl_refresh` HttpOnly, Secure, SameSite=Strict, limité au chemin `/api/auth`, valable **7 jours**. L'access token est gardé **en mémoire seulement**, jamais dans localStorage. Au rechargement de la page, la session est restaurée par `POST /api/auth/refresh`.
+  - **Mobile** (en-tête `X-Client: mobile` sur login, refresh et logout) : le refresh token est renvoyé dans le **corps** de la réponse et l'app le stocke dans `flutter_secure_storage`. Il est valable **30 jours**, car un technicien peut rester plusieurs jours hors ligne.
+- **Endpoints** :
+  - `POST /api/auth/login`, `/refresh` et `/logout` sont publics ;
+  - `GET /api/auth/me` renvoie le profil, les rôles et les permissions, à partir desquels le menu web est construit ;
+  - `POST /api/admin/users/{id}/revoke-sessions` déconnecte à distance un mobile perdu.
+- **Mots de passe** :
+  - hachés en **Argon2id** ;
+  - au moins 10 caractères, dont une lettre et un chiffre ;
+  - compte **verrouillé 15 min après 5 échecs** (`ACCOUNT_LOCKED`, 423) ;
+  - un e-mail inconnu coûte le même temps de calcul qu'un mauvais mot de passe.
+- **RBAC (ENF-21)** :
+  - `security/Permission.java` contient les permissions dérivées de la matrice §3.1 et `RolePermissions.java` les associe aux rôles ;
+  - `RolePermissionsTest` recopie la matrice du cahier des charges : il faut le mettre à jour en même temps que la matrice ;
+  - chaque endpoint protégé porte `@PreAuthorize("hasAuthority('…')")`, et `SecurityConfig` double ces contrôles par des règles d'URL (`/api/admin/**` réservé à ADMIN, écritures sur `/api/sites` et `/api/areas` réservées à `REFERENTIAL_MANAGE`) ;
+  - les règles « les siens / les siennes » (`*_ASSIGNED`, `*_OWN`) doivent **en plus** être filtrées dans le service du module, sur `CurrentUser.requireId()`.
+- **Référentiels** : sites et ateliers/lignes sont en **lecture pour tout utilisateur authentifié** ; création, modification et suppression sont réservées à ADMIN.
+- **Mobile hors ligne, règle impérative pour la phase 7** : si le refresh token a expiré ou a été révoqué au retour du réseau, l'app **redemande la connexion SANS JAMAIS supprimer les opérations en attente** de la file locale. Ces opérations sont envoyées après la reconnexion. Une erreur d'authentification ne doit jamais vider la base SQLite locale.
+
+## Conventions d'API
+
+- **Erreurs** : toutes au format **RFC 9457** (`application/problem+json`), avec en plus `code` (clé stable, par exemple `VALIDATION_FAILED`, `ACCESS_DENIED` ou `CONCURRENT_MODIFICATION`), `timestamp` et `traceId` (identique à l'en-tête `X-Request-Id`). Une erreur de validation ajoute `errors[]`, avec `field`, `message` et `constraint` pour chaque champ. Les codes sont listés dans `common/error/ErrorCodes.java`, et l'interface traduit `errors.<CODE>`. Une erreur métier se lève avec `ApiException`, jamais avec `ResponseStatusException`.
+- **Pagination** : paramètres `?page=0&size=20&sort=champ,asc` (taille maximale 100). La réponse est un `PageResponse<T>` (`content`, `page`, `size`, `totalElements`, `totalPages`, `sort`). Les champs triables sont dans une **liste blanche par endpoint** (`Pagination.sanitize`) ; un champ non autorisé renvoie 400 `INVALID_SORT_PROPERTY`.
+- **Création** : l'`id` (UUID v7) est facultatif ; s'il est fourni, il est généré côté client. La réponse est `201` avec un en-tête `Location`.
+- **Modification** (`PUT`) : le corps est complet et contient obligatoirement la `version` lue. Si elle ne correspond plus, l'API renvoie 409 `CONCURRENT_MODIFICATION`.
+- **Suppression** : `DELETE` fait une suppression logique et renvoie 204. Si l'élément est encore référencé, l'API renvoie 409 `RESOURCE_IN_USE`.
+- **Audit** : chaque création, modification, suppression ou connexion est tracée via `AuditService`. La table `audit_log` est en ajout seul et un trigger bloque tout UPDATE ou DELETE. Ne jamais y écrire de secret.
+- **Swagger** : http://localhost:8080/swagger-ui. Appeler `/api/auth/login`, puis coller `accessToken` dans **Authorize**.
+
+## Données de démo (profil Spring `demo`, actif par défaut dans docker compose)
+
+- Le seeder est `api/.../demo/DemoDataSeeder.java`. Il est idempotent : il ne fait rien si une organisation existe déjà.
+- Contenu : Atlas Emboutissage SARL (démo), 2 sites (CAS Casablanca, TNG Tanger), 4 ateliers, 6 lignes, 40 équipements avec compteurs, 3 fournisseurs et 12 utilisateurs couvrant les 6 rôles. Tous ces noms sont fictifs.
+- Les comptes sont de la forme `prenom.nom@atlas-demo.test`, avec le mot de passe commun `Demo@2026!` (variable `DEMO_PASSWORD`). La liste complète est dans le README.
+- Pour repartir de zéro : `docker compose down -v && docker compose up --build`.
+
 ## Stack
 
 | Brique | Techno |
@@ -47,8 +87,14 @@ Référence fonctionnelle : [docs/Cahier_des_charges_TbibLmakina.pdf](docs/Cahie
 
 ```
 api/          API Spring Boot — package racine ma.emsi.tbiblmakina, un sous-package par module métier
-  src/main/resources/db/migration/   migrations Flyway (V<n>__description.sql)
-web/          back-office React — src/pages, src/components/ui (shadcn), src/i18n/locales/{fr,ar}.json, src/lib/api.ts
+  common/       BaseEntity (champs communs), UuidV7, erreurs RFC 9457, PageResponse, Pagination
+  security/     JWT, SecurityConfig, Permission + RolePermissions (matrice §3.1), CurrentUser
+  auth/ user/ site/ area/ organization/ audit/ demo/   modules de la phase 1
+  src/main/resources/db/migration/   migrations Flyway (V1 init, V2 identité, V3 référentiel technique,
+                                     V4 préventif, V5 interventions, V6 stock, V7 audit) — schéma : docs/data-model.md
+  src/test/.../support/AbstractIntegrationTest.java   base des tests Testcontainers (*IT)
+web/          back-office React — src/pages, src/components/ui (shadcn), src/components/layout (menu par permissions),
+              src/auth (AuthProvider, guards), src/lib/http.ts (jeton en mémoire + refresh), src/i18n/locales/{fr,ar}.json
 mobile/       application Flutter technicien — lib/, test/
 ai/           service IA — app/api (routes), app/models (ML), app/services, data/, notebooks/, tests/
 simulator/    simulateur IoT MQTT — simulator/, tests/
@@ -94,7 +140,7 @@ cd mobile && flutter run                  # émulateur ou téléphone Android
 URLs locales (Docker) :
 - web : http://localhost:3000
 - API : http://localhost:8080
-- Swagger : http://localhost:8080/swagger-ui.html
+- Swagger : http://localhost:8080/swagger-ui
 - IA : http://localhost:8000/docs
 - MinIO console : http://localhost:9090
 - MQTT : localhost:1883
