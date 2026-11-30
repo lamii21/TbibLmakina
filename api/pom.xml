@@ -22,6 +22,9 @@
         <springdoc.version>2.6.0</springdoc.version>
         <bouncycastle.version>1.80</bouncycastle.version>
         <java-uuid-generator.version>5.1.0</java-uuid-generator.version>
+        <!-- Boot 3.3 gère 1.19.8, qui négocie l'API Docker 1.32 : refusée par les moteurs Docker
+             récents (minimum 1.40, ex. runners GitHub ubuntu-26.04). 1.21.4 corrige ce point. -->
+        <testcontainers.version>1.21.4</testcontainers.version>
     </properties>
 
     <dependencies>
