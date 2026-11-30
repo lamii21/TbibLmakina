@@ -53,6 +53,20 @@ Puis ouvrir :
 
 Les valeurs par défaut conviennent au développement. Pour les modifier, copiez `.env.example` vers `.env`.
 
+### Ports déjà utilisés
+
+Si un autre projet occupe déjà un port (8080, 9000, 5432…), `docker compose up` échoue avec « port is already allocated ». Décalez seulement les ports exposés sur votre machine, dans `.env` :
+
+```bash
+API_PORT=8088
+MINIO_API_PORT=9100
+MINIO_CONSOLE_PORT=9190
+MQTT_WS_PORT=9011
+POSTGRES_PORT=5433
+```
+
+Les services continuent de communiquer entre eux sur leurs ports internes ; le web, servi sur le port 3000, relaie `/api` vers l'API.
+
 ## Comptes de démonstration
 
 Au premier démarrage, le profil `demo` (actif par défaut) crée une PME **fictive**, Atlas Emboutissage SARL. Elle comprend :

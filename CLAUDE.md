@@ -103,6 +103,20 @@ docs/         cahier des charges, ADR (docs/adr/)
 .github/workflows/ci.yml   CI : un job par brique (filtré par chemin)
 ```
 
+## Versions de référence (toute l'équipe et la CI)
+
+| Outil | Version | Où elle est fixée |
+|---|---|---|
+| Java | **21** (Temurin) | `api/pom.xml` (`java.version`), CI `setup-java` |
+| Maven | 3.9.9 via `./mvnw` | `api/.mvn/wrapper/maven-wrapper.properties` |
+| Node.js | **22** | CI `setup-node`, image `node:22-alpine` |
+| Python | **3.11** | CI `setup-python`, image `python:3.11-slim` |
+| Flutter | **3.47.9, canal stable** (Dart 3.13.7) | CI `subosito/flutter-action` (`flutter-version`) |
+| PostgreSQL | 16 + pgvector | `docker-compose.yml`, Testcontainers (`pgvector/pgvector:pg16`) |
+| Testcontainers | 1.21.4 (au moins 1.21 : Docker récent, API ≥ 1.40) | `api/pom.xml` |
+
+On change une de ces versions volontairement, dans une PR dédiée, en mettant à jour ce tableau. Si l'analyse signale du code déprécié, on **corrige le code** ; on ne change pas de canal.
+
 ## Commandes utiles
 
 ```bash
