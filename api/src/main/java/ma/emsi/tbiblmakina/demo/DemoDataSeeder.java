@@ -91,6 +91,9 @@ public class DemoDataSeeder implements ApplicationRunner {
         lines.put("L-ASM-2", line(tanger, assemblage, "L-ASM-2", "Ligne convoyage et emballage", "5000"));
         lines.put("L-UTL-1", line(tanger, utilites, "L-UTL-1", "Air comprimé, froid et énergie", "2500"));
 
+        // Les équipements sont insérés en JDBC : les sites et lignes (JPA) doivent d'abord être écrits en base.
+        areaRepository.flush();
+
         Map<String, UUID> suppliers = insertSuppliers();
         int equipmentCount = insertEquipment(lines, suppliers);
         int userCount = insertUsers(casa, tanger);
