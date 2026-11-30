@@ -1,0 +1,72 @@
+import {
+  BarChart3,
+  CalendarClock,
+  ClipboardList,
+  Factory,
+  LayoutDashboard,
+  Package,
+  TriangleAlert,
+  Users,
+  type LucideIcon,
+} from 'lucide-react'
+import type { Permission } from '@/lib/types'
+
+export interface NavItem {
+  to: string
+  /** Clé i18n du libellé. */
+  labelKey: string
+  icon: LucideIcon
+  /** Visible si l'utilisateur possède AU MOINS UNE de ces permissions (vide = tout le monde). */
+  anyOf: Permission[]
+  /** Module pas encore développé : affiché mais désactivé. */
+  comingSoon?: boolean
+}
+
+export interface NavSection {
+  titleKey?: string
+  items: NavItem[]
+}
+
+/** Menu latéral : chaque entrée suit la matrice des droits §3.1 (permissions de /api/auth/me). */
+export const NAVIGATION: NavSection[] = [
+  {
+    items: [
+      { to: '/', labelKey: 'nav.dashboard', icon: LayoutDashboard, anyOf: [] },
+      { to: '/equipment', labelKey: 'nav.equipment', icon: Factory, anyOf: ['EQUIPMENT_READ'], comingSoon: true },
+      {
+        to: '/work-requests',
+        labelKey: 'nav.workRequests',
+        icon: TriangleAlert,
+        anyOf: ['WORK_REQUEST_CREATE', 'WORK_REQUEST_READ_ALL', 'WORK_REQUEST_READ_OWN'],
+        comingSoon: true,
+      },
+      {
+        to: '/work-orders',
+        labelKey: 'nav.workOrders',
+        icon: ClipboardList,
+        anyOf: ['WORK_ORDER_READ_ALL', 'WORK_ORDER_READ_ASSIGNED'],
+        comingSoon: true,
+      },
+      { to: '/preventive', labelKey: 'nav.preventive', icon: CalendarClock, anyOf: ['PREVENTIVE_READ'], comingSoon: true },
+      { to: '/stock', labelKey: 'nav.stock', icon: Package, anyOf: ['STOCK_READ'], comingSoon: true },
+      {
+        to: '/kpi',
+        labelKey: 'nav.kpi',
+        icon: BarChart3,
+        anyOf: ['KPI_READ_ALL', 'KPI_READ_OWN', 'KPI_READ_STOCK'],
+        comingSoon: true,
+      },
+    ],
+  },
+  {
+    titleKey: 'nav.administration',
+    items: [{ to: '/admin/users', labelKey: 'nav.users', icon: Users, anyOf: ['USER_MANAGE'] }],
+  },
+]
+
+export function visibleNavigation(hasPermission: (...p: Permission[]) => boolean): NavSection[] {
+  return NAVIGATION.map((section) => ({
+    ...section,
+    items: section.items.filter((item) => item.anyOf.length === 0 || hasPermission(...item.anyOf)),
+  })).filter((section) => section.items.length > 0)
+}

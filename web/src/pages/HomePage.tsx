@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { fetchHealth } from '@/lib/api'
 
-export function HomePage() {
+export function HomePage({ greetingName }: { greetingName?: string }) {
   const { t } = useTranslation()
   const health = useQuery({
     queryKey: ['health'],
@@ -14,11 +14,12 @@ export function HomePage() {
   })
 
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-6 p-6">
-      <section className="text-center">
-        <h1 className="text-3xl font-bold text-brand-navy">{t('app.name')}</h1>
-        <p className="mt-2 text-muted-foreground">{t('app.tagline')}</p>
-        <p className="mt-1 text-sm italic text-brand-orange">« {t('app.slogan')} »</p>
+    <div className="mx-auto flex max-w-3xl flex-col gap-6">
+      <section>
+        <h1 className="text-2xl font-bold text-brand-navy">
+          {greetingName ? t('home.welcome', { name: greetingName }) : t('app.name')}
+        </h1>
+        <p className="mt-1 text-muted-foreground">{t('app.tagline')}</p>
       </section>
 
       <Card>
@@ -59,6 +60,6 @@ export function HomePage() {
           )}
         </CardContent>
       </Card>
-    </main>
+    </div>
   )
 }
