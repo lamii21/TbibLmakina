@@ -48,10 +48,39 @@ Référence fonctionnelle : [docs/Cahier_des_charges_TbibLmakina.pdf](docs/Cahie
 - **RBAC (ENF-21)** :
   - `security/Permission.java` contient les permissions dérivées de la matrice §3.1 et `RolePermissions.java` les associe aux rôles ;
   - `RolePermissionsTest` recopie la matrice du cahier des charges : il faut le mettre à jour en même temps que la matrice ;
+  - écarts assumés à la matrice, chacun justifié par une ADR : `STOCK_ISSUE` pour le magasinier (ADR 0004) et `METER_READING_CREATE` pour le technicien, le responsable et l'admin (ADR 0005) ;
   - chaque endpoint protégé porte `@PreAuthorize("hasAuthority('…')")`, et `SecurityConfig` double ces contrôles par des règles d'URL (`/api/admin/**` réservé à ADMIN, écritures sur `/api/sites` et `/api/areas` réservées à `REFERENTIAL_MANAGE`) ;
   - les règles « les siens / les siennes » (`*_ASSIGNED`, `*_OWN`) doivent **en plus** être filtrées dans le service du module, sur `CurrentUser.requireId()`.
 - **Référentiels** : sites et ateliers/lignes sont en **lecture pour tout utilisateur authentifié** ; création, modification et suppression sont réservées à ADMIN.
 - **Mobile hors ligne, règle impérative pour la phase 7** : si le refresh token a expiré ou a été révoqué au retour du réseau, l'app **redemande la connexion SANS JAMAIS supprimer les opérations en attente** de la file locale. Ces opérations sont envoyées après la reconnexion. Une erreur d'authentification ne doit jamais vider la base SQLite locale.
+
+## Module Équipements (phase 2, EF-01 à EF-07)
+
+- **Arborescence** : site > atelier/ligne (`areas`) > machine > sous-ensembles (`equipment.parent_id`, profondeur illimitée). Un sous-ensemble est **dans la même zone que son parent**, sans cycle (`INVALID_HIERARCHY`). Déplacer une machine dans une autre zone déplace tout son sous-arbre. `GET /api/equipment/tree` construit l'arbre en mémoire à partir de 3 requêtes plates.
+- **QR codes (ADR 0006)** :
+  - le QR contient `PORTAL_BASE_URL/q/<qr_token>`, et `GET /api/equipment/by-qr/{token}` résout le scan ;
+  - `qr_token` est un jeton aléatoire de 128 bits, généré par le serveur et jamais modifiable par le client ;
+  - **phases 6-7 : l'app mobile doit recevoir le `qr_token` dans les données synchronisées** (il est déjà dans `EquipmentResponse`), pour retrouver l'équipement scanné **hors ligne**, sans appel réseau ;
+  - les étiquettes suivent le gabarit Avery L7160 (A4, 3 × 7) ; `startPosition` réutilise une planche entamée.
+- **Adresse publique** :
+  - `PUBLIC_HOST` (`.env`) est l'IP du PC sur le Wi-Fi ; compose en déduit `PORTAL_BASE_URL` et `MINIO_PUBLIC_ENDPOINT` ;
+  - `scripts/detect-ip.ps1` / `.sh` la renseigne ;
+  - après un changement de réseau : `docker compose up -d`, puis réimprimer les étiquettes ;
+  - ne jamais restreindre les ports 3000 et 9000 à 127.0.0.1.
+- **Fichiers** :
+  - envoi multipart à l'API, qui vérifie le type réel par les octets magiques (PDF, PNG, JPEG, WebP), limite à 20 Mo et calcule le SHA-256 ;
+  - stockage dans MinIO via l'interface `storage/FileStorage` ; lecture par URL signée de 10 min ;
+  - les tests d'intégration utilisent `support/InMemoryFileStorage`, MinIO n'y est pas requis.
+- **Compteurs (EF-06)** :
+  - un compteur `COUNTER` ne recule jamais : un relevé est ≥ au précédent dans le temps, et ≤ au suivant s'il est antidaté (422 `METER_READING_DECREASING`) ; une jauge `GAUGE` n'est pas concernée ;
+  - toute source passe par `MeterService.record(...)`, sous verrou pessimiste du compteur. Le simulateur IoT (phase 4) l'appellera avec `source = IOT` et `recordedBy = null`, comme acteur système ;
+  - la saisie est idempotente si l'`id` du relevé est fourni ;
+  - l'import CSV est en tout ou rien (`CSV_INVALID` + `errors[]` avec `line`).
+- **Historique (EF-05)** :
+  - `GET /api/equipment/{id}/history` agrège déjà les tables DI, OT et stock (SQL en lecture) ;
+  - il applique les règles « les siens / les siennes » ;
+  - les coûts ne sont visibles qu'avec `KPI_READ_ALL`.
+- **Composants web réutilisables** (`web/src/components/`) : `DataTable` (tri serveur, pagination, sélection), `FormField` (libellé, aide et erreur reliés en ARIA), `StatusBadge` (tons success/danger/warning/neutral/info), `PageHeader`, `TreeView` (clavier, RTL), `ui/tabs`. Pour le statut d'un équipement : `components/equipment/EquipmentStatusBadge`.
 
 ## Conventions d'API
 
@@ -90,8 +119,9 @@ api/          API Spring Boot — package racine ma.emsi.tbiblmakina, un sous-pa
   common/       BaseEntity (champs communs), UuidV7, erreurs RFC 9457, PageResponse, Pagination
   security/     JWT, SecurityConfig, Permission + RolePermissions (matrice §3.1), CurrentUser
   auth/ user/ site/ area/ organization/ audit/ demo/   modules de la phase 1
+  equipment/ (qr/, document/, history/) meter/ storage/ attachment/ supplier/   module Équipements (phase 2)
   src/main/resources/db/migration/   migrations Flyway (V1 init, V2 identité, V3 référentiel technique,
-                                     V4 préventif, V5 interventions, V6 stock, V7 audit) — schéma : docs/data-model.md
+                                     V4 préventif, V5 interventions, V6 stock, V7 audit, V8 module équipements) — schéma : docs/data-model.md
   src/test/.../support/AbstractIntegrationTest.java   base des tests Testcontainers (*IT)
 web/          back-office React — src/pages, src/components/ui (shadcn), src/components/layout (menu par permissions),
               src/auth (AuthProvider, guards), src/lib/http.ts (jeton en mémoire + refresh), src/i18n/locales/{fr,ar}.json
@@ -122,6 +152,7 @@ On change une de ces versions volontairement, dans une PR dédiée, en mettant �
 ```bash
 # Tout lancer (Postgres, API, web, IA, Mosquitto, MinIO)
 cp .env.example .env            # facultatif : des valeurs par défaut existent
+./scripts/detect-ip.sh          # ou .\scripts\detect-ip.ps1 : PUBLIC_HOST = IP Wi-Fi (QR scannables au téléphone)
 docker compose up --build -d
 curl http://localhost:8080/api/health
 docker compose logs -f api
@@ -161,6 +192,8 @@ URLs locales (Docker) :
 
 **Windows** : `npm test` passe par `web/scripts/run-vitest.mjs`, qui corrige la casse de la lettre de lecteur (`c:` contre `C:`). Sans ce script, Vitest se charge deux fois et tous les tests échouent. Lance toujours Vitest via `npm test`, jamais avec `npx vitest`.
 
+**JDK local** : la référence est le JDK 21. Avec un JDK plus récent, par exemple un JDK 24 seul installé, Mockito (Byte Buddy) refuse d'instrumenter les classes et les tests unitaires échouent. Il faut alors installer un JDK 21, ou lancer `./mvnw verify -DargLine="-Dnet.bytebuddy.experimental=true"`. La CI utilise Temurin 21.
+
 ## Conventions
 
 - **Langue** : code, noms de tables, colonnes, endpoints et commits techniques en **anglais** ; interface utilisateur en **français et arabe** (RTL), avec l'anglais en option. Aucun texte d'interface en dur : tout passe par i18next (web) ou les localisations Flutter (mobile).
@@ -171,7 +204,7 @@ URLs locales (Docker) :
 - **DTO séparés des entités** : les contrôleurs n'exposent jamais une entité JPA. Les DTO sont des `record`, validés avec Bean Validation.
 - **Tests obligatoires pour la logique métier** : indicateurs, synchro, préventif, stock, RBAC. Cible : couverture d'au moins 70 % sur la logique métier (ENF-40), plus des tests d'intégration de la synchro avec scénarios de conflit (ENF-41).
 - Le temps passe par une `Clock` injectée (bean `ClockConfig`), jamais par `Instant.now()` directement, pour garder les calculs testables.
-- Sécurité : l'API est sans état. Seuls `/api/health`, `/actuator/health` et la documentation OpenAPI sont publics. JWT, refresh token (ENF-20) et RBAC (ENF-21) sont à venir.
+- Sécurité : l'API est sans état. Seuls `/api/health`, `/actuator/health`, la documentation OpenAPI et `/api/auth/login|refresh|logout` sont publics. JWT, refresh token (ENF-20) et RBAC (ENF-21) sont en place (voir « Sécurité et authentification »).
 - Toute décision structurante fait l'objet d'une ADR dans `docs/adr/`.
 
 ## Règles de travail
