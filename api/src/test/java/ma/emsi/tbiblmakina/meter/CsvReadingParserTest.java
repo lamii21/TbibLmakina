@@ -6,16 +6,21 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import ma.emsi.tbiblmakina.meter.CsvReadingParser.Result;
 import org.junit.jupiter.api.Test;
 
 /** EF-06 : syntaxe du fichier d'import de relevés. */
 class CsvReadingParserTest {
 
-    private static final ZoneId CASABLANCA = ZoneId.of("Africa/Casablanca");
+    /**
+     * Décalage fixe : le test ne doit pas dépendre de la version de la base tz du JDK (le décalage
+     * réel de Casablanca varie selon les années et les mises à jour de tzdata).
+     */
+    private static final ZoneId ORGANIZATION_ZONE = ZoneOffset.ofHours(1);
 
     private static Result parse(String csv) {
-        return CsvReadingParser.parse(csv.getBytes(StandardCharsets.UTF_8), CASABLANCA);
+        return CsvReadingParser.parse(csv.getBytes(StandardCharsets.UTF_8), ORGANIZATION_ZONE);
     }
 
     @Test
@@ -31,7 +36,7 @@ class CsvReadingParserTest {
         assertThat(result.rows().get(0).value()).isEqualByComparingTo(new BigDecimal("12450.5"));
         assertThat(result.rows().get(0).readAt()).isEqualTo(Instant.parse("2026-11-30T08:00:00Z"));
         assertThat(result.rows().get(0).line()).isEqualTo(2);
-        // Date locale interprétée dans le fuseau de l'organisation (UTC+1 en novembre 2026).
+        // Date locale interprétée dans le fuseau de l'organisation (ici UTC+1).
         assertThat(result.rows().get(1).readAt()).isEqualTo(Instant.parse("2026-11-30T08:30:00Z"));
         assertThat(result.rows().get(1).meterName()).isEqualTo("Cycles");
     }
