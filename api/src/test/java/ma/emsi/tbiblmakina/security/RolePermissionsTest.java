@@ -24,6 +24,8 @@ import org.junit.jupiter.params.provider.MethodSource;
  *                                                                  + sortie (ADR 0004)
  * Indicateurs et coûts      L         L (ses stats)  —              L (stock) L     L
  * Utilisateurs/référentiels —         —              —              —         —     C L M
+ * Relevés de compteur       C         C              —              —         —     C
+ *   (écart assumé à la matrice : METER_READING_CREATE, ADR 0005)
  * </pre>
  */
 class RolePermissionsTest {
@@ -31,7 +33,7 @@ class RolePermissionsTest {
     static Stream<Arguments> matrix() {
         return Stream.of(
                 Arguments.of(RoleCode.MAINTENANCE_MANAGER, EnumSet.of(
-                        Permission.EQUIPMENT_READ, Permission.EQUIPMENT_WRITE,
+                        Permission.EQUIPMENT_READ, Permission.EQUIPMENT_WRITE, Permission.METER_READING_CREATE,
                         Permission.WORK_REQUEST_READ_ALL, Permission.WORK_REQUEST_UPDATE, Permission.WORK_REQUEST_VALIDATE,
                         Permission.WORK_ORDER_CREATE, Permission.WORK_ORDER_READ_ALL, Permission.WORK_ORDER_UPDATE_ALL,
                         Permission.WORK_ORDER_VALIDATE,
@@ -39,7 +41,7 @@ class RolePermissionsTest {
                         Permission.STOCK_READ,
                         Permission.KPI_READ_ALL)),
                 Arguments.of(RoleCode.TECHNICIAN, EnumSet.of(
-                        Permission.EQUIPMENT_READ,
+                        Permission.EQUIPMENT_READ, Permission.METER_READING_CREATE,
                         Permission.WORK_REQUEST_CREATE, Permission.WORK_REQUEST_READ_ALL,
                         Permission.WORK_ORDER_READ_ASSIGNED, Permission.WORK_ORDER_UPDATE_ASSIGNED,
                         Permission.PREVENTIVE_READ,
@@ -57,7 +59,7 @@ class RolePermissionsTest {
                         Permission.EQUIPMENT_READ, Permission.WORK_REQUEST_READ_ALL, Permission.WORK_ORDER_READ_ALL,
                         Permission.PREVENTIVE_READ, Permission.STOCK_READ, Permission.KPI_READ_ALL)),
                 Arguments.of(RoleCode.ADMIN, EnumSet.of(
-                        Permission.EQUIPMENT_READ, Permission.EQUIPMENT_WRITE,
+                        Permission.EQUIPMENT_READ, Permission.EQUIPMENT_WRITE, Permission.METER_READING_CREATE,
                         Permission.WORK_REQUEST_READ_ALL, Permission.WORK_ORDER_READ_ALL,
                         Permission.PREVENTIVE_READ, Permission.STOCK_READ, Permission.KPI_READ_ALL,
                         Permission.USER_MANAGE, Permission.REFERENTIAL_MANAGE)));
@@ -85,6 +87,17 @@ class RolePermissionsTest {
         for (RoleCode role : RoleCode.values()) {
             boolean expected = role == RoleCode.TECHNICIAN || role == RoleCode.STOREKEEPER;
             assertThat(RolePermissions.of(role).contains(Permission.STOCK_ISSUE)).as(role.name()).isEqualTo(expected);
+        }
+    }
+
+    /** ADR 0005 : relevés saisis au pied de la machine (technicien) ou au bureau (responsable, admin). */
+    @Test
+    void meterReadingsAreEnteredByTechnicianManagerAndAdminOnly() {
+        for (RoleCode role : RoleCode.values()) {
+            boolean expected = role == RoleCode.TECHNICIAN || role == RoleCode.MAINTENANCE_MANAGER
+                    || role == RoleCode.ADMIN;
+            assertThat(RolePermissions.of(role).contains(Permission.METER_READING_CREATE)).as(role.name())
+                    .isEqualTo(expected);
         }
     }
 
