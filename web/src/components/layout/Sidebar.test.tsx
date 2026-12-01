@@ -31,6 +31,12 @@ describe('Sidebar', () => {
     expect(screen.getByText('Stock')).toBeInTheDocument()
   })
 
+  it('ouvre le module Équipements à tous les rôles qui le lisent (phase 2)', () => {
+    renderWithProviders(<Sidebar />, { user: fakeUser(['TECHNICIAN'], TECHNICIAN_PERMISSIONS) })
+
+    expect(screen.getByRole('link', { name: 'Équipements' })).toHaveAttribute('href', '/equipment')
+  })
+
   it("réduit le menu de l'opérateur à ses demandes d'intervention", () => {
     renderWithProviders(<Sidebar />, { user: fakeUser(['OPERATOR'], OPERATOR_PERMISSIONS) })
 

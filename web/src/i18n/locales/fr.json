@@ -16,7 +16,8 @@
     "previous": "Précédent",
     "next": "Suivant",
     "pageOf": "Page {{page}} sur {{total}} · {{count}} éléments",
-    "backHome": "Retour à l'accueil"
+    "backHome": "Retour à l'accueil",
+    "breadcrumb": "Fil d'Ariane"
   },
   "auth": {
     "subtitle": "Connectez-vous pour accéder à la GMAO",
@@ -114,7 +115,11 @@
     "password": "10 caractères minimum, avec au moins une lettre et un chiffre",
     "roles": "Choisissez au moins un rôle",
     "tooLong": "Texte trop long",
-    "invalid": "Valeur invalide"
+    "invalid": "Valeur invalide",
+    "code": "Lettres, chiffres, tiret, point ou soulignement uniquement",
+    "amount": "Montant invalide (2 décimales maximum)",
+    "number": "Nombre invalide",
+    "warrantyBeforeCommissioning": "La fin de garantie précède la mise en service"
   },
   "errors": {
     "generic": "Une erreur est survenue. Réessayez.",
@@ -134,11 +139,228 @@
     "RESOURCE_NOT_FOUND": "Élément introuvable (peut-être supprimé).",
     "RESOURCE_IN_USE": "Cet élément est encore utilisé et ne peut pas être supprimé.",
     "INVALID_SORT_PROPERTY": "Tri non autorisé.",
-    "INTERNAL_ERROR": "Erreur interne du serveur."
+    "INTERNAL_ERROR": "Erreur interne du serveur.",
+    "CODE_ALREADY_USED": "Ce code est déjà utilisé.",
+    "INVALID_HIERARCHY": "Rattachement impossible : un sous-ensemble doit être sur la même ligne que son parent, sans boucle.",
+    "METER_READING_DECREASING": "Un compteur ne peut pas reculer : la valeur est inférieure au relevé précédent (ou supérieure au suivant).",
+    "METER_READING_IN_FUTURE": "Un relevé ne peut pas être daté dans le futur.",
+    "FILE_TYPE_NOT_ALLOWED": "Format refusé : seuls les PDF, PNG, JPEG et WebP sont acceptés.",
+    "FILE_TOO_LARGE": "Fichier trop volumineux (20 Mo maximum).",
+    "CSV_INVALID": "Le fichier contient des lignes invalides : rien n'a été importé.",
+    "STORAGE_UNAVAILABLE": "Le stockage des fichiers est indisponible. Réessayez plus tard.",
+    "DATA_INTEGRITY_VIOLATION": "L'opération entre en conflit avec des données existantes.",
+    "MALFORMED_REQUEST": "Requête invalide."
   },
   "language": {
     "label": "Langue",
     "fr": "Français",
     "ar": "العربية"
+  },
+  "table": {
+    "selectAll": "Tout sélectionner sur cette page",
+    "selectRow": "Sélectionner {{name}}"
+  },
+  "equipment": {
+    "title": "Équipements",
+    "subtitle": "Parc machines : arborescence, fiches, documents, compteurs et étiquettes QR",
+    "create": "Nouvel équipement",
+    "createTitle": "Nouvel équipement",
+    "editTitle": "Modifier {{code}}",
+    "searchPlaceholder": "Code, nom, marque, modèle, n° de série",
+    "empty": "Aucun équipement ne correspond à ces critères.",
+    "saved": "Modifications enregistrées",
+    "created": "Équipement {{code}} créé",
+    "deleted": "Équipement supprimé",
+    "deleteTitle": "Supprimer l'équipement ?",
+    "deleteConfirm": "{{code}} et ses compteurs seront supprimés. Impossible s'il a des sous-ensembles ou un historique de maintenance.",
+    "backToList": "Retour à la liste des équipements",
+    "subAssemblies": "Sous-ensembles",
+    "noSubAssemblies": "Aucun sous-ensemble.",
+    "warrantyActive": "sous garantie",
+    "warrantyExpired": "expirée",
+    "status": {
+      "RUNNING": "En marche",
+      "DOWN": "En panne",
+      "UNDER_MAINTENANCE": "En maintenance",
+      "OUT_OF_SERVICE": "Hors service"
+    },
+    "criticality": {
+      "A": "Critique",
+      "B": "Importante",
+      "C": "Secondaire"
+    },
+    "family": {
+      "PRESS": "Presse",
+      "COMPRESSOR": "Compresseur",
+      "CONVEYOR": "Convoyeur",
+      "CNC_LATHE": "Tour CN",
+      "CNC_MILL": "Fraiseuse CN",
+      "OVEN": "Four",
+      "PUMP": "Pompe",
+      "ROBOT": "Robot",
+      "INJECTION_MOLDING": "Presse à injecter",
+      "PACKAGING": "Emballage",
+      "GENERATOR": "Groupe électrogène",
+      "CHILLER": "Groupe froid",
+      "WELDING": "Soudage",
+      "BOILER": "Chaudière",
+      "OTHER": "Autre"
+    },
+    "fields": {
+      "code": "Code",
+      "name": "Désignation",
+      "family": "Famille",
+      "location": "Emplacement",
+      "criticality": "Criticité",
+      "status": "Statut",
+      "site": "Site",
+      "workshop": "Atelier",
+      "area": "Atelier / ligne",
+      "parent": "Équipement parent",
+      "brand": "Marque",
+      "model": "Modèle",
+      "serialNumber": "N° de série",
+      "commissioningDate": "Mise en service",
+      "supplier": "Fournisseur",
+      "warrantyEndDate": "Fin de garantie",
+      "productionValuePerHour": "Valeur de production (MAD/h)"
+    },
+    "filters": {
+      "site": "Filtrer par site",
+      "allSites": "Tous les sites",
+      "area": "Filtrer par atelier ou ligne",
+      "allAreas": "Tous les ateliers et lignes",
+      "criticality": "Filtrer par criticité",
+      "allCriticalities": "Toutes criticités",
+      "status": "Filtrer par statut",
+      "allStatuses": "Tous les statuts",
+      "clear": "Effacer les filtres"
+    },
+    "tree": {
+      "title": "Arborescence",
+      "empty": "Aucun site configuré."
+    },
+    "form": {
+      "identification": "Identification",
+      "location": "Emplacement",
+      "technical": "Données techniques",
+      "codeHint": "Unique, en majuscules (ex. PRS-01).",
+      "criticalityHint": "A : un arrêt stoppe la production ; C : impact faible.",
+      "choose": "Choisir…",
+      "parentHint": "Pour un sous-ensemble : la machine dont il fait partie (même ligne).",
+      "noParent": "Aucun (machine principale)",
+      "noSupplier": "Aucun",
+      "productionValueHint": "Sert au calcul du coût de l'arrêt ; vide = valeur de la ligne."
+    },
+    "tabs": {
+      "label": "Sections de la fiche équipement",
+      "info": "Informations",
+      "documents": "Documents",
+      "meters": "Compteurs",
+      "history": "Historique",
+      "qr": "QR code"
+    },
+    "labels": {
+      "title": "Imprimer les étiquettes QR",
+      "description_one": "{{count}} étiquette, planche A4 Avery L7160 (3 × 7).",
+      "description_other": "{{count}} étiquettes, planche A4 Avery L7160 (3 × 7).",
+      "startPosition": "Position de la première étiquette",
+      "startPositionHint": "De 1 à {{max}}, de gauche à droite puis de haut en bas : pour réutiliser une planche entamée.",
+      "startPositionInvalid": "Position entre 1 et 21",
+      "pages_one": "{{count}} page à imprimer",
+      "pages_other": "{{count}} pages à imprimer",
+      "print": "Ouvrir le PDF",
+      "printSelection_one": "Imprimer les étiquettes QR ({{count}})",
+      "printSelection_other": "Imprimer les étiquettes QR ({{count}})"
+    },
+    "documents": {
+      "add": "Ajouter un document",
+      "file": "Fichier",
+      "fileHint": "PDF, PNG, JPEG ou WebP, 20 Mo maximum.",
+      "type": "Type",
+      "title": "Titre",
+      "titleHint": "Facultatif : le nom du fichier par défaut.",
+      "upload": "Envoyer",
+      "uploaded": "Document « {{title}} » ajouté",
+      "addedOn": "Ajouté le",
+      "open": "Ouvrir {{title}}",
+      "delete": "Supprimer {{title}}",
+      "empty": "Aucun document pour cet équipement.",
+      "deleteTitle": "Supprimer le document ?",
+      "deleteConfirm": "« {{title}} » ne sera plus visible sur la fiche.",
+      "types": {
+        "MANUAL": "Notice",
+        "SCHEMATIC": "Schéma",
+        "PHOTO": "Photo",
+        "SAFETY": "Consigne de sécurité"
+      }
+    },
+    "meters": {
+      "add": "Ajouter un compteur",
+      "addHint": "Compteur cumulatif (heures, cycles, km) ou mesure instantanée (température...).",
+      "empty": "Aucun compteur pour cet équipement.",
+      "kinds": {
+        "COUNTER": "Compteur cumulatif",
+        "GAUGE": "Mesure instantanée"
+      },
+      "lastReading": "Dernier relevé : {{date}}",
+      "noReading": "Aucun relevé",
+      "addReading": "Saisir un relevé",
+      "history": "Historique",
+      "readAt": "Date du relevé",
+      "value": "Valeur",
+      "source": "Source",
+      "sources": {
+        "MANUAL": "Saisie",
+        "CSV": "Import CSV",
+        "IOT": "Capteur IoT"
+      },
+      "readingTitle": "Relevé : {{name}}",
+      "currentValue": "Valeur actuelle : {{value}} {{unit}}",
+      "readingSaved": "Relevé enregistré",
+      "name": "Nom",
+      "kind": "Nature",
+      "unit": "Unité",
+      "nameUsed": "Cet équipement a déjà un compteur de ce nom.",
+      "imported_one": "{{count}} relevé importé",
+      "imported_other": "{{count}} relevés importés",
+      "import": "Importer un CSV",
+      "importHint": "Colonnes : equipment_code;meter_name;value;read_at (séparateur « ; » ou « , »).",
+      "importFailed": "Import refusé",
+      "importNothing": "Aucun relevé n'a été importé. Corrigez ces lignes puis relancez l'import.",
+      "line": "Ligne {{line}}",
+      "csvErrors": {
+        "Columns": "4 colonnes attendues",
+        "NotBlank": "valeur manquante",
+        "Number": "nombre invalide",
+        "DateTime": "date invalide",
+        "MaxLines": "plus de 5 000 relevés",
+        "NotEmpty": "fichier vide",
+        "Exists": "compteur introuvable pour cet équipement"
+      }
+    },
+    "history": {
+      "emptyTitle": "Pas encore d’historique",
+      "emptyDescription": "Les demandes d'intervention, ordres de travail, pièces consommées et coûts de cet équipement apparaîtront ici.",
+      "workRequests": "Demandes d'intervention",
+      "workOrders": "Ordres de travail",
+      "totalCost": "Coût total",
+      "types": {
+        "WORK_REQUEST": "Demande",
+        "WORK_ORDER": "Ordre de travail",
+        "PART_CONSUMPTION": "Pièce"
+      }
+    },
+    "qr": {
+      "alt": "QR code de {{code}}",
+      "title": "Étiquette QR",
+      "description": "Scanné avec un téléphone, ce QR code ouvre le portail sur cet équipement (signalement de panne en phase 3).",
+      "content": "Contenu du QR code",
+      "localhostWarning": "Ce QR code pointe vers localhost : un téléphone ne pourra pas l'ouvrir. Lancez scripts/detect-ip, redémarrez la stack, puis réimprimez les étiquettes.",
+      "printOne": "Imprimer cette étiquette",
+      "download": "Télécharger le PNG",
+      "unknownTitle": "QR code inconnu",
+      "resolving": "Recherche de l’équipement…"
+    }
   }
 }
