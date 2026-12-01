@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /** Toutes les erreurs de l'API sortent au même format (voir {@link ProblemFactory}). */
@@ -107,6 +108,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail problem = problems.create(HttpStatus.BAD_REQUEST, ErrorCodes.MALFORMED_REQUEST,
                 "The request body is missing or malformed");
         return ResponseEntity.badRequest().body(problem);
+    }
+
+    /** Fichier refusé par la limite multipart (spring.servlet.multipart.max-file-size). */
+    @Override
+    protected ResponseEntity<Object> handleMaxUploadSizeExceededException(MaxUploadSizeExceededException ex,
+            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        ProblemDetail problem = problems.create(HttpStatus.PAYLOAD_TOO_LARGE, ErrorCodes.FILE_TOO_LARGE,
+                "The file exceeds the maximum allowed size");
+        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(problem);
     }
 
     /** Erreurs MVC standard (404 de route, 405, 415...) : on ajoute code / timestamp / traceId. */

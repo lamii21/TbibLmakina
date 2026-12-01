@@ -31,6 +31,14 @@ public final class ErrorCodes {
     public static final String RESOURCE_IN_USE = "RESOURCE_IN_USE";
     public static final String INVALID_HIERARCHY = "INVALID_HIERARCHY";
 
+    // Équipements, compteurs et fichiers (phase 2)
+    public static final String METER_READING_DECREASING = "METER_READING_DECREASING";
+    public static final String METER_READING_IN_FUTURE = "METER_READING_IN_FUTURE";
+    public static final String FILE_TYPE_NOT_ALLOWED = "FILE_TYPE_NOT_ALLOWED";
+    public static final String FILE_TOO_LARGE = "FILE_TOO_LARGE";
+    public static final String CSV_INVALID = "CSV_INVALID";
+    public static final String STORAGE_UNAVAILABLE = "STORAGE_UNAVAILABLE";
+
     private ErrorCodes() {
     }
 }
