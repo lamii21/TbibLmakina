@@ -1,0 +1,232 @@
+package ma.emsi.tbiblmakina.meter;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import ma.emsi.tbiblmakina.audit.AuditAction;
+import ma.emsi.tbiblmakina.audit.AuditService;
+import ma.emsi.tbiblmakina.common.error.ApiException;
+import ma.emsi.tbiblmakina.common.error.ErrorCodes;
+import ma.emsi.tbiblmakina.common.web.PageResponse;
+import ma.emsi.tbiblmakina.common.web.Pagination;
+import ma.emsi.tbiblmakina.equipment.EquipmentRepository;
+import ma.emsi.tbiblmakina.meter.CsvReadingParser.LineError;
+import ma.emsi.tbiblmakina.meter.CsvReadingParser.Row;
+import ma.emsi.tbiblmakina.meter.dto.MeterReadingRequest;
+import ma.emsi.tbiblmakina.meter.dto.MeterReadingResponse;
+import ma.emsi.tbiblmakina.meter.dto.MeterRequest;
+import ma.emsi.tbiblmakina.meter.dto.MeterResponse;
+import ma.emsi.tbiblmakina.meter.dto.ReadingImportResponse;
+import ma.emsi.tbiblmakina.organization.Organization;
+import ma.emsi.tbiblmakina.organization.OrganizationRepository;
+import ma.emsi.tbiblmakina.security.CurrentUser;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Compteurs et relevés (EF-06). */
+@Service
+@RequiredArgsConstructor
+public class MeterService {
+
+    private static final Set<String> READING_SORTABLE = Set.of("readAt", "value", "createdAt");
+    private static final Sort READING_DEFAULT_SORT = Sort.by(Sort.Direction.DESC, "readAt");
+    private static final ZoneId DEFAULT_ZONE = ZoneId.of("Africa/Casablanca");
+
+    private final MeterRepository meterRepository;
+    private final MeterReadingRepository readingRepository;
+    private final EquipmentRepository equipmentRepository;
+    private final OrganizationRepository organizationRepository;
+    private final AuditService auditService;
+    private final Clock clock;
+
+    @Transactional(readOnly = true)
+    public List<MeterResponse> listForEquipment(UUID equipmentId) {
+        requireEquipment(equipmentId);
+        return meterRepository.findByEquipmentIdOrderByNameAsc(equipmentId).stream().map(MeterResponse::from).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public MeterResponse get(UUID id) {
+        return MeterResponse.from(find(id));
+    }
+
+    @Transactional
+    public MeterResponse create(UUID equipmentId, MeterRequest request) {
+        requireEquipment(equipmentId);
+        String name = request.name().trim();
+        if (meterRepository.existsByEquipmentIdAndNameIgnoreCase(equipmentId, name)) {
+            throw ApiException.conflict(ErrorCodes.CODE_ALREADY_USED, "This equipment already has a meter named " + name);
+        }
+        Meter meter = new Meter(equipmentId, name, request.kind(), request.unit().trim());
+        if (request.id() != null) {
+            meter.assignId(request.id());
+        }
+        Meter saved = meterRepository.saveAndFlush(meter);
+        auditService.record("Meter", saved.getId(), AuditAction.CREATE,
+                Map.of("equipmentId", equipmentId, "name", name, "kind", request.kind()));
+        return MeterResponse.from(saved);
+    }
+
+    @Transactional
+    public MeterResponse update(UUID id, MeterRequest request) {
+        Meter meter = find(id);
+        if (request.version() == null) {
+            throw ApiException.badRequest(ErrorCodes.VALIDATION_FAILED, "version is required for an update");
+        }
+        ApiException.checkVersion(request.version(), meter.getVersion());
+        String name = request.name().trim();
+        if (meterRepository.existsByEquipmentIdAndNameIgnoreCaseAndIdNot(meter.getEquipmentId(), name, id)) {
+            throw ApiException.conflict(ErrorCodes.CODE_ALREADY_USED, "This equipment already has a meter named " + name);
+        }
+        // Changer de nature après des relevés rendrait l'historique incohérent (règle COUNTER).
+        if (meter.getKind() != request.kind() && readingRepository.existsByMeterId(id)) {
+            throw ApiException.conflict(ErrorCodes.RESOURCE_IN_USE, "The kind of a meter with readings cannot change");
+        }
+        meter.setName(name);
+        meter.setKind(request.kind());
+        meter.setUnit(request.unit().trim());
+        meterRepository.flush();
+        auditService.record("Meter", id, AuditAction.UPDATE, Map.of("name", name, "kind", request.kind()));
+        return MeterResponse.from(meter);
+    }
+
+    @Transactional
+    public void delete(UUID id) {
+        Meter meter = find(id);
+        meter.markDeleted(clock.instant());
+        auditService.record("Meter", id, AuditAction.DELETE, Map.of("name", meter.getName()));
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<MeterReadingResponse> readings(UUID meterId, Pageable pageable) {
+        find(meterId);
+        Pageable page = Pagination.sanitize(pageable, READING_SORTABLE, READING_DEFAULT_SORT);
+        return PageResponse.from(readingRepository.findByMeterId(meterId, page), MeterReadingResponse::from);
+    }
+
+    /** Saisie manuelle (web ou mobile) par l'utilisateur connecté. */
+    @Transactional
+    public MeterReadingResponse addManualReading(UUID meterId, MeterReadingRequest request) {
+        if (request.id() != null) {
+            Optional<MeterReading> existing = readingRepository.findById(request.id());
+            if (existing.isPresent()) {
+                if (!existing.get().getMeterId().equals(meterId)) {
+                    throw ApiException.conflict(ErrorCodes.DATA_INTEGRITY_VIOLATION, "Reading id already used");
+                }
+                return MeterReadingResponse.from(existing.get()); // renvoi idempotent
+            }
+        }
+        Instant readAt = request.readAt() == null ? clock.instant() : request.readAt();
+        MeterReading reading = record(meterId, request.id(), request.value(), readAt, ReadingSource.MANUAL,
+                CurrentUser.id().orElse(null));
+        auditService.record("MeterReading", reading.getId(), AuditAction.CREATE,
+                Map.of("meterId", meterId, "value", request.value(), "readAt", readAt));
+        return MeterReadingResponse.from(reading);
+    }
+
+    /**
+     * Point d'entrée commun à toutes les sources : saisie manuelle, import CSV et, en phase 4,
+     * simulateur IoT MQTT ({@code source = IOT}, {@code recordedBy = null} : acteur système).
+     * Applique {@link MeterReadingRule} sous verrou du compteur.
+     */
+    @Transactional
+    public MeterReading record(UUID meterId, UUID readingId, BigDecimal value, Instant readAt, ReadingSource source,
+            UUID recordedBy) {
+        Meter meter = meterRepository.findByIdForUpdate(meterId)
+                .orElseThrow(() -> ApiException.notFound("Meter", meterId));
+        MeterReading previous = readingRepository
+                .findFirstByMeterIdAndReadAtLessThanEqualOrderByReadAtDesc(meterId, readAt).orElse(null);
+        MeterReading next = readingRepository
+                .findFirstByMeterIdAndReadAtGreaterThanOrderByReadAtAsc(meterId, readAt).orElse(null);
+        MeterReadingRule.check(meter.getKind(), value, readAt, clock.instant(), previous, next);
+
+        MeterReading reading = new MeterReading(meterId, value, readAt, source, recordedBy);
+        if (readingId != null) {
+            reading.assignId(readingId);
+        }
+        readingRepository.saveAndFlush(reading);
+        meter.applyReading(value, readAt);
+        meterRepository.flush();
+        return reading;
+    }
+
+    /**
+     * Import CSV (EF-06), tout ou rien : chaque ligne passe par la même règle que la saisie
+     * manuelle, dans l'ordre chronologique par compteur ; à la première erreur collectée, la
+     * transaction est annulée et toutes les erreurs sont renvoyées (400 CSV_INVALID).
+     */
+    @Transactional
+    public ReadingImportResponse importCsv(byte[] content) {
+        CsvReadingParser.Result parsed = CsvReadingParser.parse(content, organizationZone());
+        List<LineError> errors = new ArrayList<>(parsed.errors());
+
+        Map<String, Optional<Meter>> meters = new HashMap<>();
+        List<Row> resolved = new ArrayList<>();
+        Map<Row, UUID> meterOfRow = new HashMap<>();
+        for (Row row : parsed.rows()) {
+            String key = row.equipmentCode().toLowerCase() + "\u0000" + row.meterName().toLowerCase();
+            Optional<Meter> meter = meters.computeIfAbsent(key,
+                    k -> meterRepository.findByEquipmentCodeAndName(row.equipmentCode(), row.meterName()));
+            if (meter.isEmpty()) {
+                errors.add(new LineError(row.line(), "meter_name",
+                        "No meter '" + row.meterName() + "' on equipment '" + row.equipmentCode() + "'", "Exists"));
+            } else {
+                resolved.add(row);
+                meterOfRow.put(row, meter.get().getId());
+            }
+        }
+
+        resolved.sort(Comparator.comparing(Row::readAt));
+        UUID actor = CurrentUser.id().orElse(null);
+        Set<UUID> touched = new HashSet<>();
+        for (Row row : resolved) {
+            try {
+                record(meterOfRow.get(row), null, row.value(), row.readAt(), ReadingSource.CSV, actor);
+                touched.add(meterOfRow.get(row));
+            } catch (ApiException e) {
+                errors.add(new LineError(row.line(), "value", e.getMessage(), e.getCode()));
+            }
+        }
+
+        if (!errors.isEmpty()) {
+            errors.sort(Comparator.comparingInt(LineError::line));
+            List<Map<String, Object>> details = errors.stream().<Map<String, Object>>map(err -> Map.of(
+                    "line", err.line(), "field", err.field(), "message", err.message(),
+                    "constraint", err.constraint())).toList();
+            throw new ApiException(HttpStatus.BAD_REQUEST, ErrorCodes.CSV_INVALID,
+                    "The file contains invalid lines: nothing was imported", Map.of("errors", details));
+        }
+        auditService.record("MeterReading", null, AuditAction.CREATE,
+                Map.of("import", "CSV", "readings", resolved.size(), "meters", touched.size()));
+        return new ReadingImportResponse(resolved.size(), touched.size());
+    }
+
+    private ZoneId organizationZone() {
+        return organizationRepository.findAll().stream().findFirst().map(Organization::getTimezone)
+                .map(ZoneId::of).orElse(DEFAULT_ZONE);
+    }
+
+    private Meter find(UUID id) {
+        return meterRepository.findById(id).orElseThrow(() -> ApiException.notFound("Meter", id));
+    }
+
+    private void requireEquipment(UUID equipmentId) {
+        if (!equipmentRepository.existsById(equipmentId)) {
+            throw ApiException.notFound("Equipment", equipmentId);
+        }
+    }
+}
