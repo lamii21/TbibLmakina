@@ -1,6 +1,11 @@
 # TbibLmakina — environnement complet de développement / démonstration.
 # Démarrage : docker compose up --build
 # Les valeurs par défaut permettent de démarrer sans .env (voir .env.example).
+#
+# Ports : un mapping « HÔTE:CONTENEUR » sans adresse publie le port sur toutes les interfaces
+# (0.0.0.0 et ::), donc aussi sur le Wi-Fi. C'est nécessaire pour le web (3000, portail des QR
+# codes) et MinIO (9000, URL signées des documents), que le téléphone appelle directement.
+# Ne pas les restreindre à 127.0.0.1.
 
 name: tbiblmakina
 
@@ -46,6 +51,10 @@ services:
       MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-tbiblmakina}
       MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-change-me-minio}
       MINIO_BUCKET: ${MINIO_BUCKET:-tbiblmakina}
+      # Adresses vues par le navigateur ou le téléphone (QR codes, URL signées) : construites à
+      # partir de PUBLIC_HOST, l'IP du PC sur le Wi-Fi (scripts/detect-ip). Voir ADR 0006.
+      PORTAL_BASE_URL: http://${PUBLIC_HOST:-localhost}:${WEB_PORT:-3000}
+      MINIO_PUBLIC_ENDPOINT: http://${PUBLIC_HOST:-localhost}:${MINIO_API_PORT:-9000}
     ports:
       - "${API_PORT:-8080}:8080"
 
