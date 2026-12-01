@@ -96,6 +96,24 @@ class LabelSheetServiceTest {
     }
 
     @Test
+    void theEquipmentCodeIsNeverTruncatedAndLongWordsBreakAtHyphens() throws Exception {
+        String longCode = "ATELIER-NORD-LIGNE-3-PRESSE-0012"; // 32 caractères : taille maximale d'un code
+        byte[] pdf = sheets.render(List.of(
+                new LabelSheetService.Label("Dérouleur-redresseur de bobines", "CAS-ALM-01", "CAS / Ligne presses",
+                        "http://192.168.1.25:3000/q/a"),
+                new LabelSheetService.Label("Presse", longCode, null, "http://192.168.1.25:3000/q/b")), 1);
+
+        try (PDDocument document = Loader.loadPDF(pdf)) {
+            String text = text(document, 1);
+            assertThat(text).contains("CAS-ALM-01").doesNotContain("CAS-ALM-...");
+            // Un code trop long pour une ligne passe sur deux lignes, sans perdre de caractère.
+            assertThat(text.replaceAll("\\R", "")).contains(longCode);
+            assertThat(text.replaceAll("\\R", " ")).contains("redresseur de bobines");
+            assertThat(text).contains("Dérouleur-" + System.lineSeparator() + "redresseur");
+        }
+    }
+
+    @Test
     void accentsAreKeptAndUnsupportedCharactersReplaced() {
         assertThat(LabelSheetService.printable("Compresseur à vis — Él")).isEqualTo("Compresseur à vis — Él");
         assertThat(LabelSheetService.printable("مضخة P1")).isEqualTo("???? P1");

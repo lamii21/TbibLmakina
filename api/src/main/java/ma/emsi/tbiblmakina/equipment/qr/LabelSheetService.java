@@ -34,7 +34,10 @@ public class LabelSheetService {
     private static final float LEFT_MARGIN = 7.25f * MM;
     private static final float H_PITCH = 66.04f * MM;
     private static final float PADDING = 2.5f * MM;
-    private static final float QR_SIZE = LABEL_HEIGHT - 2 * PADDING;
+    /** 29 mm : modules d'environ 1 mm, lisibles à 30-40 cm, en laissant la place au code en clair. */
+    private static final float QR_SIZE = 29f * MM;
+    private static final float CODE_MAX_FONT = 11;
+    private static final float CODE_MIN_FONT = 6;
 
     private static final PDType1Font BOLD = new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD);
     private static final PDType1Font REGULAR = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
@@ -92,23 +95,55 @@ public class LabelSheetService {
         float top = PDRectangle.A4.getHeight() - TOP_MARGIN - row * LABEL_HEIGHT;
         float y = top - LABEL_HEIGHT;
 
-        drawQr(content, qrCodeService.matrix(label.qrContent()), x + PADDING, y + PADDING, QR_SIZE);
+        drawQr(content, qrCodeService.matrix(label.qrContent()), x + PADDING, y + (LABEL_HEIGHT - QR_SIZE) / 2, QR_SIZE);
 
         float textX = x + PADDING + QR_SIZE + 2 * MM;
         float textWidth = x + LABEL_WIDTH - PADDING - textX;
         float cursor = top - PADDING - 9;
-        for (String line : wrap(printable(label.name()), BOLD, 9, textWidth, 3)) {
-            text(content, BOLD, 9, textX, cursor, line);
-            cursor -= 11;
+        for (String line : wrap(printable(label.name()), BOLD, 8, textWidth, 3)) {
+            text(content, BOLD, 8, textX, cursor, line);
+            cursor -= 9.5f;
         }
-        cursor -= 2;
-        text(content, BOLD, 11, textX, cursor, fit(printable(label.code()), BOLD, 11, textWidth));
+        // Le code est l'identifiant lu par l'opérateur : jamais tronqué, la police rétrécit.
+        String code = printable(label.code());
+        float codeSize = codeFontSize(code, textWidth);
+        cursor -= codeSize - 7;
+        for (String line : splitToWidth(code, BOLD, codeSize, textWidth)) {
+            text(content, BOLD, codeSize, textX, cursor, line);
+            cursor -= codeSize + 1;
+        }
         if (label.location() != null) {
-            for (String line : wrap(printable(label.location()), REGULAR, 7, textWidth, 2)) {
-                cursor -= 10;
-                text(content, REGULAR, 7, textX, cursor, line);
+            cursor -= 1;
+            for (String line : wrap(printable(label.location()), REGULAR, 6.5f, textWidth, 2)) {
+                text(content, REGULAR, 6.5f, textX, cursor, line);
+                cursor -= 8;
             }
         }
+    }
+
+    /** Plus grande police (11 à 6 pt) dans laquelle le code tient sur une ligne. */
+    static float codeFontSize(String code, float width) throws IOException {
+        for (float size = CODE_MAX_FONT; size > CODE_MIN_FONT; size -= 0.5f) {
+            if (width(code, BOLD, size) <= width) {
+                return size;
+            }
+        }
+        return CODE_MIN_FONT;
+    }
+
+    /** Coupe un texte sans espace en lignes d'au plus {@code width} points (aucun caractère perdu). */
+    static List<String> splitToWidth(String text, PDType1Font font, float size, float width) throws IOException {
+        List<String> lines = new ArrayList<>();
+        int start = 0;
+        while (start < text.length()) {
+            int end = text.length();
+            while (end > start + 1 && width(text.substring(start, end), font, size) > width) {
+                end--;
+            }
+            lines.add(text.substring(start, end));
+            start = end;
+        }
+        return lines;
     }
 
     private static void drawQr(PDPageContentStream content, BitMatrix matrix, float x, float y, float size)
@@ -146,37 +181,63 @@ public class LabelSheetService {
         content.endText();
     }
 
-    /** Découpe en lignes d'au plus {@code width} points ; la dernière ligne est tronquée avec « … ». */
+    /**
+     * Découpe en lignes d'au plus {@code width} points ; la dernière ligne est tronquée avec « ... ».
+     * Un mot trop long est coupé après ses traits d'union, sans espace ajoutée au recollage.
+     */
     static List<String> wrap(String text, PDType1Font font, float size, float width, int maxLines) throws IOException {
         List<String> lines = new ArrayList<>();
-        StringBuilder current = new StringBuilder();
-        for (String word : text.split("\\s+")) {
-            String candidate = current.isEmpty() ? word : current + " " + word;
+        String current = "";
+        for (Token token : tokens(text, font, size, width)) {
+            String candidate = current.isEmpty() ? token.text() : current + token.separator() + token.text();
             if (width(candidate, font, size) <= width) {
-                current = new StringBuilder(candidate);
+                current = candidate;
             } else {
                 if (!current.isEmpty()) {
-                    lines.add(current.toString());
+                    lines.add(current);
                 }
-                current = new StringBuilder(word);
+                current = token.text();
             }
         }
         if (!current.isEmpty()) {
-            lines.add(current.toString());
+            lines.add(current);
         }
         if (lines.size() > maxLines) {
             List<String> kept = new ArrayList<>(lines.subList(0, maxLines));
-            kept.set(maxLines - 1, kept.get(maxLines - 1) + " " + String.join(" ", lines.subList(maxLines, lines.size())));
+            kept.set(maxLines - 1, kept.get(maxLines - 1) + "...");
             lines = kept;
         }
-        lines.replaceAll(line -> {
-            try {
-                return fit(line, font, size, width);
-            } catch (IOException e) {
-                throw new UncheckedIOException(e);
+        List<String> fitted = new ArrayList<>();
+        for (String line : lines) {
+            fitted.add(fit(line, font, size, width));
+        }
+        return fitted;
+    }
+
+    /** Morceau de texte et séparateur qui le précède (espace entre deux mots, rien dans un mot coupé). */
+    private record Token(String text, String separator) {
+    }
+
+    private static List<Token> tokens(String text, PDType1Font font, float size, float width) throws IOException {
+        List<Token> tokens = new ArrayList<>();
+        for (String word : text.split(" ")) {
+            if (word.isEmpty()) {
+                continue;
             }
-        });
-        return lines;
+            if (width(word, font, size) <= width || !word.contains("-")) {
+                tokens.add(new Token(word, " "));
+                continue;
+            }
+            int start = 0;
+            for (int i = word.indexOf('-'); i >= 0; i = word.indexOf('-', i + 1)) {
+                tokens.add(new Token(word.substring(start, i + 1), start == 0 ? " " : ""));
+                start = i + 1;
+            }
+            if (start < word.length()) {
+                tokens.add(new Token(word.substring(start), ""));
+            }
+        }
+        return tokens;
     }
 
     static String fit(String text, PDType1Font font, float size, float width) throws IOException {
