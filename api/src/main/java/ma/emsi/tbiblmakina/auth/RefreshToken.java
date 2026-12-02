@@ -14,6 +14,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import ma.emsi.tbiblmakina.common.domain.BaseEntity;
+import ma.emsi.tbiblmakina.security.AuthMethod;
 import ma.emsi.tbiblmakina.user.User;
 import org.hibernate.annotations.SQLRestriction;
 
@@ -64,8 +65,19 @@ public class RefreshToken extends BaseEntity {
     @Column(name = "created_ip", length = 45)
     private String createdIp;
 
+    /** Méthode de la connexion d'origine, conservée à chaque rotation (ADR 0008). */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "auth_method", nullable = false, length = 10)
+    private AuthMethod authMethod = AuthMethod.PASSWORD;
+
     public RefreshToken(User user, String tokenHash, UUID familyId, ClientType clientType, Instant expiresAt,
             String deviceLabel, String createdIp) {
+        this(user, tokenHash, familyId, clientType, AuthMethod.PASSWORD, expiresAt, deviceLabel, createdIp);
+    }
+
+    public RefreshToken(User user, String tokenHash, UUID familyId, ClientType clientType, AuthMethod authMethod,
+            Instant expiresAt, String deviceLabel, String createdIp) {
+        this.authMethod = authMethod;
         this.user = user;
         this.tokenHash = tokenHash;
         this.familyId = familyId;

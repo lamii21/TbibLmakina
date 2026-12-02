@@ -74,6 +74,27 @@ public class User extends BaseEntity {
     @Column(name = "last_login_at")
     private Instant lastLoginAt;
 
+    /** Matricule (portail opérateur, ADR 0008) ; unique parmi les comptes actifs. */
+    @Column(name = "employee_number", length = 32)
+    private String employeeNumber;
+
+    /** PIN à 4 chiffres haché en Argon2id ; jamais exposé. */
+    @Setter(AccessLevel.NONE)
+    @Column(name = "pin_hash")
+    private String pinHash;
+
+    @Setter(AccessLevel.NONE)
+    @Column(name = "pin_updated_at")
+    private Instant pinUpdatedAt;
+
+    @Setter(AccessLevel.NONE)
+    @Column(name = "pin_failed_attempts", nullable = false)
+    private int pinFailedAttempts;
+
+    @Setter(AccessLevel.NONE)
+    @Column(name = "pin_locked_until")
+    private Instant pinLockedUntil;
+
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(name = "user_roles",
             joinColumns = @JoinColumn(name = "user_id"),
@@ -126,6 +147,42 @@ public class User extends BaseEntity {
     public void unlock() {
         failedLoginAttempts = 0;
         lockedUntil = null;
+        pinFailedAttempts = 0;
+        pinLockedUntil = null;
+    }
+
+    public boolean hasPin() {
+        return pinHash != null;
+    }
+
+    public void changePinHash(String newHash, Instant now) {
+        this.pinHash = newHash;
+        this.pinUpdatedAt = now;
+        this.pinFailedAttempts = 0;
+        this.pinLockedUntil = null;
+    }
+
+    public void clearPin(Instant now) {
+        changePinHash(null, now);
+    }
+
+    public boolean isPinLocked(Instant now) {
+        return pinLockedUntil != null && pinLockedUntil.isAfter(now);
+    }
+
+    /** Même règle que le mot de passe, avec un compteur distinct (ADR 0008). */
+    public void registerFailedPin(Instant now, int maxAttempts, Duration lockDuration) {
+        pinFailedAttempts++;
+        if (pinFailedAttempts >= maxAttempts) {
+            pinLockedUntil = now.plus(lockDuration);
+            pinFailedAttempts = 0;
+        }
+    }
+
+    public void registerSuccessfulPinLogin(Instant now) {
+        pinFailedAttempts = 0;
+        pinLockedUntil = null;
+        lastLoginAt = now;
     }
 
     public String fullName() {

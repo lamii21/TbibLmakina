@@ -18,6 +18,9 @@ import ma.emsi.tbiblmakina.audit.AuditService;
 import ma.emsi.tbiblmakina.auth.RefreshToken.RevokedReason;
 import ma.emsi.tbiblmakina.common.error.ApiException;
 import ma.emsi.tbiblmakina.common.error.ErrorCodes;
+import ma.emsi.tbiblmakina.security.AuthMethod;
+import ma.emsi.tbiblmakina.security.PinProperties;
+import ma.emsi.tbiblmakina.security.RoleCode;
 import ma.emsi.tbiblmakina.security.SecurityProperties;
 import ma.emsi.tbiblmakina.user.User;
 import org.springframework.http.HttpStatus;
@@ -38,14 +41,20 @@ public class RefreshTokenService {
 
     private final RefreshTokenRepository repository;
     private final SecurityProperties properties;
+    private final PinProperties pinProperties;
     private final AuditService auditService;
     private final Clock clock;
 
     public IssuedRefreshToken issue(User user, ClientType clientType, UUID familyId, String deviceLabel, String ip) {
+        return issue(user, clientType, AuthMethod.PASSWORD, familyId, deviceLabel, ip);
+    }
+
+    public IssuedRefreshToken issue(User user, ClientType clientType, AuthMethod authMethod, UUID familyId,
+            String deviceLabel, String ip) {
         String raw = newRawToken();
-        Instant expiresAt = clock.instant().plus(ttl(clientType));
+        Instant expiresAt = clock.instant().plus(ttl(clientType, authMethod));
         RefreshToken token = repository.save(new RefreshToken(
-                user, hash(raw), familyId, clientType, expiresAt, truncate(deviceLabel, 200), ip));
+                user, hash(raw), familyId, clientType, authMethod, expiresAt, truncate(deviceLabel, 200), ip));
         return new IssuedRefreshToken(raw, expiresAt, token);
     }
 
@@ -76,8 +85,14 @@ public class RefreshTokenService {
             throw unauthorized(ErrorCodes.ACCOUNT_DISABLED, "Account disabled");
         }
 
-        IssuedRefreshToken next = issue(user, current.getClientType(), current.getFamilyId(),
-                current.getDeviceLabel(), ip);
+        if (current.getAuthMethod() == AuthMethod.PIN && !(user.hasPin() && user.hasRole(RoleCode.OPERATOR))) {
+            // PIN retiré ou rôle OPERATOR perdu depuis la connexion : la session portail prend fin.
+            current.revoke(now, RevokedReason.ADMIN_REVOKED);
+            throw unauthorized(ErrorCodes.REFRESH_TOKEN_INVALID, "PIN session no longer allowed");
+        }
+
+        IssuedRefreshToken next = issue(user, current.getClientType(), current.getAuthMethod(),
+                current.getFamilyId(), current.getDeviceLabel(), ip);
         current.rotateTo(next.entity(), now);
         return new Rotation(user, next);
     }
@@ -96,6 +111,11 @@ public class RefreshTokenService {
 
     public Duration ttl(ClientType clientType) {
         return clientType == ClientType.MOBILE ? properties.refresh().mobileTtl() : properties.refresh().webTtl();
+    }
+
+    /** Une session PIN (portail opérateur) dure {@code app.security.pin.session-ttl}, quel que soit le client. */
+    public Duration ttl(ClientType clientType, AuthMethod authMethod) {
+        return authMethod == AuthMethod.PIN ? pinProperties.sessionTtl() : ttl(clientType);
     }
 
     static String hash(String rawToken) {
