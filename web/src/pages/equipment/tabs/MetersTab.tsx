@@ -20,7 +20,7 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { metersApi } from '@/lib/endpoints'
 import { errorMessage } from '@/lib/errors'
-import { formatDateTime, formatNumber, toDateTimeLocalValue } from '@/lib/format'
+import { formatDateTime, formatNumber, fromDateTimeLocalValue, toDateTimeLocalValue } from '@/lib/format'
 import { ApiError, type FieldError } from '@/lib/http'
 import type { Meter, MeterKind } from '@/lib/types'
 
@@ -152,7 +152,7 @@ function ReadingDialog({ meter, equipmentId, onClose }: { meter: Meter; equipmen
   const [error, setError] = useState<string | undefined>()
 
   const save = useMutation({
-    mutationFn: () => metersApi.addReading(meter.id, Number(value.replace(',', '.')), new Date(readAt).toISOString()),
+    mutationFn: () => metersApi.addReading(meter.id, Number(value.replace(',', '.')), fromDateTimeLocalValue(readAt)),
     onSuccess: () => {
       toast.success(t('equipment.meters.readingSaved'))
       void queryClient.invalidateQueries({ queryKey: ['equipment', equipmentId, 'meters'] })
@@ -165,7 +165,7 @@ function ReadingDialog({ meter, equipmentId, onClose }: { meter: Meter; equipmen
   const numeric = /^-?\d+([.,]\d{1,3})?$/.test(value.trim())
   // Contrôle local de confort ; la règle qui fait foi est appliquée par l'API (relevé précédent dans le temps).
   const decreasing = meter.kind === 'COUNTER' && numeric && meter.currentValue !== null
-    && new Date(readAt) >= new Date(meter.lastReadingAt ?? 0) && Number(value.replace(',', '.')) < meter.currentValue
+    && new Date(fromDateTimeLocalValue(readAt)) >= new Date(meter.lastReadingAt ?? 0) && Number(value.replace(',', '.')) < meter.currentValue
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>

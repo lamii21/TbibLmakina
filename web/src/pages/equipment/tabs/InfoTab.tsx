@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 import { CriticalityBadge, EquipmentStatusBadge } from '@/components/equipment/EquipmentStatusBadge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { equipmentApi } from '@/lib/endpoints'
-import { formatDate, formatMoney } from '@/lib/format'
+import { formatDate, formatMoney, toDateTimeLocalValue } from '@/lib/format'
 import type { Equipment } from '@/lib/types'
 
 function Item({ label, children }: { label: ReactNode; children: ReactNode }) {
@@ -26,7 +26,9 @@ export function InfoTab({ equipment }: { equipment: Equipment }) {
     queryKey: ['equipment', 'children', equipment.id],
     queryFn: () => equipmentApi.search({ parentId: equipment.id, page: 0, size: 100, sort: 'code,asc' }),
   })
-  const warrantyActive = equipment.warrantyEndDate !== null && new Date(equipment.warrantyEndDate) >= new Date()
+  // Comparaison de dates calendaires dans le fuseau de l'usine (pas celui du poste).
+  const warrantyActive = equipment.warrantyEndDate !== null
+    && equipment.warrantyEndDate >= toDateTimeLocalValue(new Date()).slice(0, 10)
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">

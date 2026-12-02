@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { sitesApi, toUpdatePayload, usersApi } from '@/lib/endpoints'
 import { errorMessage } from '@/lib/errors'
+import { formatDateTime } from '@/lib/format'
 import type { RoleCode, User } from '@/lib/types'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
 import { UserFormDialog } from './UserFormDialog'
@@ -85,10 +86,6 @@ export function UsersPage() {
     onError,
   })
 
-  const dateFormat = new Intl.DateTimeFormat(i18n.resolvedLanguage === 'ar' ? 'ar-MA' : 'fr-MA', {
-    dateStyle: 'short',
-    timeStyle: 'short',
-  })
   const data = usersQuery.data
 
   const openForm = (user: User | null) => {
@@ -146,7 +143,7 @@ export function UsersPage() {
       header: t('users.lastLogin'),
       sortField: 'lastLoginAt',
       className: 'whitespace-nowrap text-muted-foreground',
-      cell: (user) => (user.lastLoginAt ? dateFormat.format(new Date(user.lastLoginAt)) : t('users.never')),
+      cell: (user) => (user.lastLoginAt ? formatDateTime(user.lastLoginAt, i18n.resolvedLanguage) : t('users.never')),
     },
     {
       id: 'actions',
