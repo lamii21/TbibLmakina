@@ -61,7 +61,9 @@ app:
       mobile-ttl: 30d     # un technicien peut rester plusieurs jours hors ligne
       cookie-name: tbl_refresh
       cookie-path: /api/auth
-      cookie-secure: ${REFRESH_COOKIE_SECURE:true}   # localhost est un contexte sécurisé pour les navigateurs
+      # Cookie toujours Secure (localhost est un contexte sécurisé pour les navigateurs). Seul le
+      # profil demo peut l'assouplir (application-demo.yml) ; voir InsecureCookieGuard.
+      allow-insecure-cookie: false
     lockout:
       max-attempts: 5
       duration: 15m

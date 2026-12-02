@@ -141,7 +141,7 @@ public class AuthController {
         SecurityProperties.Refresh refresh = properties.refresh();
         return ResponseCookie.from(refresh.cookieName(), value)
                 .httpOnly(true)
-                .secure(refresh.cookieSecure())
+                .secure(!refresh.allowInsecureCookie())
                 .sameSite("Strict")
                 .path(refresh.cookiePath())
                 .maxAge(maxAge)

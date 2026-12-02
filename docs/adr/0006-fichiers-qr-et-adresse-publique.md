@@ -42,6 +42,9 @@ Pour la démonstration, la stack tourne sur un PC portable, et le téléphone es
 
 - Après un changement de réseau : lancer `detect-ip`, puis `docker compose up -d` pour recréer l'API, puis **réimprimer les étiquettes**, car les anciennes pointent vers l'ancienne adresse. La fiche web affiche un avertissement si le QR code pointe vers `localhost`.
 - Le pare-feu du PC doit autoriser les ports 3000 et 9000 sur le réseau privé.
-- En HTTP sur une IP de réseau local, le navigateur du téléphone refuse le cookie `Secure` du refresh token. La connexion fonctionne, mais un rechargement de page redemande la connexion. Pour une démonstration, on peut mettre `REFRESH_COOKIE_SECURE=false` dans `.env` (jamais en production).
+- En HTTP sur une IP de réseau local, le navigateur du téléphone refuse le cookie `Secure` du refresh token. La connexion fonctionne, mais un rechargement de page redemande la connexion. Pour une démonstration, `DEMO_ALLOW_HTTP_COOKIE=true` retire l'attribut Secure :
+  - la variable est désactivée par défaut et n'est lue que par `application-demo.yml` ;
+  - `InsecureCookieGuard` empêche l'API de démarrer si elle est activée hors du profil `demo` ;
+  - un vrai déploiement se fait en HTTPS, avec un cookie Secure.
 - Un objet envoyé à MinIO dont l'enregistrement en base échoue reste orphelin. Ce cas est rare et sans risque (bucket privé) ; un nettoyage périodique est possible plus tard.
 - En production, `PUBLIC_HOST` sera un nom de domaine servi en HTTPS ; les URL signées et les QR codes suivront sans changement de code.
