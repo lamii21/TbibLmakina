@@ -1,0 +1,66 @@
+# Dependabot — politique de versions (ADR 0007).
+# - Mises à jour majeures ignorées : elles changent une version de référence (CLAUDE.md) et se
+#   font volontairement, dans une PR dédiée.
+# - Mineures et correctifs regroupés en UNE PR par écosystème et par dossier, une fois par mois.
+# - Les alertes et correctifs de sécurité (réglages du dépôt) restent actifs, indépendamment de ce fichier.
+version: 2
+
+updates:
+  - package-ecosystem: maven
+    directory: /api
+    schedule:
+      interval: monthly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      maven-minor-patch:
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: monthly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      npm-minor-patch:
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: docker
+    directory: /api
+    schedule:
+      interval: monthly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      docker-api-minor-patch:
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: docker
+    directory: /web
+    schedule:
+      interval: monthly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      # nginx : seules les branches stables (numéro mineur pair, ex. 1.30) sont utilisées ; une
+      # montée de mineure (1.31 = mainline) se décide à la main, à la sortie d'une nouvelle stable.
+      - dependency-name: nginx
+        update-types: ["version-update:semver-minor"]
+    groups:
+      docker-web-minor-patch:
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      actions-minor-patch:
+        update-types: ["minor", "patch"]

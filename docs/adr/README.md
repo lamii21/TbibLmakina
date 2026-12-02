@@ -12,3 +12,4 @@ modifiée : on la remplace par une nouvelle ADR qui la marque « Remplacée ».
 | 0004 | [Sorties de stock : technicien et magasinier](0004-sorties-de-stock.md) | Acceptée |
 | 0005 | [Relevés de compteur : technicien, responsable, admin](0005-releves-de-compteur.md) | Acceptée |
 | 0006 | [Fichiers MinIO, contenu des QR codes et PUBLIC_HOST](0006-fichiers-qr-et-adresse-publique.md) | Acceptée |
+| 0007 | [Politique de versions et Dependabot](0007-politique-de-versions-dependabot.md) | Acceptée |
