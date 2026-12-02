@@ -12,6 +12,8 @@
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? ''
 
 export interface FieldError {
+  /** Numéro de ligne (import CSV de relevés). */
+  line?: number
   field: string
   message: string
   constraint: string
@@ -88,14 +90,20 @@ export function refreshAccessToken(): Promise<string | null> {
 
 export interface RequestOptions extends Omit<RequestInit, 'body'> {
   json?: unknown
+  /** Corps multipart (envoi de fichiers) ; le navigateur fixe lui-même le Content-Type. */
+  form?: FormData
   /** Paramètres de requête ; les valeurs vides sont ignorées. */
   query?: Record<string, string | number | boolean | null | undefined>
 }
 
-export async function apiFetch<T>(path: string, options: RequestOptions = {}, allowRefresh = true): Promise<T> {
-  const { json, query, headers, ...init } = options
+/**
+ * Requête authentifiée : ajoute le jeton, renouvelle la session une fois sur 401, puis
+ * transforme une réponse en erreur RFC 9457 en {@link ApiError}.
+ */
+async function request(path: string, options: RequestOptions, accept: string, allowRefresh = true): Promise<Response> {
+  const { json, form, query, headers, ...init } = options
   const finalHeaders = new Headers(headers)
-  finalHeaders.set('Accept', 'application/json')
+  finalHeaders.set('Accept', accept)
   if (json !== undefined) {
     finalHeaders.set('Content-Type', 'application/json')
   }
@@ -108,23 +116,34 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}, al
     ...init,
     headers: finalHeaders,
     credentials: 'include',
-    body: json === undefined ? undefined : JSON.stringify(json),
+    body: form ?? (json === undefined ? undefined : JSON.stringify(json)),
   })
 
   if (response.status === 401 && allowRefresh && !path.startsWith('/api/auth/')) {
     const renewed = await refreshAccessToken()
     if (renewed) {
-      return apiFetch<T>(path, options, false)
+      return request(path, options, accept, false)
     }
     sessionExpiredListeners.forEach((listener) => listener())
   }
   if (!response.ok) {
     throw await toApiError(response)
   }
+  return response
+}
+
+export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const response = await request(path, options, 'application/json')
   if (response.status === 204) {
     return undefined as T
   }
   return (await response.json()) as T
+}
+
+/** Réponse binaire (PDF, image) : le jeton ne peut pas passer par un simple lien ou une balise img. */
+export async function apiFetchBlob(path: string, options: RequestOptions = {}): Promise<Blob> {
+  const response = await request(path, options, '*/*')
+  return response.blob()
 }
 
 async function toApiError(response: Response): Promise<ApiError> {

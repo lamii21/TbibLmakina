@@ -21,7 +21,7 @@ class JwtTokenServiceTest {
 
     private final SecurityProperties properties = new SecurityProperties(
             new SecurityProperties.Jwt("test-secret-0123456789abcdef-0123456789", "tbiblmakina", Duration.ofMinutes(15)),
-            new SecurityProperties.Refresh(Duration.ofDays(7), Duration.ofDays(30), "tbl_refresh", "/api/auth", true),
+            new SecurityProperties.Refresh(Duration.ofDays(7), Duration.ofDays(30), "tbl_refresh", "/api/auth", false),
             new SecurityProperties.Lockout(5, Duration.ofMinutes(15)),
             List.of());
     private final JwtConfig config = new JwtConfig();

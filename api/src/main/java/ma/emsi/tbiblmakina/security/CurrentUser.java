@@ -20,6 +20,13 @@ public final class CurrentUser {
         return Optional.empty();
     }
 
+    /** Vrai si l'utilisateur courant possède cette autorité (permission ou ROLE_xxx). */
+    public static boolean has(Permission permission) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(a -> permission.name().equals(a.getAuthority()));
+    }
+
     public static UUID requireId() {
         return id().orElseThrow(() -> new IllegalStateException("No authenticated user"));
     }

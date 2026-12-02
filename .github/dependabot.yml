@@ -1,0 +1,11 @@
+# Montées de version des images Docker de base (tzdata, correctifs de sécurité).
+version: 2
+updates:
+  - package-ecosystem: docker
+    directory: /api
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directory: /web
+    schedule:
+      interval: weekly

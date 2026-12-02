@@ -29,13 +29,17 @@ public record SecurityProperties(
     /**
      * Refresh token opaque. Web : cookie HttpOnly. Mobile (en-tête X-Client: mobile) : corps de
      * la réponse, stocké par l'app dans flutter_secure_storage.
+     *
+     * <p>{@code allowInsecureCookie} retire l'attribut Secure du cookie, pour une démonstration en
+     * HTTP sur le réseau local. Faux par défaut ; il n'est accepté qu'avec le profil « demo »
+     * ({@link InsecureCookieGuard} bloque le démarrage sinon). Un vrai déploiement se fait en HTTPS.
      */
     public record Refresh(
             @NotNull Duration webTtl,
             @NotNull Duration mobileTtl,
             @NotBlank String cookieName,
             @NotBlank String cookiePath,
-            boolean cookieSecure) {
+            boolean allowInsecureCookie) {
     }
 
     public record Lockout(@Min(1) int maxAttempts, @NotNull Duration duration) {

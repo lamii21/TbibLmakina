@@ -15,6 +15,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.context.annotation.Import;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -28,9 +29,12 @@ import org.testcontainers.utility.DockerImageName;
  * classes (contexte Spring mis en cache). Ignorés en local sans Docker, obligatoires en CI
  * (voir {@link DockerRequiredInCi}).
  *
+ * <p>Les fichiers sont stockés en mémoire ({@link InMemoryFileStorage}) : MinIO n'est pas nécessaire.
+ *
  * <p>La base est partagée : chaque test crée ses propres données avec des valeurs uniques.
  */
 @SpringBootTest
+@Import(TestStorageConfig.class)
 @AutoConfigureMockMvc
 @ExtendWith(DockerRequiredInCi.class)
 public abstract class AbstractIntegrationTest {

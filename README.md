@@ -67,6 +67,67 @@ POSTGRES_PORT=5433
 
 Les services continuent de communiquer entre eux sur leurs ports internes ; le web, servi sur le port 3000, relaie `/api` vers l'API.
 
+Gardez ces valeurs dans `.env` plutôt que dans une variable de session : `MINIO_API_PORT` sert aussi à construire les liens signés des documents. Si MinIO et l'API sont lancés avec des ports différents, les documents ne s'ouvrent plus (connexion refusée).
+
+### Scanner les QR codes avec un téléphone
+
+**Pour scanner les QR avec un téléphone : PC et téléphone sur le même Wi-Fi, lancer `detect-ip`, puis réimprimer les étiquettes.**
+
+Les étiquettes QR (module Équipements) contiennent l'adresse du portail, et les documents s'ouvrent par des liens MinIO signés. Avec la valeur par défaut `localhost`, un téléphone ne peut rien ouvrir, car `localhost` désigne alors le téléphone lui-même. Il faut donc donner l'adresse IP du PC sur le Wi-Fi :
+
+```powershell
+.\scripts\detect-ip.ps1          # Windows (PowerShell)
+```
+```bash
+./scripts/detect-ip.sh            # Linux, macOS, Git Bash
+```
+
+Le script détecte l'IPv4 du PC, en ignorant les cartes virtuelles WSL, VMware et VirtualBox, et écrit `PUBLIC_HOST=192.168.x.y` dans `.env` (créé à partir de `.env.example` s'il n'existe pas). On peut aussi imposer l'adresse : `detect-ip.ps1 -Ip 192.168.1.25` ou `detect-ip.sh 192.168.1.25`. Ensuite :
+
+1. `docker compose up -d` pour recréer l'API avec la nouvelle adresse ;
+2. réimprimer les étiquettes, car les anciennes pointent vers l'ancienne adresse (la fiche équipement signale un QR code en `localhost`) ;
+3. si le téléphone n'atteint pas `http://IP_DU_PC:3000`, autoriser les ports 3000 et 9000 dans le pare-feu, pour le réseau privé.
+
+Les ports du web et de MinIO sont publiés sur toutes les interfaces (0.0.0.0) par `docker-compose.yml`. En HTTP sur le réseau local, le téléphone refuse le cookie de session, qui est marqué Secure. La connexion fonctionne, mais chaque rechargement de page redemande le mot de passe. Pour une démonstration seulement, mettre `DEMO_ALLOW_HTTP_COOKIE=true` dans `.env` :
+
+- la variable n'agit que dans le profil Spring `demo` ;
+- elle est désactivée par défaut ;
+- l'API **refuse de démarrer** si on l'active dans un autre profil.
+
+Voir [ADR 0006](docs/adr/0006-fichiers-qr-et-adresse-publique.md).
+
+### Remettre la démo à zéro
+
+```powershell
+.\scripts\demo-reset.ps1        # Windows ; -Yes pour ne pas demander confirmation
+```
+```bash
+./scripts/demo-reset.sh          # Linux, macOS, Git Bash ; --yes pour ne pas demander confirmation
+```
+
+Le script :
+
+1. supprime et recrée la base PostgreSQL ;
+2. vide le bucket MinIO ;
+3. redémarre l'API, qui rejoue les migrations et réinsère la PME fictive.
+
+Les autres services restent en place. Toutes les saisies faites depuis sont perdues (relevés, documents, comptes créés). Pour tout effacer, y compris les volumes : `docker compose down -v`.
+
+### Dates et fuseau horaire
+
+- Tous les horodatages sont stockés en UTC (`timestamptz`) et l'API renvoie de l'ISO 8601 UTC.
+- Le web affiche toujours l'heure de l'usine (`Africa/Casablanca`), quel que soit le réglage du poste.
+- Le décalage horaire du Maroc change selon les années. Gardez les images à jour : `docker compose build --pull`. Dependabot propose aussi chaque semaine les nouvelles images de base, et l'API trace au démarrage la version de sa base tz (`Time zones: ... tzdb=...`).
+
+## Déploiement réel
+
+La configuration Docker fournie sert au **développement et à la démonstration**. Un vrai déploiement se fait **en HTTPS**, derrière un reverse proxy avec un certificat TLS :
+
+- `PUBLIC_HOST` est alors un nom de domaine ;
+- le cookie de session reste Secure, donc `DEMO_ALLOW_HTTP_COOKIE` reste à `false` et le profil `demo` est retiré de `SPRING_PROFILES_ACTIVE` ;
+- `JWT_SECRET`, `POSTGRES_PASSWORD` et `MINIO_ROOT_PASSWORD` sont définis avec des valeurs fortes ;
+- MinIO est servi lui aussi en HTTPS, car les liens signés des documents utilisent `MINIO_PUBLIC_ENDPOINT`.
+
 ## Comptes de démonstration
 
 Au premier démarrage, le profil `demo` (actif par défaut) crée une PME **fictive**, Atlas Emboutissage SARL. Elle comprend :
@@ -108,6 +169,20 @@ cd mobile && flutter analyze && flutter test                    # Mobile
 ```
 
 La CI GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) exécute ces mêmes vérifications à chaque push et pull request.
+
+## Modules livrés
+
+| Phase | Module | Exigences | Contenu |
+|---|---|---|---|
+| 1 | Socle de l'API | ENF-20, ENF-21 | Authentification JWT + refresh token, RBAC, utilisateurs, sites, ateliers et lignes, audit, données de démo |
+| 2 | Équipements | EF-01 à EF-07 | Arborescence illimitée, fiches, recherche, documents MinIO, étiquettes QR (A4 Avery L7160), compteurs et relevés (saisie, import CSV), historique |
+
+**Import CSV des relevés** (fiche équipement, onglet Compteurs) : une ligne par relevé, `equipment_code;meter_name;value;read_at`, séparateur `;` ou `,`, virgule décimale acceptée, dates ISO 8601 ou `30/11/2026 08:00` (heure de Casablanca). L'import est en tout ou rien : la moindre ligne invalide, par exemple un compteur qui recule, bloque tout l'import et chaque erreur est listée avec son numéro de ligne.
+
+```csv
+equipment_code;meter_name;value;read_at
+CAS-PRS-01;Heures de marche;24512,5;30/11/2026 08:00
+```
 
 ## À faire plus tard
 

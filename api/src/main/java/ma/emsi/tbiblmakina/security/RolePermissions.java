@@ -19,6 +19,7 @@ public final class RolePermissions {
     static {
         MATRIX.put(RoleCode.MAINTENANCE_MANAGER, EnumSet.of(
                 EQUIPMENT_READ, EQUIPMENT_WRITE,                                   // C L M
+                METER_READING_CREATE,                                              // relevés (ADR 0005)
                 WORK_REQUEST_READ_ALL, WORK_REQUEST_UPDATE, WORK_REQUEST_VALIDATE, // L M V
                 WORK_ORDER_CREATE, WORK_ORDER_READ_ALL, WORK_ORDER_UPDATE_ALL,     // C L M V
                 WORK_ORDER_VALIDATE,
@@ -28,6 +29,7 @@ public final class RolePermissions {
 
         MATRIX.put(RoleCode.TECHNICIAN, EnumSet.of(
                 EQUIPMENT_READ,                                                    // L
+                METER_READING_CREATE,                                              // relevés (ADR 0005)
                 WORK_REQUEST_CREATE, WORK_REQUEST_READ_ALL,                        // C L
                 WORK_ORDER_READ_ASSIGNED, WORK_ORDER_UPDATE_ASSIGNED,              // L M (les siens)
                 PREVENTIVE_READ,                                                   // L
@@ -54,6 +56,7 @@ public final class RolePermissions {
 
         MATRIX.put(RoleCode.ADMIN, EnumSet.of(
                 EQUIPMENT_READ, EQUIPMENT_WRITE,                                   // C L M
+                METER_READING_CREATE,                                              // relevés (ADR 0005)
                 WORK_REQUEST_READ_ALL,                                             // L
                 WORK_ORDER_READ_ALL,                                               // L
                 PREVENTIVE_READ,                                                   // L

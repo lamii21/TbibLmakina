@@ -13,6 +13,8 @@ public enum Permission {
     // Équipements
     EQUIPMENT_READ,
     EQUIPMENT_WRITE,
+    /** Saisie de relevés de compteur : écart assumé à la matrice §3.1, voir ADR 0005. */
+    METER_READING_CREATE,
 
     // Demandes d'intervention (DI)
     WORK_REQUEST_CREATE,

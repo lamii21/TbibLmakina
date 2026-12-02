@@ -1,0 +1,10 @@
+# Profil « demo » (actif par défaut dans docker compose) : données fictives et réglages de démonstration.
+
+app:
+  security:
+    refresh:
+      # Démonstration sur téléphone en HTTP (réseau local) : le navigateur refuse un cookie Secure
+      # hors HTTPS. DEMO_ALLOW_HTTP_COOKIE=true le permet, et UNIQUEMENT dans ce profil
+      # (InsecureCookieGuard refuse de démarrer sinon). Désactivé par défaut. Jamais en production :
+      # un vrai déploiement se fait en HTTPS, cookie Secure.
+      allow-insecure-cookie: ${DEMO_ALLOW_HTTP_COOKIE:false}

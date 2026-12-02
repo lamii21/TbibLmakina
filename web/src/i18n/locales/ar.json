@@ -16,7 +16,8 @@
     "previous": "السابق",
     "next": "التالي",
     "pageOf": "الصفحة {{page}} من {{total}} · {{count}} عنصر",
-    "backHome": "العودة إلى الصفحة الرئيسية"
+    "backHome": "العودة إلى الصفحة الرئيسية",
+    "breadcrumb": "مسار التنقل"
   },
   "auth": {
     "subtitle": "سجّل الدخول للوصول إلى نظام الصيانة",
@@ -118,7 +119,11 @@
     "password": "10 أحرف على الأقل، مع حرف ورقم على الأقل",
     "roles": "اختر دورًا واحدًا على الأقل",
     "tooLong": "النص طويل جدًا",
-    "invalid": "قيمة غير صالحة"
+    "invalid": "قيمة غير صالحة",
+    "code": "حروف وأرقام وشرطة ونقطة وشرطة سفلية فقط",
+    "amount": "مبلغ غير صالح (رقمان عشريان كحد أقصى)",
+    "number": "رقم غير صالح",
+    "warrantyBeforeCommissioning": "تاريخ انتهاء الضمان يسبق تاريخ التشغيل"
   },
   "errors": {
     "generic": "حدث خطأ. حاول مرة أخرى.",
@@ -138,11 +143,244 @@
     "RESOURCE_NOT_FOUND": "العنصر غير موجود (ربما تم حذفه).",
     "RESOURCE_IN_USE": "هذا العنصر ما زال مستعملًا ولا يمكن حذفه.",
     "INVALID_SORT_PROPERTY": "ترتيب غير مسموح به.",
-    "INTERNAL_ERROR": "خطأ داخلي في الخادم."
+    "INTERNAL_ERROR": "خطأ داخلي في الخادم.",
+    "CODE_ALREADY_USED": "هذا الرمز مستعمل من قبل.",
+    "INVALID_HIERARCHY": "ربط غير ممكن: يجب أن يكون الجزء الفرعي في نفس الخط مع أصله، ودون حلقة.",
+    "METER_READING_DECREASING": "لا يمكن للعداد أن يتراجع: القيمة أقل من القراءة السابقة (أو أكبر من اللاحقة).",
+    "METER_READING_IN_FUTURE": "لا يمكن أن تكون القراءة بتاريخ مستقبلي.",
+    "FILE_TYPE_NOT_ALLOWED": "صيغة مرفوضة: تقبل ملفات PDF وPNG وJPEG وWebP فقط.",
+    "FILE_TOO_LARGE": "الملف كبير جدا (20 ميغابايت كحد أقصى).",
+    "CSV_INVALID": "يحتوي الملف على أسطر غير صالحة: لم يتم استيراد أي شيء.",
+    "STORAGE_UNAVAILABLE": "تخزين الملفات غير متاح. أعد المحاولة لاحقا.",
+    "DATA_INTEGRITY_VIOLATION": "تتعارض العملية مع بيانات موجودة.",
+    "MALFORMED_REQUEST": "طلب غير صالح."
   },
   "language": {
     "label": "اللغة",
     "fr": "Français",
     "ar": "العربية"
+  },
+  "table": {
+    "selectAll": "تحديد الكل في هذه الصفحة",
+    "selectRow": "تحديد {{name}}"
+  },
+  "equipment": {
+    "title": "التجهيزات",
+    "subtitle": "حظيرة الآلات: الشجرة، البطاقات، الوثائق، العدادات وملصقات QR",
+    "create": "تجهيز جديد",
+    "createTitle": "تجهيز جديد",
+    "editTitle": "تعديل {{code}}",
+    "searchPlaceholder": "الرمز، الاسم، العلامة، الطراز، الرقم التسلسلي",
+    "empty": "لا يوجد تجهيز يطابق هذه المعايير.",
+    "saved": "تم حفظ التعديلات",
+    "created": "تم إنشاء التجهيز {{code}}",
+    "deleted": "تم حذف التجهيز",
+    "deleteTitle": "حذف التجهيز؟",
+    "deleteConfirm": "سيتم حذف {{code}} وعداداته. غير ممكن إذا كانت له أجزاء فرعية أو سجل صيانة.",
+    "backToList": "العودة إلى قائمة التجهيزات",
+    "subAssemblies": "الأجزاء الفرعية",
+    "noSubAssemblies": "لا توجد أجزاء فرعية.",
+    "warrantyActive": "تحت الضمان",
+    "warrantyExpired": "منتهي",
+    "status": {
+      "RUNNING": "في التشغيل",
+      "DOWN": "معطل",
+      "UNDER_MAINTENANCE": "في الصيانة",
+      "OUT_OF_SERVICE": "خارج الخدمة"
+    },
+    "criticality": {
+      "A": "حرجة",
+      "B": "مهمة",
+      "C": "ثانوية"
+    },
+    "family": {
+      "PRESS": "مكبس",
+      "COMPRESSOR": "ضاغط",
+      "CONVEYOR": "ناقل",
+      "CNC_LATHE": "مخرطة رقمية",
+      "CNC_MILL": "آلة تفريز رقمية",
+      "OVEN": "فرن",
+      "PUMP": "مضخة",
+      "ROBOT": "روبوت",
+      "INJECTION_MOLDING": "آلة حقن",
+      "PACKAGING": "تغليف",
+      "GENERATOR": "مولد كهربائي",
+      "CHILLER": "وحدة تبريد",
+      "WELDING": "لحام",
+      "BOILER": "مرجل",
+      "OTHER": "أخرى"
+    },
+    "fields": {
+      "code": "الرمز",
+      "name": "التسمية",
+      "family": "الفئة",
+      "location": "الموقع",
+      "criticality": "الأهمية",
+      "status": "الحالة",
+      "site": "الموقع الصناعي",
+      "workshop": "الورشة",
+      "area": "الورشة / الخط",
+      "parent": "التجهيز الأصل",
+      "brand": "العلامة",
+      "model": "الطراز",
+      "serialNumber": "الرقم التسلسلي",
+      "commissioningDate": "تاريخ التشغيل",
+      "supplier": "المورد",
+      "warrantyEndDate": "نهاية الضمان",
+      "productionValuePerHour": "قيمة الإنتاج (درهم/ساعة)"
+    },
+    "filters": {
+      "site": "تصفية حسب الموقع",
+      "allSites": "كل المواقع",
+      "area": "تصفية حسب الورشة أو الخط",
+      "allAreas": "كل الورشات والخطوط",
+      "criticality": "تصفية حسب الأهمية",
+      "allCriticalities": "كل درجات الأهمية",
+      "status": "تصفية حسب الحالة",
+      "allStatuses": "كل الحالات",
+      "clear": "مسح عوامل التصفية"
+    },
+    "tree": {
+      "title": "الشجرة",
+      "empty": "لا يوجد موقع مهيأ."
+    },
+    "form": {
+      "identification": "التعريف",
+      "location": "الموقع",
+      "technical": "المعطيات التقنية",
+      "codeHint": "فريد، بحروف كبيرة (مثال PRS-01).",
+      "criticalityHint": "A: التوقف يوقف الإنتاج؛ C: تأثير ضعيف.",
+      "choose": "اختر…",
+      "parentHint": "للجزء الفرعي: الآلة التي ينتمي إليها (نفس الخط).",
+      "noParent": "لا شيء (آلة رئيسية)",
+      "noSupplier": "لا شيء",
+      "productionValueHint": "يستعمل لحساب كلفة التوقف؛ فارغ = قيمة الخط."
+    },
+    "tabs": {
+      "label": "أقسام بطاقة التجهيز",
+      "info": "المعلومات",
+      "documents": "الوثائق",
+      "meters": "العدادات",
+      "history": "السجل",
+      "qr": "رمز QR"
+    },
+    "labels": {
+      "title": "طباعة ملصقات QR",
+      "description_zero": "لا توجد ملصقات",
+      "description_one": "ملصق واحد، صفيحة A4 Avery L7160 (3 × 7).",
+      "description_two": "ملصقان، صفيحة A4 Avery L7160 (3 × 7).",
+      "description_few": "{{count}} ملصقات، صفيحة A4 Avery L7160 (3 × 7).",
+      "description_many": "{{count}} ملصقا، صفيحة A4 Avery L7160 (3 × 7).",
+      "description_other": "{{count}} ملصقا، صفيحة A4 Avery L7160 (3 × 7).",
+      "startPosition": "موضع الملصق الأول",
+      "startPositionHint": "من 1 إلى {{max}}، من اليسار إلى اليمين ثم من الأعلى إلى الأسفل: لإعادة استعمال صفيحة مستعملة جزئيا.",
+      "startPositionInvalid": "الموضع بين 1 و21",
+      "pages_zero": "لا توجد صفحات",
+      "pages_one": "صفحة واحدة للطباعة",
+      "pages_two": "صفحتان للطباعة",
+      "pages_few": "{{count}} صفحات للطباعة",
+      "pages_many": "{{count}} صفحة للطباعة",
+      "pages_other": "{{count}} صفحة للطباعة",
+      "print": "فتح ملف PDF",
+      "printSelection_zero": "طباعة ملصقات QR ({{count}})",
+      "printSelection_one": "طباعة ملصقات QR ({{count}})",
+      "printSelection_two": "طباعة ملصقات QR ({{count}})",
+      "printSelection_few": "طباعة ملصقات QR ({{count}})",
+      "printSelection_many": "طباعة ملصقات QR ({{count}})",
+      "printSelection_other": "طباعة ملصقات QR ({{count}})"
+    },
+    "documents": {
+      "add": "إضافة وثيقة",
+      "file": "الملف",
+      "fileHint": "PDF أو PNG أو JPEG أو WebP، 20 ميغابايت كحد أقصى.",
+      "type": "النوع",
+      "title": "العنوان",
+      "titleHint": "اختياري: اسم الملف افتراضيا.",
+      "upload": "إرسال",
+      "uploaded": "تمت إضافة الوثيقة «{{title}}»",
+      "addedOn": "أضيفت في",
+      "open": "فتح {{title}}",
+      "delete": "حذف {{title}}",
+      "empty": "لا توجد وثائق لهذا التجهيز.",
+      "deleteTitle": "حذف الوثيقة؟",
+      "deleteConfirm": "لن تظهر «{{title}}» بعد الآن في البطاقة.",
+      "types": {
+        "MANUAL": "دليل الاستعمال",
+        "SCHEMATIC": "مخطط",
+        "PHOTO": "صورة",
+        "SAFETY": "تعليمات السلامة"
+      }
+    },
+    "meters": {
+      "add": "إضافة عداد",
+      "addHint": "عداد تراكمي (ساعات، دورات، كلم) أو قياس آني (حرارة...).",
+      "empty": "لا توجد عدادات لهذا التجهيز.",
+      "kinds": {
+        "COUNTER": "عداد تراكمي",
+        "GAUGE": "قياس آني"
+      },
+      "lastReading": "آخر قراءة: {{date}}",
+      "noReading": "لا توجد قراءة",
+      "addReading": "إدخال قراءة",
+      "history": "السجل",
+      "readAt": "تاريخ القراءة",
+      "value": "القيمة",
+      "source": "المصدر",
+      "sources": {
+        "MANUAL": "إدخال يدوي",
+        "CSV": "استيراد CSV",
+        "IOT": "مستشعر IoT"
+      },
+      "readingTitle": "قراءة: {{name}}",
+      "currentValue": "القيمة الحالية: {{value}} {{unit}}",
+      "readingSaved": "تم حفظ القراءة",
+      "name": "الاسم",
+      "kind": "النوع",
+      "unit": "الوحدة",
+      "nameUsed": "لهذا التجهيز عداد بنفس الاسم.",
+      "imported_zero": "لم يتم استيراد أي قراءة",
+      "imported_one": "تم استيراد قراءة واحدة",
+      "imported_two": "تم استيراد قراءتين",
+      "imported_few": "تم استيراد {{count}} قراءات",
+      "imported_many": "تم استيراد {{count}} قراءة",
+      "imported_other": "تم استيراد {{count}} قراءة",
+      "import": "استيراد ملف CSV",
+      "importHint": "الأعمدة: equipment_code;meter_name;value;read_at (الفاصل «;» أو «,»).",
+      "importFailed": "تم رفض الاستيراد",
+      "importNothing": "لم يتم استيراد أي قراءة. صحح هذه الأسطر ثم أعد الاستيراد.",
+      "line": "السطر {{line}}",
+      "csvErrors": {
+        "Columns": "المتوقع 4 أعمدة",
+        "NotBlank": "قيمة ناقصة",
+        "Number": "رقم غير صالح",
+        "DateTime": "تاريخ غير صالح",
+        "MaxLines": "أكثر من 5000 قراءة",
+        "NotEmpty": "ملف فارغ",
+        "Exists": "العداد غير موجود لهذا التجهيز"
+      }
+    },
+    "history": {
+      "emptyTitle": "لا يوجد سجل بعد",
+      "emptyDescription": "ستظهر هنا طلبات التدخل وأوامر العمل والقطع المستهلكة وتكاليف هذا التجهيز.",
+      "workRequests": "طلبات التدخل",
+      "workOrders": "أوامر العمل",
+      "totalCost": "الكلفة الإجمالية",
+      "types": {
+        "WORK_REQUEST": "طلب",
+        "WORK_ORDER": "أمر عمل",
+        "PART_CONSUMPTION": "قطعة"
+      }
+    },
+    "qr": {
+      "alt": "رمز QR الخاص بـ {{code}}",
+      "title": "ملصق QR",
+      "description": "عند مسحه بالهاتف، يفتح هذا الرمز البوابة على هذا التجهيز (التبليغ عن عطل في المرحلة 3).",
+      "content": "محتوى رمز QR",
+      "localhostWarning": "يشير هذا الرمز إلى localhost: لن يتمكن الهاتف من فتحه. شغّل scripts/detect-ip، وأعد تشغيل الخدمات، ثم أعد طباعة الملصقات.",
+      "printOne": "طباعة هذا الملصق",
+      "download": "تنزيل PNG",
+      "unknownTitle": "رمز QR غير معروف",
+      "resolving": "جار البحث عن التجهيز…"
+    }
   }
 }

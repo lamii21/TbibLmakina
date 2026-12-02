@@ -19,6 +19,8 @@
   --color-ring: #f28c28;
   --color-success: #15803d;
   --color-destructive: #b91c1c;
+  /* Orange foncé (contraste AA sur fond clair) pour le texte ; la pastille garde l'orange charte. */
+  --color-warning: #b45309;
 
   --radius-lg: 0.75rem;
   --radius-md: 0.5rem;

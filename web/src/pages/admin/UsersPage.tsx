@@ -1,17 +1,19 @@
 import { useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, ArrowUpDown, KeyRound, LogOut, Pencil, Plus, Power, Trash2 } from 'lucide-react'
+import { KeyRound, LogOut, Pencil, Plus, Power, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { DataTable, type DataTableColumn } from '@/components/DataTable'
+import { PageHeader } from '@/components/PageHeader'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { sitesApi, toUpdatePayload, usersApi } from '@/lib/endpoints'
 import { errorMessage } from '@/lib/errors'
+import { formatDateTime } from '@/lib/format'
 import type { RoleCode, User } from '@/lib/types'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
 import { UserFormDialog } from './UserFormDialog'
@@ -84,48 +86,136 @@ export function UsersPage() {
     onError,
   })
 
-  const changeSort = (field: SortField) => {
-    setSort((current) => ({ field, dir: current.field === field && current.dir === 'asc' ? 'desc' : 'asc' }))
-    setPage(0)
-  }
-
-  const dateFormat = new Intl.DateTimeFormat(i18n.resolvedLanguage === 'ar' ? 'ar-MA' : 'fr-MA', {
-    dateStyle: 'short',
-    timeStyle: 'short',
-  })
   const data = usersQuery.data
 
-  const sortHeader = (field: SortField, label: string) => {
-    const Icon = sort.field !== field ? ArrowUpDown : sort.dir === 'asc' ? ArrowUp : ArrowDown
-    return (
-      <TableHead aria-sort={sort.field === field ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
-        <button type="button" className="inline-flex items-center gap-1 uppercase" onClick={() => changeSort(field)}>
-          {label}
-          <Icon className="size-3.5" aria-hidden />
-        </button>
-      </TableHead>
-    )
+  const openForm = (user: User | null) => {
+    setEditing(user)
+    setFormKey((k) => k + 1)
+    setFormOpen(true)
   }
+
+  const columns: DataTableColumn<User>[] = [
+    {
+      id: 'name',
+      header: t('users.name'),
+      sortField: 'lastName',
+      className: 'font-medium',
+      cell: (user) => `${user.firstName} ${user.lastName}`,
+    },
+    {
+      id: 'email',
+      header: t('users.email'),
+      sortField: 'email',
+      cell: (user) => (
+        <span dir="ltr" className="text-start">
+          {user.email}
+        </span>
+      ),
+    },
+    {
+      id: 'roles',
+      header: t('users.roles'),
+      cell: (user) => (
+        <div className="flex flex-wrap gap-1">
+          {user.roles.map((code) => (
+            <Badge key={code} variant={code === 'ADMIN' ? 'accent' : 'default'}>
+              {t(`roles.${code}`)}
+            </Badge>
+          ))}
+        </div>
+      ),
+    },
+    { id: 'site', header: t('users.site'), cell: (user) => user.site?.name ?? t('users.allSites') },
+    {
+      id: 'status',
+      header: t('users.status'),
+      cell: (user) =>
+        user.locked ? (
+          <Badge variant="destructive">{t('users.locked')}</Badge>
+        ) : user.active ? (
+          <Badge variant="success">{t('users.active')}</Badge>
+        ) : (
+          <Badge variant="muted">{t('users.inactive')}</Badge>
+        ),
+    },
+    {
+      id: 'lastLogin',
+      header: t('users.lastLogin'),
+      sortField: 'lastLoginAt',
+      className: 'whitespace-nowrap text-muted-foreground',
+      cell: (user) => (user.lastLoginAt ? formatDateTime(user.lastLoginAt, i18n.resolvedLanguage) : t('users.never')),
+    },
+    {
+      id: 'actions',
+      header: t('common.actions'),
+      headerClassName: 'text-end',
+      cell: (user) => (
+        <div className="flex justify-end gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={t('users.edit', { name: user.firstName })}
+            title={t('common.edit')}
+            onClick={() => openForm(user)}
+          >
+            <Pencil className="size-4" aria-hidden />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            title={user.active ? t('users.deactivate') : t('users.activate')}
+            aria-label={user.active ? t('users.deactivate') : t('users.activate')}
+            onClick={() => toggleActive.mutate(user)}
+          >
+            <Power className="size-4" aria-hidden />
+          </Button>
+          {user.locked && (
+            <Button
+              variant="ghost"
+              size="sm"
+              title={t('users.unlock')}
+              aria-label={t('users.unlock')}
+              onClick={() => unlock.mutate(user)}
+            >
+              <KeyRound className="size-4" aria-hidden />
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            title={t('users.revokeSessions')}
+            aria-label={t('users.revokeSessions')}
+            onClick={() => revokeSessions.mutate(user)}
+          >
+            <LogOut className="size-4 rtl:rotate-180" aria-hidden />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-destructive"
+            title={t('common.delete')}
+            aria-label={t('common.delete')}
+            onClick={() => setToDelete(user)}
+          >
+            <Trash2 className="size-4" aria-hidden />
+          </Button>
+        </div>
+      ),
+    },
+  ]
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-navy">{t('users.title')}</h1>
-          <p className="text-sm text-muted-foreground">{t('users.subtitle')}</p>
-        </div>
-        <Button
-          variant="accent"
-          onClick={() => {
-            setEditing(null)
-            setFormKey((k) => k + 1)
-            setFormOpen(true)
-          }}
-        >
-          <Plus className="size-4" aria-hidden />
-          {t('users.create')}
-        </Button>
-      </div>
+      <PageHeader
+        title={t('users.title')}
+        description={t('users.subtitle')}
+        actions={
+          <Button variant="accent" onClick={() => openForm(null)}>
+            <Plus className="size-4" aria-hidden />
+            {t('users.create')}
+          </Button>
+        }
+      />
 
       <Card>
         <CardContent className="flex flex-wrap gap-3 pt-6">
@@ -171,151 +261,28 @@ export function UsersPage() {
           </NativeSelect>
         </CardContent>
 
-        <Table>
-          <TableHeader>
-            <TableRow>
-              {sortHeader('lastName', t('users.name'))}
-              {sortHeader('email', t('users.email'))}
-              <TableHead>{t('users.roles')}</TableHead>
-              <TableHead>{t('users.site')}</TableHead>
-              <TableHead>{t('users.status')}</TableHead>
-              {sortHeader('lastLoginAt', t('users.lastLogin'))}
-              <TableHead className="text-end">{t('common.actions')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {usersQuery.isPending && (
-              <TableRow>
-                <TableCell colSpan={7} className="text-center text-muted-foreground">
-                  {t('common.loading')}
-                </TableCell>
-              </TableRow>
-            )}
-            {usersQuery.isError && (
-              <TableRow>
-                <TableCell colSpan={7} className="text-center text-destructive" role="alert">
-                  {errorMessage(usersQuery.error, t)}
-                </TableCell>
-              </TableRow>
-            )}
-            {data?.content.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={7} className="text-center text-muted-foreground">
-                  {t('users.empty')}
-                </TableCell>
-              </TableRow>
-            )}
-            {data?.content.map((user) => (
-              <TableRow key={user.id}>
-                <TableCell className="font-medium">
-                  {user.firstName} {user.lastName}
-                </TableCell>
-                <TableCell dir="ltr" className="text-start">
-                  {user.email}
-                </TableCell>
-                <TableCell>
-                  <div className="flex flex-wrap gap-1">
-                    {user.roles.map((code) => (
-                      <Badge key={code} variant={code === 'ADMIN' ? 'accent' : 'default'}>
-                        {t(`roles.${code}`)}
-                      </Badge>
-                    ))}
-                  </div>
-                </TableCell>
-                <TableCell>{user.site?.name ?? t('users.allSites')}</TableCell>
-                <TableCell>
-                  {user.locked ? (
-                    <Badge variant="destructive">{t('users.locked')}</Badge>
-                  ) : user.active ? (
-                    <Badge variant="success">{t('users.active')}</Badge>
-                  ) : (
-                    <Badge variant="muted">{t('users.inactive')}</Badge>
-                  )}
-                </TableCell>
-                <TableCell className="whitespace-nowrap text-muted-foreground">
-                  {user.lastLoginAt ? dateFormat.format(new Date(user.lastLoginAt)) : t('users.never')}
-                </TableCell>
-                <TableCell>
-                  <div className="flex justify-end gap-1">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      aria-label={t('users.edit', { name: user.firstName })}
-                      title={t('common.edit')}
-                      onClick={() => {
-                        setEditing(user)
-                        setFormKey((k) => k + 1)
-                        setFormOpen(true)
-                      }}
-                    >
-                      <Pencil className="size-4" aria-hidden />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      title={user.active ? t('users.deactivate') : t('users.activate')}
-                      aria-label={user.active ? t('users.deactivate') : t('users.activate')}
-                      onClick={() => toggleActive.mutate(user)}
-                    >
-                      <Power className="size-4" aria-hidden />
-                    </Button>
-                    {user.locked && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        title={t('users.unlock')}
-                        aria-label={t('users.unlock')}
-                        onClick={() => unlock.mutate(user)}
-                      >
-                        <KeyRound className="size-4" aria-hidden />
-                      </Button>
-                    )}
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      title={t('users.revokeSessions')}
-                      aria-label={t('users.revokeSessions')}
-                      onClick={() => revokeSessions.mutate(user)}
-                    >
-                      <LogOut className="size-4 rtl:rotate-180" aria-hidden />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-destructive"
-                      title={t('common.delete')}
-                      aria-label={t('common.delete')}
-                      onClick={() => setToDelete(user)}
-                    >
-                      <Trash2 className="size-4" aria-hidden />
-                    </Button>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-
-        {data && data.totalPages > 1 && (
-          <div className="flex items-center justify-between gap-3 border-t p-3 text-sm">
-            <span className="text-muted-foreground">
-              {t('common.pageOf', { page: data.page + 1, total: data.totalPages, count: data.totalElements })}
-            </span>
-            <div className="flex gap-2">
-              <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
-                {t('common.previous')}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page + 1 >= data.totalPages}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                {t('common.next')}
-              </Button>
-            </div>
-          </div>
-        )}
+        <DataTable
+          caption={t('users.title')}
+          columns={columns}
+          rows={data?.content}
+          getRowId={(user) => user.id}
+          loading={usersQuery.isPending}
+          error={usersQuery.isError ? errorMessage(usersQuery.error, t) : null}
+          emptyMessage={t('users.empty')}
+          sort={sort}
+          onSortChange={(next) => {
+            setSort({ field: next.field as SortField, dir: next.dir })
+            setPage(0)
+          }}
+          pagination={
+            data && {
+              page: data.page,
+              totalPages: data.totalPages,
+              totalElements: data.totalElements,
+              onPageChange: setPage,
+            }
+          }
+        />
       </Card>
 
       <UserFormDialog

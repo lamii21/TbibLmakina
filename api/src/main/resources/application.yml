@@ -24,6 +24,11 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  servlet:
+    multipart:
+      # Documents d'équipement : 20 Mo max (contrôlé aussi par EquipmentDocumentService).
+      max-file-size: 20MB
+      max-request-size: 21MB
 
 server:
   port: ${API_PORT:8080}
@@ -56,10 +61,24 @@ app:
       mobile-ttl: 30d     # un technicien peut rester plusieurs jours hors ligne
       cookie-name: tbl_refresh
       cookie-path: /api/auth
-      cookie-secure: ${REFRESH_COOKIE_SECURE:true}   # localhost est un contexte sécurisé pour les navigateurs
+      # Cookie toujours Secure (localhost est un contexte sécurisé pour les navigateurs). Seul le
+      # profil demo peut l'assouplir (application-demo.yml) ; voir InsecureCookieGuard.
+      allow-insecure-cookie: false
     lockout:
       max-attempts: 5
       duration: 15m
+  # Adresse joignable depuis un téléphone sur le même Wi-Fi : docker compose construit ces
+  # deux URL à partir de PUBLIC_HOST (.env, script scripts/detect-ip). Voir ADR 0006.
+  portal:
+    base-url: ${PORTAL_BASE_URL:http://localhost:3000}
+  storage:
+    endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+    public-endpoint: ${MINIO_PUBLIC_ENDPOINT:http://localhost:9000}
+    access-key: ${MINIO_ACCESS_KEY:tbiblmakina}
+    secret-key: ${MINIO_SECRET_KEY:change-me-minio}
+    bucket: ${MINIO_BUCKET:tbiblmakina}
+    region: us-east-1
+    signed-url-ttl: 10m
   demo:
     # Mot de passe commun des comptes de démo (profil "demo"), documenté dans le README.
     password: ${DEMO_PASSWORD:Demo@2026!}

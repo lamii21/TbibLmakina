@@ -10,3 +10,5 @@ modifiée : on la remplace par une nouvelle ADR qui la marque « Remplacée ».
 | 0002 | [Identifiants UUID v7](0002-uuid-v7.md)       | Acceptée |
 | 0003 | [Suppression logique](0003-soft-delete.md)    | Acceptée |
 | 0004 | [Sorties de stock : technicien et magasinier](0004-sorties-de-stock.md) | Acceptée |
+| 0005 | [Relevés de compteur : technicien, responsable, admin](0005-releves-de-compteur.md) | Acceptée |
+| 0006 | [Fichiers MinIO, contenu des QR codes et PUBLIC_HOST](0006-fichiers-qr-et-adresse-publique.md) | Acceptée |

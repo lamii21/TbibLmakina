@@ -32,7 +32,7 @@ export const NAVIGATION: NavSection[] = [
   {
     items: [
       { to: '/', labelKey: 'nav.dashboard', icon: LayoutDashboard, anyOf: [] },
-      { to: '/equipment', labelKey: 'nav.equipment', icon: Factory, anyOf: ['EQUIPMENT_READ'], comingSoon: true },
+      { to: '/equipment', labelKey: 'nav.equipment', icon: Factory, anyOf: ['EQUIPMENT_READ'] },
       {
         to: '/work-requests',
         labelKey: 'nav.workRequests',

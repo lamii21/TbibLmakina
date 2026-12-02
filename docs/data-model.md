@@ -3,6 +3,8 @@
 > Statut : **validé et implémenté** (phase 1, migrations V2 à V7). Les tables sont créées dans l'ordre des dépendances :
 > V2 identité, V3 référentiel technique (fournisseurs, équipements, compteurs, pièces), V4 préventif,
 > V5 interventions, V6 achats et mouvements de stock, V7 audit. Toute évolution passe par une nouvelle migration (V8+).
+>
+> **V8 (phase 2, module Équipements)** : index uniquement, sans nouvelle table. Nom de compteur unique par équipement (`uq_meters_equipment_name`, utilisé par l'import CSV), index `(meter_id, read_at)` pour retrouver le relevé précédent et le suivant, index sur la criticité des équipements.
 
 Conventions communes (non répétées dans les diagrammes) : sauf exceptions signalées, chaque table porte aussi
 `created_at timestamptz`, `updated_at timestamptz`, `version bigint` et `deleted_at timestamptz`.
