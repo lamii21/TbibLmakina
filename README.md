@@ -117,7 +117,7 @@ Les autres services restent en place. Toutes les saisies faites depuis sont perd
 
 - Tous les horodatages sont stockés en UTC (`timestamptz`) et l'API renvoie de l'ISO 8601 UTC.
 - Le web affiche toujours l'heure de l'usine (`Africa/Casablanca`), quel que soit le réglage du poste.
-- Le décalage horaire du Maroc change selon les années. Gardez les images à jour : `docker compose build --pull`. Dependabot propose aussi chaque semaine les nouvelles images de base, et l'API trace au démarrage la version de sa base tz (`Time zones: ... tzdb=...`).
+- Le décalage horaire du Maroc change selon les années. Gardez les images à jour avec `docker compose build --pull`. Les tags utilisés (`eclipse-temurin:21-jre`, `nginx:1.30-alpine`, `node:22-alpine`) sont reconstruits par leurs éditeurs avec les correctifs et la tzdata récente, sans changer de version. L'API trace au démarrage la version de sa base tz (`Time zones: ... tzdb=...`).
 
 ## Déploiement réel
 
