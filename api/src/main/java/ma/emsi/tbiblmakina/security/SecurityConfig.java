@@ -56,12 +56,13 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui",
                                 "/swagger-ui.html").permitAll()
                         .requestMatchers("/api/admin/**").hasRole(RoleCode.ADMIN.name())
-                        // Référentiels : lecture pour tout utilisateur authentifié, écriture ADMIN.
-                        .requestMatchers(HttpMethod.POST, "/api/sites/**", "/api/areas/**")
+                        // Référentiels (sites, ateliers/lignes, codes de panne) : lecture pour tout utilisateur
+                        // authentifié, écriture ADMIN.
+                        .requestMatchers(HttpMethod.POST, "/api/sites/**", "/api/areas/**", "/api/failure-codes/**")
                         .hasAuthority(Permission.REFERENTIAL_MANAGE.name())
-                        .requestMatchers(HttpMethod.PUT, "/api/sites/**", "/api/areas/**")
+                        .requestMatchers(HttpMethod.PUT, "/api/sites/**", "/api/areas/**", "/api/failure-codes/**")
                         .hasAuthority(Permission.REFERENTIAL_MANAGE.name())
-                        .requestMatchers(HttpMethod.DELETE, "/api/sites/**", "/api/areas/**")
+                        .requestMatchers(HttpMethod.DELETE, "/api/sites/**", "/api/areas/**", "/api/failure-codes/**")
                         .hasAuthority(Permission.REFERENTIAL_MANAGE.name())
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth
