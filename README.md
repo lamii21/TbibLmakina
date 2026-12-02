@@ -88,7 +88,45 @@ Le script détecte l'IPv4 du PC, en ignorant les cartes virtuelles WSL, VMware e
 2. réimprimer les étiquettes, car les anciennes pointent vers l'ancienne adresse (la fiche équipement signale un QR code en `localhost`) ;
 3. si le téléphone n'atteint pas `http://IP_DU_PC:3000`, autoriser les ports 3000 et 9000 dans le pare-feu, pour le réseau privé.
 
-Les ports du web et de MinIO sont publiés sur toutes les interfaces (0.0.0.0) par `docker-compose.yml`. En HTTP sur le réseau local, le téléphone refuse le cookie de session sécurisé : la connexion fonctionne, mais un rechargement de page redemande le mot de passe. Pour une démonstration, on peut mettre `REFRESH_COOKIE_SECURE=false` dans `.env`, jamais en production. Voir [ADR 0006](docs/adr/0006-fichiers-qr-et-adresse-publique.md).
+Les ports du web et de MinIO sont publiés sur toutes les interfaces (0.0.0.0) par `docker-compose.yml`. En HTTP sur le réseau local, le téléphone refuse le cookie de session, qui est marqué Secure. La connexion fonctionne, mais chaque rechargement de page redemande le mot de passe. Pour une démonstration seulement, mettre `DEMO_ALLOW_HTTP_COOKIE=true` dans `.env` :
+
+- la variable n'agit que dans le profil Spring `demo` ;
+- elle est désactivée par défaut ;
+- l'API **refuse de démarrer** si on l'active dans un autre profil.
+
+Voir [ADR 0006](docs/adr/0006-fichiers-qr-et-adresse-publique.md).
+
+### Remettre la démo à zéro
+
+```powershell
+.\scripts\demo-reset.ps1        # Windows ; -Yes pour ne pas demander confirmation
+```
+```bash
+./scripts/demo-reset.sh          # Linux, macOS, Git Bash ; --yes pour ne pas demander confirmation
+```
+
+Le script :
+
+1. supprime et recrée la base PostgreSQL ;
+2. vide le bucket MinIO ;
+3. redémarre l'API, qui rejoue les migrations et réinsère la PME fictive.
+
+Les autres services restent en place. Toutes les saisies faites depuis sont perdues (relevés, documents, comptes créés). Pour tout effacer, y compris les volumes : `docker compose down -v`.
+
+### Dates et fuseau horaire
+
+- Tous les horodatages sont stockés en UTC (`timestamptz`) et l'API renvoie de l'ISO 8601 UTC.
+- Le web affiche toujours l'heure de l'usine (`Africa/Casablanca`), quel que soit le réglage du poste.
+- Le décalage horaire du Maroc change selon les années. Gardez les images à jour : `docker compose build --pull`. Dependabot propose aussi chaque semaine les nouvelles images de base, et l'API trace au démarrage la version de sa base tz (`Time zones: ... tzdb=...`).
+
+## Déploiement réel
+
+La configuration Docker fournie sert au **développement et à la démonstration**. Un vrai déploiement se fait **en HTTPS**, derrière un reverse proxy avec un certificat TLS :
+
+- `PUBLIC_HOST` est alors un nom de domaine ;
+- le cookie de session reste Secure, donc `DEMO_ALLOW_HTTP_COOKIE` reste à `false` et le profil `demo` est retiré de `SPRING_PROFILES_ACTIVE` ;
+- `JWT_SECRET`, `POSTGRES_PASSWORD` et `MINIO_ROOT_PASSWORD` sont définis avec des valeurs fortes ;
+- MinIO est servi lui aussi en HTTPS, car les liens signés des documents utilisent `MINIO_PUBLIC_ENDPOINT`.
 
 ## Comptes de démonstration
 

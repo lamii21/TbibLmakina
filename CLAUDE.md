@@ -34,7 +34,7 @@ Référence fonctionnelle : [docs/Cahier_des_charges_TbibLmakina.pdf](docs/Cahie
 
 - **Access token** : JWT HS256, durée 15 min, signé par l'API (secret `JWT_SECRET`, au moins 32 caractères). Il contient `sub` (id utilisateur), `roles` et `perms`. Une modification de rôle prend donc effet au plus tard 15 min après.
 - **Refresh token** : jeton opaque aléatoire dont seul le **hash SHA-256** est stocké (table `refresh_tokens`). Il est **renouvelé à chaque usage** (rotation). Si un jeton déjà renouvelé est présenté de nouveau, l'API considère qu'il a été volé et révoque toute sa famille (`REFRESH_TOKEN_REUSED`).
-  - **Web** (mode par défaut) : le refresh token est placé dans un cookie `tbl_refresh` HttpOnly, Secure, SameSite=Strict, limité au chemin `/api/auth`, valable **7 jours**. L'access token est gardé **en mémoire seulement**, jamais dans localStorage. Au rechargement de la page, la session est restaurée par `POST /api/auth/refresh`.
+  - **Web** (mode par défaut) : le refresh token est placé dans un cookie `tbl_refresh` HttpOnly, Secure, SameSite=Strict, limité au chemin `/api/auth`, valable **7 jours**. L'attribut Secure ne peut être retiré que pour une démo en HTTP (`DEMO_ALLOW_HTTP_COOKIE=true`, profil `demo` uniquement : `InsecureCookieGuard` bloque le démarrage sinon). Un vrai déploiement se fait en HTTPS. L'access token est gardé **en mémoire seulement**, jamais dans localStorage. Au rechargement de la page, la session est restaurée par `POST /api/auth/refresh`.
   - **Mobile** (en-tête `X-Client: mobile` sur login, refresh et logout) : le refresh token est renvoyé dans le **corps** de la réponse et l'app le stocke dans `flutter_secure_storage`. Il est valable **30 jours**, car un technicien peut rester plusieurs jours hors ligne.
 - **Endpoints** :
   - `POST /api/auth/login`, `/refresh` et `/logout` sont publics ;
@@ -97,7 +97,7 @@ Référence fonctionnelle : [docs/Cahier_des_charges_TbibLmakina.pdf](docs/Cahie
 - Le seeder est `api/.../demo/DemoDataSeeder.java`. Il est idempotent : il ne fait rien si une organisation existe déjà.
 - Contenu : Atlas Emboutissage SARL (démo), 2 sites (CAS Casablanca, TNG Tanger), 4 ateliers, 6 lignes, 40 équipements avec compteurs, 3 fournisseurs et 12 utilisateurs couvrant les 6 rôles. Tous ces noms sont fictifs.
 - Les comptes sont de la forme `prenom.nom@atlas-demo.test`, avec le mot de passe commun `Demo@2026!` (variable `DEMO_PASSWORD`). La liste complète est dans le README.
-- Pour repartir de zéro : `docker compose down -v && docker compose up --build`.
+- Pour remettre la démo dans son état initial sans toucher aux autres services : `scripts/demo-reset.ps1` (ou `.sh`, `-Yes` / `--yes` pour ne pas demander confirmation). Pour tout effacer : `docker compose down -v && docker compose up --build`.
 
 ## Stack
 
@@ -204,6 +204,12 @@ URLs locales (Docker) :
 - **DTO séparés des entités** : les contrôleurs n'exposent jamais une entité JPA. Les DTO sont des `record`, validés avec Bean Validation.
 - **Tests obligatoires pour la logique métier** : indicateurs, synchro, préventif, stock, RBAC. Cible : couverture d'au moins 70 % sur la logique métier (ENF-40), plus des tests d'intégration de la synchro avec scénarios de conflit (ENF-41).
 - Le temps passe par une `Clock` injectée (bean `ClockConfig`), jamais par `Instant.now()` directement, pour garder les calculs testables.
+- **Dates et fuseaux** :
+  - **stockage** : tout horodatage est en UTC, dans une colonne `timestamptz` (jamais `timestamp` sans fuseau), et circule dans l'API en `Instant` (ISO 8601 UTC). `date` est réservé aux dates de calendrier sans heure (mise en service, garantie, échéance) ;
+  - **calcul** : `Clock.systemUTC()`, Hibernate `jdbc.time_zone: UTC`, JVM et conteneurs en `TZ=UTC`. Une date locale reçue d'un utilisateur, par exemple dans un CSV, s'interprète dans le fuseau de l'organisation (`organization.timezone`, `Africa/Casablanca`), jamais dans celui du serveur ;
+  - **affichage** : le web affiche toujours dans `APP_TIME_ZONE = 'Africa/Casablanca'` (`web/src/lib/format.ts`, `formatDate`, `formatDateTime`), quel que soit le fuseau du poste. Les champs `datetime-local` passent par `toDateTimeLocalValue` / `fromDateTimeLocalValue`. Jamais de `toLocaleString()` ni de `Intl.DateTimeFormat` sans `timeZone` ;
+  - **tests** : ne jamais coder en dur le décalage de Casablanca, car il dépend de la version de la base tz (le Maroc change de règles). Utiliser un décalage fixe (`ZoneOffset.ofHours(1)`, `Etc/GMT-1`) ;
+  - **images** : la base tz doit être à jour. Java utilise celle de son JRE (version tracée au démarrage par `TimeZoneReport`), le navigateur la sienne, et les images installent `tzdata`. Reconstruire avec `docker compose build --pull` ; Dependabot suit les images de base.
 - Sécurité : l'API est sans état. Seuls `/api/health`, `/actuator/health`, la documentation OpenAPI et `/api/auth/login|refresh|logout` sont publics. JWT, refresh token (ENF-20) et RBAC (ENF-21) sont en place (voir « Sécurité et authentification »).
 - Toute décision structurante fait l'objet d'une ADR dans `docs/adr/`.
 
