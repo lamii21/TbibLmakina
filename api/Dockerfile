@@ -11,7 +11,7 @@ FROM eclipse-temurin:21-jre
 WORKDIR /app
 # Dates stockées et calculées en UTC (TZ et -Duser.timezone). Java utilise sa propre base tz
 # (tzdb.dat du JRE, version tracée au démarrage par TimeZoneReport) ; tzdata sert aux outils
-# système. Base à jour : docker compose build --pull (Dependabot propose les nouvelles images).
+# système. Base à jour : docker compose build --pull (le tag 21-jre est republié avec la tzdata récente ; Dependabot, ADR 0007).
 ENV TZ=UTC
 RUN apt-get update && apt-get install -y --no-install-recommends curl tzdata \
     && rm -rf /var/lib/apt/lists/* \
