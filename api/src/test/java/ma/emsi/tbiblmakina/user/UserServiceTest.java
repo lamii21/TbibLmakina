@@ -39,7 +39,7 @@ class UserServiceTest {
         when(userRepository.countActiveWithRole(RoleCode.ADMIN)).thenReturn(1L);
 
         UserUpdateRequest request = new UserUpdateRequest(lastAdmin.getEmail(), "A", "B", null, "fr", null, null,
-                Set.of(RoleCode.TECHNICIAN), true, null, 0L);
+                Set.of(RoleCode.TECHNICIAN), true, null, null, 0L);
 
         assertThatThrownBy(() -> service.update(lastAdmin.getId(), request))
                 .isInstanceOf(ApiException.class)

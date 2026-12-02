@@ -109,6 +109,12 @@ public class RefreshTokenService {
         return repository.revokeAllForUser(userId, clock.instant(), reason);
     }
 
+    /** Révoque uniquement les sessions d'une méthode (ex. PIN réinitialisé, ADR 0008). */
+    @Transactional
+    public int revokeAll(UUID userId, AuthMethod method, RevokedReason reason) {
+        return repository.revokeAllForUserAndMethod(userId, method, clock.instant(), reason);
+    }
+
     public Duration ttl(ClientType clientType) {
         return clientType == ClientType.MOBILE ? properties.refresh().mobileTtl() : properties.refresh().webTtl();
     }

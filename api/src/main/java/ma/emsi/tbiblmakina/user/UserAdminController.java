@@ -10,6 +10,7 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import ma.emsi.tbiblmakina.common.web.PageResponse;
 import ma.emsi.tbiblmakina.security.RoleCode;
+import ma.emsi.tbiblmakina.user.dto.PinRequest;
 import ma.emsi.tbiblmakina.user.dto.RoleResponse;
 import ma.emsi.tbiblmakina.user.dto.UserCreateRequest;
 import ma.emsi.tbiblmakina.user.dto.UserResponse;
@@ -82,6 +83,20 @@ public class UserAdminController {
     @Operation(summary = "Déverrouille un compte bloqué après trop d'échecs de connexion")
     public UserResponse unlock(@PathVariable UUID id) {
         return userService.unlock(id);
+    }
+
+    @PutMapping("/users/{id}/pin")
+    @Operation(summary = "Définit ou réinitialise le PIN d'un opérateur (ADR 0008)",
+            description = "4 chiffres, PIN triviaux refusés (PIN_TOO_WEAK). Le compte doit avoir le rôle OPERATOR et "
+                    + "un matricule. Les sessions PIN ouvertes sont révoquées. Le PIN n'est jamais renvoyé.")
+    public UserResponse setPin(@PathVariable UUID id, @Valid @RequestBody PinRequest request) {
+        return userService.setPin(id, request.pin());
+    }
+
+    @DeleteMapping("/users/{id}/pin")
+    @Operation(summary = "Supprime le PIN d'un opérateur (révoque ses sessions PIN)")
+    public UserResponse clearPin(@PathVariable UUID id) {
+        return userService.clearPin(id);
     }
 
     @GetMapping("/roles")

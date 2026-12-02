@@ -7,6 +7,8 @@ final class UserValidation {
     static final String PASSWORD_MESSAGE = "must contain at least one letter and one digit";
     static final String PHONE_PATTERN = "^[+0-9 ().-]*$";
     static final String LANGUAGE_PATTERN = "^(fr|ar|en)$";
+    /** Matricule : lettres, chiffres, tiret, point, souligné (vide = aucun matricule). */
+    static final String EMPLOYEE_NUMBER_PATTERN = "^[A-Za-z0-9._-]*$";
 
     private UserValidation() {
     }

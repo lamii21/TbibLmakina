@@ -21,6 +21,11 @@ public record UserResponse(
         Instant lockedUntil,
         Instant lastLoginAt,
         List<String> roles,
+        String employeeNumber,
+        /** Un PIN est défini (sa valeur n'est jamais exposée). */
+        boolean hasPin,
+        boolean pinLocked,
+        Instant pinUpdatedAt,
         Instant createdAt,
         Instant updatedAt,
         Long version) {
@@ -36,6 +41,7 @@ public record UserResponse(
                 user.getPreferredLanguage(), site, user.getHourlyRate(), user.isActive(), user.isLocked(now),
                 user.getLockedUntil(), user.getLastLoginAt(),
                 user.roleCodes().stream().map(Enum::name).sorted(Comparator.naturalOrder()).toList(),
+                user.getEmployeeNumber(), user.hasPin(), user.isPinLocked(now), user.getPinUpdatedAt(),
                 user.getCreatedAt(), user.getUpdatedAt(), user.getVersion());
     }
 }

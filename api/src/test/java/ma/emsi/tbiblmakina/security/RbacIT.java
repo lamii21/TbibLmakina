@@ -55,6 +55,8 @@ class RbacIT extends AbstractIntegrationTest {
                 delete("/api/admin/users/" + ANY_ID),
                 post("/api/admin/users/" + ANY_ID + "/revoke-sessions"),
                 post("/api/admin/users/" + ANY_ID + "/unlock"),
+                put("/api/admin/users/" + ANY_ID + "/pin").contentType(MediaType.APPLICATION_JSON).content("{\"pin\":\"4739\"}"),
+                delete("/api/admin/users/" + ANY_ID + "/pin"),
                 get("/api/admin/roles"),
                 post("/api/sites").contentType(MediaType.APPLICATION_JSON).content(SITE_BODY),
                 put("/api/sites/" + ANY_ID).contentType(MediaType.APPLICATION_JSON).content(SITE_BODY),
