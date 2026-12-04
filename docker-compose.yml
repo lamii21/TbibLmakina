@@ -4,8 +4,13 @@
 #
 # Ports : un mapping « HÔTE:CONTENEUR » sans adresse publie le port sur toutes les interfaces
 # (0.0.0.0 et ::), donc aussi sur le Wi-Fi. C'est nécessaire pour le web (3000, portail des QR
-# codes) et MinIO (9000, URL signées des documents), que le téléphone appelle directement.
-# Ne pas les restreindre à 127.0.0.1.
+# codes et relais /api vers l'API) et MinIO (9000, URL signées des documents), que le téléphone
+# appelle directement. Ne pas les restreindre à 127.0.0.1.
+#
+# L'API (8080) est au contraire publiée sur 127.0.0.1 uniquement (ADR 0008) : le téléphone, le
+# portail opérateur et l'application mobile passent par nginx (http://PUBLIC_HOST:3000/api), qui
+# fixe X-Forwarded-For. Un client du Wi-Fi ne peut donc ni joindre l'API directement ni usurper
+# son adresse IP pour contourner la limitation des essais de PIN. Swagger reste accessible sur le PC.
 
 name: tbiblmakina
 
@@ -40,6 +45,7 @@ services:
       # Démo en HTTP sur le Wi-Fi uniquement, lu seulement par le profil demo (InsecureCookieGuard).
       DEMO_ALLOW_HTTP_COOKIE: ${DEMO_ALLOW_HTTP_COOKIE:-false}
       DEMO_PASSWORD: ${DEMO_PASSWORD:-Demo@2026!}
+      DEMO_PIN: ${DEMO_PIN:-4739}
       DB_HOST: postgres
       DB_PORT: 5432
       DB_NAME: ${POSTGRES_DB:-tbiblmakina}
@@ -57,7 +63,7 @@ services:
       PORTAL_BASE_URL: http://${PUBLIC_HOST:-localhost}:${WEB_PORT:-3000}
       MINIO_PUBLIC_ENDPOINT: http://${PUBLIC_HOST:-localhost}:${MINIO_API_PORT:-9000}
     ports:
-      - "${API_PORT:-8080}:8080"
+      - "127.0.0.1:${API_PORT:-8080}:8080"
 
   web:
     build: ./web
