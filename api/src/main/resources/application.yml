@@ -97,3 +97,5 @@ app:
   demo:
     # Mot de passe commun des comptes de démo (profil "demo"), documenté dans le README.
     password: ${DEMO_PASSWORD:Demo@2026!}
+    # PIN commun des opérateurs de démo (OP-0001, OP-0002) ; doit respecter PinPolicy (ADR 0008).
+    pin: ${DEMO_PIN:4739}

@@ -3,6 +3,7 @@ package ma.emsi.tbiblmakina.demo;
 import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.sql.Date;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Base64;
 import java.util.EnumSet;
@@ -23,6 +24,7 @@ import ma.emsi.tbiblmakina.organization.OrganizationRepository;
 import ma.emsi.tbiblmakina.security.RoleCode;
 import ma.emsi.tbiblmakina.site.Site;
 import ma.emsi.tbiblmakina.site.SiteRepository;
+import ma.emsi.tbiblmakina.user.PinPolicy;
 import ma.emsi.tbiblmakina.user.Role;
 import ma.emsi.tbiblmakina.user.RoleRepository;
 import ma.emsi.tbiblmakina.user.User;
@@ -39,7 +41,8 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Données de démonstration (profil Spring "demo") : une PME fictive marocaine, 2 sites,
  * 4 ateliers, 6 lignes, 40 équipements avec compteurs, 3 fournisseurs et 12 utilisateurs
- * couvrant les 6 rôles. Idempotent : ne fait rien si une organisation existe déjà.
+ * couvrant les 6 rôles, puis les DI et OT de démonstration ({@link DemoInterventionsSeeder}).
+ * Les opérateurs ont un matricule (OP-0001, OP-0002) et le PIN de démo. Idempotent : ne fait rien si une organisation existe déjà.
  *
  * <p>Tous les noms (entreprise, personnes, fournisseurs) sont fictifs. Les marques
  * d'équipements sont citées comme fabricants des machines. Domaine e-mail réservé .test (RFC 2606).
@@ -61,8 +64,15 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final PasswordEncoder passwordEncoder;
     private final JdbcTemplate jdbc;
 
+    private final DemoInterventionsSeeder interventionsSeeder;
+    private final Clock clock;
+
     @Value("${app.demo.password}")
     private String demoPassword;
+
+    /** PIN commun des opérateurs de démo (portail QR, ADR 0008), documenté dans le README. */
+    @Value("${app.demo.pin}")
+    private String demoPin;
 
     @Override
     @Transactional
@@ -97,9 +107,11 @@ public class DemoDataSeeder implements ApplicationRunner {
         Map<String, UUID> suppliers = insertSuppliers();
         int equipmentCount = insertEquipment(lines, suppliers);
         int userCount = insertUsers(casa, tanger);
+        userRepository.flush();
+        int workOrderCount = interventionsSeeder.seed();
 
-        log.info("Données de démo insérées : 2 sites, 4 ateliers, {} lignes, {} équipements, {} utilisateurs.",
-                lines.size(), equipmentCount, userCount);
+        log.info("Données de démo insérées : 2 sites, 4 ateliers, {} lignes, {} équipements, {} utilisateurs, {} OT.",
+                lines.size(), equipmentCount, userCount, workOrderCount);
     }
 
     private Area workshop(Site site, String code, String name) {
@@ -246,6 +258,9 @@ public class DemoDataSeeder implements ApplicationRunner {
                 new DemoUser("Nadia", "Fassi", RoleCode.STOREKEEPER, "CAS", "fr", null),
                 new DemoUser("Karim", "Sefrioui", RoleCode.MANAGEMENT, null, "fr", null));
 
+        // Le PIN de démo passe par la même politique que celui saisi par l'administrateur.
+        PinPolicy.check(demoPin);
+        int operatorNumber = 1;
         for (DemoUser demo : users) {
             User user = new User(email(demo), passwordEncoder.encode(demoPassword), demo.firstName(), demo.lastName());
             user.setPreferredLanguage(demo.language());
@@ -255,6 +270,10 @@ public class DemoDataSeeder implements ApplicationRunner {
             Set<Role> userRoles = new HashSet<>();
             userRoles.add(roles.get(demo.role()));
             user.replaceRoles(userRoles);
+            if (demo.role() == RoleCode.OPERATOR) {
+                user.setEmployeeNumber(String.format("OP-%04d", operatorNumber++));
+                user.changePinHash(passwordEncoder.encode(demoPin), clock.instant());
+            }
             userRepository.save(user);
         }
         return users.size();
