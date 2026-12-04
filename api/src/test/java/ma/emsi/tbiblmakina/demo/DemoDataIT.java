@@ -82,10 +82,12 @@ class DemoDataIT extends AbstractIntegrationTest {
                                   AND wo.downtime_start IS NOT NULL AND wo.downtime_end IS NULL)
                   AND NOT EXISTS (SELECT 1 FROM work_requests wr WHERE wr.equipment_id = e.id
                                   AND wr.equipment_stopped AND wr.status IN ('NEW', 'ACCEPTED'))""")).isZero();
-        // Les OT planifiés sur des équipements critiques ont leur check-list de consignation.
+        // Les OT planifiés sur des équipements critiques de la démo ont leur check-list de consignation
+        // (base partagée : on ignore les OT créés par les autres tests, ex. LockoutIT).
         assertThat(count("""
                 SELECT count(*) FROM work_orders wo JOIN equipment e ON e.id = wo.equipment_id
                 WHERE e.criticality = 'A' AND wo.status = 'PLANNED' AND wo.loto_required
+                  AND (e.code LIKE 'CAS-%' OR e.code LIKE 'TNG-%')
                   AND EXISTS (SELECT 1 FROM work_order_lockout_steps s WHERE s.work_order_id = wo.id)""")).isEqualTo(2);
     }
 
