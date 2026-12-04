@@ -5,6 +5,10 @@
 > V5 interventions, V6 achats et mouvements de stock, V7 audit. Toute évolution passe par une nouvelle migration (V8+).
 >
 > **V8 (phase 2, module Équipements)** : index uniquement, sans nouvelle table. Nom de compteur unique par équipement (`uq_meters_equipment_name`, utilisé par l'import CSV), index `(meter_id, read_at)` pour retrouver le relevé précédent et le suivant, index sur la criticité des équipements.
+>
+> **V9 et V10 (phase 3, module Interventions)** :
+> - V9 : `users.employee_number` (matricule, unique parmi les comptes actifs), `pin_hash` (Argon2id), `pin_updated_at`, `pin_failed_attempts` et `pin_locked_until` (verrouillage distinct de celui du mot de passe), contrainte « pas de PIN sans matricule » ; `refresh_tokens.auth_method` (`PASSWORD` / `PIN`), ADR 0008 ;
+> - V10 : tables `lockout_checklist_items` (modèle de consignation, 5 étapes standard insérées) et `work_order_lockout_steps` (copie sur l'OT), colonne `work_orders.loto_completed_by`, table `notifications`, index de la charge par technicien et des arrêts ouverts, ADR 0009.
 
 Conventions communes (non répétées dans les diagrammes) : sauf exceptions signalées, chaque table porte aussi
 `created_at timestamptz`, `updated_at timestamptz`, `version bigint` et `deleted_at timestamptz`.
@@ -391,12 +395,50 @@ erDiagram
 - `audit_log` : trigger qui refuse tout UPDATE ou DELETE.
 - Numéros lisibles `DI-`, `OT-`, `DA-` : séquences PostgreSQL dédiées (affichage uniquement).
 
+## Phase 3 : consignation et notifications (V10)
+
+```mermaid
+erDiagram
+    lockout_checklist_items {
+        uuid id PK
+        int position
+        varchar label_fr
+        varchar label_ar
+        varchar equipment_family "NULL = toutes"
+        boolean active
+    }
+    work_order_lockout_steps {
+        uuid id PK
+        uuid work_order_id FK
+        uuid item_id FK
+        int position
+        varchar label_fr "figé à la copie"
+        varchar label_ar
+        uuid checked_by FK
+        timestamptz checked_at
+    }
+    notifications {
+        uuid id PK
+        uuid recipient_id FK
+        varchar type "WORK_REQUEST_CREATED, WORK_REQUEST_REJECTED, WORK_ORDER_ASSIGNED"
+        varchar entity_type
+        uuid entity_id
+        jsonb payload
+        timestamptz read_at
+    }
+    lockout_checklist_items |o--o{ work_order_lockout_steps : "copiée dans"
+    work_orders ||--o{ work_order_lockout_steps : consignation
+    users ||--o{ notifications : recoit
+```
+
+Règles de temps d'arrêt, d'état de l'équipement et de consignation : ADR 0009.
+
 ## Hors phase 1 (migrations ajoutées avec leur module)
 
 Ces tables seront ajoutées par une migration dans la phase de leur module :
 - `sync_operations` : idempotence de la synchro mobile ;
 - `knowledge_chunks` (pgvector, copilote EI-02) ;
 - `contractor_access_links` (prestataire externe) ;
-- `notifications` / `device_tokens` (FCM), `alerts`, `sync_conflicts` ;
+- `device_tokens` (FCM), `alerts`, `sync_conflicts` (la table `notifications` est créée par V10) ;
 - `inspection_rounds` (EI-08) ;
 - `equipment.plan_x` / `plan_y` (plan d'atelier EI-10).

@@ -13,3 +13,5 @@ modifiée : on la remplace par une nouvelle ADR qui la marque « Remplacée ».
 | 0005 | [Relevés de compteur : technicien, responsable, admin](0005-releves-de-compteur.md) | Acceptée |
 | 0006 | [Fichiers MinIO, contenu des QR codes et PUBLIC_HOST](0006-fichiers-qr-et-adresse-publique.md) | Acceptée |
 | 0007 | [Politique de versions et Dependabot](0007-politique-de-versions-dependabot.md) | Acceptée |
+| 0008 | [Connexion des opérateurs par matricule et PIN](0008-connexion-operateur-par-pin.md) | Acceptée |
+| 0009 | [Cycle de vie des OT, temps d'arrêt et consignation](0009-cycle-de-vie-ot-temps-arret-consignation.md) | Acceptée |
