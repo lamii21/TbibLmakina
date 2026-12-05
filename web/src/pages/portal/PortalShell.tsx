@@ -38,7 +38,13 @@ export function PortalShell({ children }: { children: ReactNode }) {
       {user && (
         <p className="bg-card px-4 py-1.5 text-sm text-muted-foreground">
           {t('portal.connectedAs', { name: `${user.firstName} ${user.lastName}` })}
-          {user.employeeNumber && <span dir="ltr"> · {user.employeeNumber}</span>}
+          {/* Séparateur hors de l'isolat LTR : en arabe, le matricule reste à gauche du nom. */}
+          {user.employeeNumber && (
+            <>
+              {' · '}
+              <bdi dir="ltr">{user.employeeNumber}</bdi>
+            </>
+          )}
         </p>
       )}
       <main className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-4 p-4">{children}</main>

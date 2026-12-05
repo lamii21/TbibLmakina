@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import {
   DndContext,
+  DragOverlay,
   KeyboardSensor,
   PointerSensor,
   useDraggable,
@@ -78,6 +79,11 @@ export function WorkOrderKanban({ columns, orders, onMove }: KanbanProps) {
           />
         ))}
       </div>
+      {/* La carte glissée est rendue hors du conteneur défilant : elle n'est pas rognée quand
+          le tableau défile pendant le glisser (colonnes hors écran). */}
+      <DragOverlay dropAnimation={null}>
+        {active && <WorkOrderCard order={active} className="cursor-grabbing shadow-lg ring-2 ring-brand-orange" />}
+      </DragOverlay>
     </DndContext>
   )
 }
@@ -94,7 +100,8 @@ function KanbanColumn({ status, state, orders }: { status: WorkOrderStatus; stat
       aria-disabled={forbidden || undefined}
       data-state={state ?? 'idle'}
       className={cn(
-        'flex w-64 shrink-0 flex-col gap-2 rounded-lg border bg-muted/50 p-2 transition-opacity',
+        // Colonnes extensibles (13 rem minimum) : 5 colonnes tiennent à 1440 px, au-delà on défile.
+        'flex min-w-52 flex-1 flex-col gap-2 rounded-lg border bg-muted/50 p-2 transition-opacity',
         forbidden && 'opacity-40 grayscale',
         state === 'allowed' && 'border-2 border-dashed border-brand-orange',
         isOver && state === 'allowed' && 'bg-accent/10',
@@ -117,12 +124,10 @@ function KanbanColumn({ status, state, orders }: { status: WorkOrderStatus; stat
 function DraggableCard({ order }: { order: WorkOrderSummary }) {
   const { t } = useTranslation()
   const movable = order.allowedTransitions.length > 0
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: order.id, disabled: !movable })
-  const style = transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` } : undefined
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: order.id, disabled: !movable })
   return (
     <li
       ref={setNodeRef}
-      style={style}
       {...attributes}
       {...listeners}
       aria-roledescription={t('workOrders.kanban.card')}
@@ -130,7 +135,8 @@ function DraggableCard({ order }: { order: WorkOrderSummary }) {
       className={cn(
         'rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         movable ? 'cursor-grab touch-none' : 'cursor-default',
-        isDragging && 'relative z-10 shadow-lg ring-2 ring-brand-orange',
+        // L'original reste en place, estompé, pendant que DragOverlay suit le pointeur.
+        isDragging && 'opacity-40',
       )}
     >
       <WorkOrderCard order={order} />

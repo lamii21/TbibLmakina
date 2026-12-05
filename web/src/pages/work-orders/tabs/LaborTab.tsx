@@ -40,7 +40,7 @@ export function LaborTab({ detail, rights }: { detail: WorkOrderDetail; rights: 
       <CardContent className="flex flex-col gap-4 pt-6">
         <div className="flex flex-wrap items-center gap-2">
           <p className="me-auto font-semibold">
-            {t('workOrders.labor.total', { duration: formatMinutes(detail.totalLaborMinutes) })}
+            {t('workOrders.labor.total', { duration: formatMinutes(detail.totalLaborMinutes, t) })}
           </p>
           {rights.execute && order.status === 'IN_PROGRESS' && (running ? (
             <Button variant="outline" disabled={stopLabor.isPending} onClick={() => stopLabor.mutate(undefined)}>
@@ -114,7 +114,7 @@ export function LaborTab({ detail, rights }: { detail: WorkOrderDetail; rights: 
                   <TableCell className="whitespace-nowrap">
                     {labor.finishedAt ? formatDateTime(labor.finishedAt, i18n.resolvedLanguage) : t('workOrders.labor.running')}
                   </TableCell>
-                  <TableCell>{formatMinutes(labor.minutes)}</TableCell>
+                  <TableCell>{formatMinutes(labor.minutes, t)}</TableCell>
                   <TableCell className="text-muted-foreground">{labor.notes}</TableCell>
                 </TableRow>
               ))}

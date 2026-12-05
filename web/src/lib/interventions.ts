@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next'
 import type { StatusTone } from '@/components/StatusBadge'
 import type {
   AppNotification,
@@ -78,11 +79,14 @@ export function kanbanColumnState(order: Pick<WorkOrderSummary, 'status' | 'allo
   return order.allowedTransitions.includes(column) ? 'allowed' : 'forbidden'
 }
 
-export function formatMinutes(minutes: number | null | undefined): string {
+export function formatMinutes(minutes: number | null | undefined, t: TFunction): string {
   if (minutes === null || minutes === undefined) return ''
   const h = Math.floor(minutes / 60)
   const m = minutes % 60
-  return h === 0 ? `${m} min` : `${h} h ${String(m).padStart(2, '0')}`
+  // Unités traduites (« 2 h 15 », « 2 س 15 ») : en arabe, une unité latine inverse l'affichage.
+  return h === 0
+    ? t('common.durationMinutes', { minutes: m })
+    : t('common.durationHours', { hours: h, minutes: String(m).padStart(2, '0') })
 }
 
 /** Intervalle de sondage du compteur (pas de WebSocket en phase 3). */

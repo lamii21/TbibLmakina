@@ -63,7 +63,7 @@ export function SummaryTab({ detail, rights }: { detail: WorkOrderDetail; rights
             {row(t('workOrders.fields.priority'), <PriorityBadge priority={order.priority} />)}
             {row(t('workOrders.fields.plannedStart'), formatDateTime(order.plannedStart, lang))}
             {row(t('workOrders.fields.dueAt'), formatDateTime(order.dueAt, lang))}
-            {row(t('workOrders.fields.estimatedMinutes'), formatMinutes(order.estimatedMinutes))}
+            {row(t('workOrders.fields.estimatedMinutes'), formatMinutes(order.estimatedMinutes, t))}
             {row(t('workOrders.fields.actualStart'), formatDateTime(detail.actualStart, lang))}
             {row(t('workOrders.fields.actualEnd'), formatDateTime(detail.actualEnd, lang))}
             {row(t('workOrders.fields.workRequest'), detail.workRequestNumber && order.workRequestId && (
@@ -166,7 +166,7 @@ export function SummaryTab({ detail, rights }: { detail: WorkOrderDetail; rights
                 {row(t('workOrders.downtime.end'), order.downtimeEnd
                   ? formatDateTime(order.downtimeEnd, lang)
                   : <span className="font-medium text-destructive">{t('workOrders.downtime.ongoing')}</span>)}
-                {detail.downtimeMinutes !== null && row(t('workOrders.downtime.duration'), formatMinutes(detail.downtimeMinutes))}
+                {detail.downtimeMinutes !== null && row(t('workOrders.downtime.duration'), formatMinutes(detail.downtimeMinutes, t))}
               </dl>
             )}
           </CardContent>

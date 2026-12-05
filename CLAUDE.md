@@ -106,6 +106,9 @@ Référence fonctionnelle : [docs/Cahier_des_charges_TbibLmakina.pdf](docs/Cahie
   - Kanban et planning avec `@dnd-kit/core` (souris, tactile et clavier) ; les colonnes autorisées viennent **uniquement** de `allowedTransitions` renvoyé par l'API (`kanbanColumnState`), jamais d'une copie de la machine à états côté web ; les champs exigés par une transition sont dans `transitionNeeds` (`TransitionDialog`, `useTransitionFlow`) ;
   - planning : jours calculés dans le fuseau de l'usine (`lib/planning.ts`), `PUT /schedule` garde l'heure murale et remplace le technicien de la ligne de départ ;
   - cloche : sondage de `/api/notifications/unread-count` toutes les 30 s (pas de WebSocket).
+  - Kanban : Clôturé et Annulé masqués par défaut (bouton « Afficher les OT terminés », préférence dans `lib/preferences.ts`, localStorage en try/catch) ; les 5 colonnes actives tiennent à 1440 px. La carte glissée passe par `DragOverlay` (Kanban, planning) pour ne pas être rognée par le conteneur défilant ;
+  - RTL des composants Radix : `components/AppDirection` (DirectionProvider) à la racine. `@radix-ui/react-direction` est épinglé à la version exacte qu'utilise `@radix-ui/react-tabs` : deux copies = deux contextes, et les onglets restent en LTR (`AppDirection.test.tsx`) ;
+  - texte mixte français/arabe : isoler les codes et matricules (`<bdi dir="ltr">`), séparateurs et unités via i18next (`common.listSeparator`, `formatMinutes(min, t)`).
 
 ## Conventions d'API
 

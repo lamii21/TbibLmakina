@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Columns3, List, Lock, Plus } from 'lucide-react'
+import { Archive, Columns3, List, Lock, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -11,12 +11,12 @@ import { PriorityBadge, WorkOrderStatusBadge } from '@/components/interventions/
 import { useTransitionFlow } from '@/components/interventions/useTransitionFlow'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { techniciansApi, workOrdersApi } from '@/lib/endpoints'
 import { errorMessage } from '@/lib/errors'
 import { formatDateTime } from '@/lib/format'
+import { KANBAN_SHOW_FINISHED_KEY, readBooleanPreference, writeBooleanPreference } from '@/lib/preferences'
 import {
   PRIORITIES,
   WORK_ORDER_STATUSES,
@@ -33,7 +33,9 @@ import { WorkOrderKanban } from './WorkOrderKanban'
 const PAGE_SIZE = 20
 /** Le Kanban charge au plus 100 OT (taille maximale d'une page de l'API). */
 const KANBAN_SIZE = 100
-const KANBAN_COLUMNS = WORK_ORDER_STATUSES.filter((s) => s !== 'CANCELLED')
+/** Clôturés et annulés : masqués par défaut, les 5 colonnes actives tiennent sur un écran de 1440 px. */
+const FINISHED_STATUSES: readonly WorkOrderStatus[] = ['CLOSED', 'CANCELLED']
+const ACTIVE_COLUMNS = WORK_ORDER_STATUSES.filter((s) => !FINISHED_STATUSES.includes(s))
 
 /** Ordres de travail (EF-12 à EF-14) : liste filtrable ou Kanban, selon le paramètre ?view=. */
 export function WorkOrdersPage() {
@@ -51,7 +53,7 @@ export function WorkOrdersPage() {
   const [priority, setPriority] = useState<Priority | ''>('')
   const [type, setType] = useState<WorkOrderType | ''>('')
   const [technicianId, setTechnicianId] = useState('')
-  const [showCancelled, setShowCancelled] = useState(false)
+  const [showFinished, setShowFinished] = useState(() => readBooleanPreference(KANBAN_SHOW_FINISHED_KEY, false))
   const [page, setPage] = useState(0)
   const [sort, setSort] = useState<SortState>({ field: 'createdAt', dir: 'desc' })
   const [createOpen, setCreateOpen] = useState(false)
@@ -72,9 +74,9 @@ export function WorkOrdersPage() {
     placeholderData: keepPreviousData,
     enabled: view === 'list',
   })
-  const kanbanColumns = showCancelled ? [...KANBAN_COLUMNS, 'CANCELLED' as const] : KANBAN_COLUMNS
+  const kanbanColumns = showFinished ? WORK_ORDER_STATUSES : ACTIVE_COLUMNS
   const kanbanQuery = useQuery({
-    queryKey: ['work-orders', 'kanban', { ...common, showCancelled }],
+    queryKey: ['work-orders', 'kanban', { ...common, showFinished }],
     queryFn: () =>
       workOrdersApi.search({ ...common, status: [...kanbanColumns], page: 0, size: KANBAN_SIZE, sort: 'updatedAt,desc' }),
     placeholderData: keepPreviousData,
@@ -88,6 +90,11 @@ export function WorkOrdersPage() {
     setParams(nextParams, { replace: true })
   }
   const resetPage = () => setPage(0)
+  const toggleFinished = () => {
+    const next = !showFinished
+    setShowFinished(next)
+    writeBooleanPreference(KANBAN_SHOW_FINISHED_KEY, next)
+  }
 
   const columns: DataTableColumn<WorkOrderSummary>[] = [
     {
@@ -192,10 +199,10 @@ export function WorkOrdersPage() {
             </NativeSelect>
           )}
           {view === 'kanban' && (
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox checked={showCancelled} onCheckedChange={(value) => setShowCancelled(value === true)} />
-              {t('workOrders.filters.showCancelled')}
-            </label>
+            <Button variant={showFinished ? 'default' : 'outline'} aria-pressed={showFinished} onClick={toggleFinished}>
+              <Archive className="size-4" aria-hidden />
+              {t('workOrders.filters.showFinished')}
+            </Button>
           )}
         </CardContent>
 

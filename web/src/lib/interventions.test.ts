@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import i18n from '@/i18n'
 import { workOrder } from '@/test/fixtures'
 import { formatMinutes, kanbanColumnState, notificationTarget, transitionNeeds } from './interventions'
 import type { AppNotification } from './types'
@@ -56,7 +57,11 @@ describe('notificationTarget', () => {
   })
 })
 
-it('formate une durée en minutes', () => {
-  expect(formatMinutes(45)).toBe('45 min')
-  expect(formatMinutes(135)).toBe('2 h 15')
+it('formate une durée avec des unités traduites', () => {
+  const fr = i18n.getFixedT('fr')
+  const ar = i18n.getFixedT('ar')
+  expect(formatMinutes(45, fr)).toBe('45 min')
+  expect(formatMinutes(135, fr)).toBe('2 h 15')
+  expect(formatMinutes(135, ar)).toBe('2 س 15')
+  expect(formatMinutes(null, fr)).toBe('')
 })

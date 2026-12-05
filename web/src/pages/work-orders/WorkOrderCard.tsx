@@ -11,11 +11,12 @@ export function WorkOrderCard({ order, compact, className }: { order: WorkOrderS
   const { t, i18n } = useTranslation()
   const downtimeOpen = !!order.downtimeStart && !order.downtimeEnd
   return (
-    <div className={cn('flex flex-col gap-1 rounded-md border bg-card p-2 text-sm shadow-sm', className)}>
-      <div className="flex items-center justify-between gap-2">
+    <div className={cn('flex min-w-0 flex-col gap-1 rounded-md border bg-card p-2 text-sm shadow-sm', className)}>
+      {/* Le badge passe sous le numéro quand la carte est étroite (planning), sans déborder. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <Link
           to={`/work-orders/${order.id}`}
-          className="font-semibold text-brand-navy underline-offset-2 hover:underline"
+          className={cn('whitespace-nowrap font-semibold text-brand-navy underline-offset-2 hover:underline', compact && 'text-xs')}
           dir="ltr"
           onPointerDown={(event) => event.stopPropagation()}
         >
@@ -24,9 +25,9 @@ export function WorkOrderCard({ order, compact, className }: { order: WorkOrderS
         <PriorityBadge priority={order.priority} />
       </div>
       <p className={cn('font-medium', compact ? 'line-clamp-1' : 'line-clamp-2')}>{order.title}</p>
-      <p className="flex items-center gap-1 text-xs text-muted-foreground">
+      <p className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
         {downtimeOpen && <OctagonX className="size-3.5 text-destructive" aria-label={t('workOrders.downtimeOpen')} />}
-        <span dir="ltr">{order.equipment.code}</span>
+        <span dir="ltr" className="truncate">{order.equipment.code}</span>
         {order.lotoRequired && (
           <Lock
             className={cn('size-3.5', order.lotoCompleted ? 'text-success' : 'text-brand-orange')}

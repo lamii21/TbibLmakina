@@ -17,7 +17,10 @@
     "next": "Suivant",
     "pageOf": "Page {{page}} sur {{total}} · {{count}} éléments",
     "backHome": "Retour à l'accueil",
-    "breadcrumb": "Fil d'Ariane"
+    "breadcrumb": "Fil d'Ariane",
+    "listSeparator": ", ",
+    "durationMinutes": "{{minutes}} min",
+    "durationHours": "{{hours}} h {{minutes}}"
   },
   "auth": {
     "subtitle": "Connectez-vous pour accéder à la GMAO",
@@ -609,7 +612,7 @@
       "allTypes": "Tous les types",
       "technician": "Filtrer par technicien",
       "allTechnicians": "Tous les techniciens",
-      "showCancelled": "Afficher les annulés"
+      "showFinished": "Afficher les OT terminés"
     },
     "fields": {
       "number": "N°",

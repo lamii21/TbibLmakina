@@ -17,7 +17,10 @@
     "next": "التالي",
     "pageOf": "الصفحة {{page}} من {{total}} · {{count}} عنصر",
     "backHome": "العودة إلى الصفحة الرئيسية",
-    "breadcrumb": "مسار التنقل"
+    "breadcrumb": "مسار التنقل",
+    "listSeparator": "، ",
+    "durationMinutes": "{{minutes}} د",
+    "durationHours": "{{hours}} س {{minutes}}"
   },
   "auth": {
     "subtitle": "سجّل الدخول للوصول إلى نظام الصيانة",
@@ -649,7 +652,7 @@
       "allTypes": "كل الأنواع",
       "technician": "تصفية حسب التقني",
       "allTechnicians": "كل التقنيين",
-      "showCancelled": "إظهار الملغاة"
+      "showFinished": "إظهار أوامر العمل المغلقة والملغاة"
     },
     "fields": {
       "number": "الرقم",

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import {
   DndContext,
+  DragOverlay,
   KeyboardSensor,
   PointerSensor,
   useDraggable,
@@ -8,6 +9,7 @@ import {
   useSensor,
   useSensors,
   type DragEndEvent,
+  type DragStartEvent,
 } from '@dnd-kit/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
@@ -86,7 +88,11 @@ export function PlanningPage() {
   const all = [...(orders.data?.content ?? []), ...(unscheduled.data?.content ?? [])]
   const byId = new Map(all.map((o) => [o.id, o]))
 
+  const [active, setActive] = useState<WorkOrderSummary | null>(null)
+  const onDragStart = (event: DragStartEvent) => setActive(byId.get(String(event.active.id).split('|')[0]!) ?? null)
+
   const onDragEnd = (event: DragEndEvent) => {
+    setActive(null)
     if (!event.over) return
     const [orderId, fromTech] = String(event.active.id).split('|')
     const [toTech, day] = String(event.over.id).split('|')
@@ -132,15 +138,18 @@ export function PlanningPage() {
 
       <DndContext
         sensors={sensors}
+        onDragStart={onDragStart}
         onDragEnd={onDragEnd}
+        onDragCancel={() => setActive(null)}
         accessibility={{ screenReaderInstructions: { draggable: t('planning.instructions') } }}
       >
-        <div className="flex flex-col gap-4 xl:flex-row">
-          <Card className="xl:w-64 xl:shrink-0">
+        <div className="flex flex-col gap-4 2xl:flex-row">
+          {/* Sous 1536 px, « À planifier » passe au-dessus : la grille garde des jours lisibles. */}
+          <Card className="2xl:w-64 2xl:shrink-0">
             <CardContent className="flex flex-col gap-2 pt-4">
               <h2 className="font-semibold">{t('planning.unscheduled')}</h2>
               {unscheduled.data?.content.length === 0 && <p className="text-sm text-muted-foreground">{t('planning.noUnscheduled')}</p>}
-              <ul className="flex flex-col gap-2">
+              <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-1">
                 {unscheduled.data?.content.map((order) => (
                   <PlanningCard key={order.id} order={order} technicianId={null} />
                 ))}
@@ -149,7 +158,7 @@ export function PlanningPage() {
           </Card>
 
           <div className="min-w-0 flex-1 overflow-x-auto rounded-lg border bg-card">
-            <table className="w-full min-w-[56rem] table-fixed border-collapse text-sm">
+            <table className="w-full min-w-[68rem] table-fixed border-collapse text-sm">
               <caption className="sr-only">{t('planning.title')}</caption>
               <thead>
                 <tr>
@@ -190,6 +199,10 @@ export function PlanningPage() {
             </table>
           </div>
         </div>
+        {/* Carte glissée hors de la grille défilante, pour qu'elle ne soit pas rognée. */}
+        <DragOverlay dropAnimation={null}>
+          {active && <WorkOrderCard order={active} compact className="cursor-grabbing shadow-lg ring-2 ring-brand-orange" />}
+        </DragOverlay>
       </DndContext>
     </div>
   )
@@ -209,7 +222,7 @@ function PlanningCell({ id, label, minutes, today, children }: {
     >
       {minutes > 0 && (
         <p className={cn('mb-1 text-xs', overloaded ? 'font-semibold text-destructive' : 'text-muted-foreground')}>
-          {overloaded ? t('planning.overloaded', { duration: formatMinutes(minutes) }) : formatMinutes(minutes)}
+          {overloaded ? t('planning.overloaded', { duration: formatMinutes(minutes, t) }) : formatMinutes(minutes, t)}
         </p>
       )}
       <ul className="flex flex-col gap-1">{children}</ul>
@@ -221,12 +234,10 @@ function PlanningCard({ order, technicianId }: { order: WorkOrderSummary; techni
   const { t } = useTranslation()
   const movable = (PLANNABLE as readonly string[]).includes(order.status)
   const id = cardId(order.id, technicianId)
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id, disabled: !movable })
-  const style = transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` } : undefined
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id, disabled: !movable })
   return (
     <li
       ref={setNodeRef}
-      style={style}
       {...attributes}
       {...listeners}
       aria-roledescription={t('workOrders.kanban.card')}
@@ -234,7 +245,7 @@ function PlanningCard({ order, technicianId }: { order: WorkOrderSummary; techni
       className={cn(
         'rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         movable ? 'cursor-grab touch-none' : 'cursor-default opacity-80',
-        isDragging && 'relative z-10 shadow-lg ring-2 ring-brand-orange',
+        isDragging && 'opacity-40',
       )}
     >
       <WorkOrderCard order={order} compact />

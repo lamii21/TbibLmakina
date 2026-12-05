@@ -240,7 +240,7 @@ export function WorkRequestWizard({ equipment, qrToken, showEquipmentLink }: Wiz
                     className="rounded-full border-2 bg-card px-3 py-2 text-sm font-medium"
                     onClick={() => {
                       const text = t(`portal.wizard.symptoms.${key}`)
-                      setDescription((value) => (value.trim() ? `${value.trim()}, ${text}` : text))
+                      setDescription((value) => (value.trim() ? `${value.trim()}${t('common.listSeparator')}${text}` : text))
                     }}
                   >
                     + {t(`portal.wizard.symptoms.${key}`)}
