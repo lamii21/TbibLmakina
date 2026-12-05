@@ -180,6 +180,7 @@ Les commandes de lancement, de test et de migration de chaque brique, ainsi que 
 ```bash
 cd api && ./mvnw verify                               # API
 cd web && npm ci && npm run lint && npm run build && npm test   # Web
+cd web && npm run e2e                                           # Web, rendu et captures (pile Docker lancée)
 cd ai && pip install -r requirements-dev.txt && pytest          # IA
 cd mobile && flutter analyze && flutter test                    # Mobile
 ```
