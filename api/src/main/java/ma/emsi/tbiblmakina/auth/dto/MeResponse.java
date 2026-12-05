@@ -12,7 +12,10 @@ public record MeResponse(
         String preferredLanguage,
         SiteRef site,
         List<String> roles,
-        List<String> permissions) {
+        List<String> permissions,
+        /** PASSWORD ou PIN (portail opérateur, ADR 0008). */
+        String authMethod,
+        String employeeNumber) {
 
     public record SiteRef(UUID id, String code, String name) {
     }

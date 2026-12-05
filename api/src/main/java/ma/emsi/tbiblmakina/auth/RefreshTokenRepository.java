@@ -30,6 +30,15 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID
     int revokeAllForUser(@Param("userId") UUID userId, @Param("now") Instant now,
             @Param("reason") RefreshToken.RevokedReason reason);
 
+    @Modifying(flushAutomatically = true)
+    @Query("""
+            update RefreshToken t set t.revokedAt = :now, t.revokedReason = :reason
+            where t.user.id = :userId and t.authMethod = :method and t.revokedAt is null
+            """)
+    int revokeAllForUserAndMethod(@Param("userId") UUID userId,
+            @Param("method") ma.emsi.tbiblmakina.security.AuthMethod method, @Param("now") Instant now,
+            @Param("reason") RefreshToken.RevokedReason reason);
+
     @Query("select count(t) from RefreshToken t where t.user.id = :userId and t.revokedAt is null and t.expiresAt > :now")
     long countActiveForUser(@Param("userId") UUID userId, @Param("now") Instant now);
 }

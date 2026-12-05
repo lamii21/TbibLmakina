@@ -8,16 +8,20 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.time.Duration;
 import java.util.Comparator;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import ma.emsi.tbiblmakina.auth.AuthService.AuthResult;
 import ma.emsi.tbiblmakina.auth.dto.LoginRequest;
 import ma.emsi.tbiblmakina.auth.dto.MeResponse;
+import ma.emsi.tbiblmakina.auth.dto.PinLoginRequest;
 import ma.emsi.tbiblmakina.auth.dto.RefreshRequest;
 import ma.emsi.tbiblmakina.auth.dto.TokenResponse;
 import ma.emsi.tbiblmakina.common.error.ApiException;
 import ma.emsi.tbiblmakina.common.error.ErrorCodes;
+import ma.emsi.tbiblmakina.security.AuthMethod;
 import ma.emsi.tbiblmakina.security.CurrentUser;
+import ma.emsi.tbiblmakina.security.RoleCode;
 import ma.emsi.tbiblmakina.security.RolePermissions;
 import ma.emsi.tbiblmakina.security.SecurityProperties;
 import ma.emsi.tbiblmakina.user.User;
@@ -67,6 +71,21 @@ public class AuthController {
         return respond(result, clientType);
     }
 
+    @PostMapping("/pin-login")
+    @SecurityRequirements
+    @Operation(summary = "Connexion au portail opérateur par matricule + PIN (ADR 0008)",
+            description = "Réponse identique que le matricule existe ou non. Verrouillage après 5 échecs (423), "
+                    + "limitation par adresse IP (429 + Retry-After). Le jeton ne porte que le rôle OPERATOR ; "
+                    + "session de 30 jours.")
+    public ResponseEntity<TokenResponse> pinLogin(@Valid @RequestBody PinLoginRequest request,
+            @RequestHeader(value = ClientType.HEADER, required = false) String client,
+            HttpServletRequest http) {
+        ClientType clientType = ClientType.fromHeader(client);
+        AuthResult result = authService.pinLogin(request.employeeNumber(), request.pin(), clientType,
+                request.deviceLabel(), http.getRemoteAddr());
+        return respond(result, clientType);
+    }
+
     @PostMapping("/refresh")
     @SecurityRequirements
     @Operation(summary = "Renouvelle l'access token (rotation du refresh token)")
@@ -109,11 +128,16 @@ public class AuthController {
         User user = userRepository.findById(id).orElseThrow(() -> ApiException.notFound("User", id));
         MeResponse.SiteRef site = user.getSite() == null ? null
                 : new MeResponse.SiteRef(user.getSite().getId(), user.getSite().getCode(), user.getSite().getName());
+        // Session PIN : rôles et permissions réduits à OPERATOR, comme dans le jeton (ADR 0008).
+        AuthMethod method = CurrentUser.authMethod();
+        Set<RoleCode> roles = method.effectiveRoles(user.roleCodes());
         return new MeResponse(
                 user.getId(), user.getEmail(), user.getFirstName(), user.getLastName(), user.getPreferredLanguage(),
                 site,
-                user.roleCodes().stream().map(Enum::name).sorted(Comparator.naturalOrder()).toList(),
-                RolePermissions.of(user.roleCodes()).stream().map(Enum::name).sorted().toList());
+                roles.stream().map(Enum::name).sorted(Comparator.naturalOrder()).toList(),
+                RolePermissions.of(roles).stream().map(Enum::name).sorted().toList(),
+                method.name(),
+                user.getEmployeeNumber());
     }
 
     private ResponseEntity<TokenResponse> respond(AuthResult result, ClientType clientType) {
@@ -123,7 +147,7 @@ public class AuthController {
                     result.accessToken().expiresAt(), result.refreshToken().rawValue(),
                     result.refreshToken().expiresAt()));
         }
-        Duration cookieAge = properties.refresh().webTtl();
+        Duration cookieAge = result.refreshTokenTtl();
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, refreshCookie(result.refreshToken().rawValue(), cookieAge).toString())
                 .body(new TokenResponse(result.accessToken().value(), "Bearer", expiresIn,

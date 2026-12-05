@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import jakarta.persistence.LockModeType;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -11,6 +12,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -34,6 +36,11 @@ public interface EquipmentRepository extends JpaRepository<Equipment, UUID>, Jpa
     @EntityGraph(attributePaths = {"area"})
     @Query("select e from Equipment e where (:siteId is null or e.area.site.id = :siteId)")
     List<Equipment> findForTree(@Param("siteId") UUID siteId);
+
+    /** Lecture sous verrou (statut piloté par les interventions, ADR 0009). */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select e from Equipment e where e.id = :id")
+    Optional<Equipment> findLockedById(@Param("id") UUID id);
 
     boolean existsByCodeIgnoreCase(String code);
 

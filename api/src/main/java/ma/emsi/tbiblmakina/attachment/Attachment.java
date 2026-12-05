@@ -14,7 +14,7 @@ import org.hibernate.annotations.SQLRestriction;
 
 /**
  * Métadonnées d'un fichier stocké dans MinIO (le contenu n'est jamais en base).
- * Partagé par les documents d'équipement (EF-03) et, plus tard, les DI/OT (photos, signatures).
+ * Partagé par les documents d'équipement (EF-03) et les DI/OT (photos, signatures, consignation).
  */
 @Entity
 @Table(name = "attachments")
@@ -45,6 +45,14 @@ public class Attachment extends BaseEntity {
     @Column(name = "uploaded_by")
     private UUID uploadedBy;
 
+    /** Rattachement à une DI (photo du signalement, EF-10). */
+    @Column(name = "work_request_id", updatable = false)
+    private UUID workRequestId;
+
+    /** Rattachement à un OT (photos avant/après, signature, preuve de consignation, EF-15, EI-07). */
+    @Column(name = "work_order_id", updatable = false)
+    private UUID workOrderId;
+
     public Attachment(UUID id, String storageKey, String fileName, String contentType, long sizeBytes,
             String checksumSha256, AttachmentKind kind, UUID uploadedBy) {
         assignId(id);
@@ -55,5 +63,12 @@ public class Attachment extends BaseEntity {
         this.checksumSha256 = checksumSha256;
         this.kind = kind;
         this.uploadedBy = uploadedBy;
+    }
+
+    public Attachment(UUID id, String storageKey, String fileName, String contentType, long sizeBytes,
+            String checksumSha256, AttachmentKind kind, UUID uploadedBy, UUID workRequestId, UUID workOrderId) {
+        this(id, storageKey, fileName, contentType, sizeBytes, checksumSha256, kind, uploadedBy);
+        this.workRequestId = workRequestId;
+        this.workOrderId = workOrderId;
     }
 }

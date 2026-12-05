@@ -18,6 +18,7 @@ import ma.emsi.tbiblmakina.common.error.ApiException;
 import ma.emsi.tbiblmakina.common.error.ErrorCodes;
 import ma.emsi.tbiblmakina.common.web.PageResponse;
 import ma.emsi.tbiblmakina.common.web.Pagination;
+import ma.emsi.tbiblmakina.security.AuthMethod;
 import ma.emsi.tbiblmakina.security.CurrentUser;
 import ma.emsi.tbiblmakina.security.RoleCode;
 import ma.emsi.tbiblmakina.site.Site;
@@ -28,6 +29,7 @@ import ma.emsi.tbiblmakina.user.dto.UserResponse;
 import ma.emsi.tbiblmakina.user.dto.UserUpdateRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -72,8 +74,13 @@ public class UserService {
         if (userRepository.existsByEmailIgnoreCase(email)) {
             throw ApiException.conflict(ErrorCodes.EMAIL_ALREADY_USED, "Email already used: " + email);
         }
+        String employeeNumber = blankToNull(request.employeeNumber());
+        if (employeeNumber != null && userRepository.existsByEmployeeNumberIgnoreCase(employeeNumber)) {
+            throw employeeNumberUsed(employeeNumber);
+        }
         User user = new User(email, passwordEncoder.encode(request.password()),
                 request.firstName().trim(), request.lastName().trim());
+        user.setEmployeeNumber(employeeNumber);
         if (request.id() != null) {
             if (userRepository.existsById(request.id())) {
                 throw ApiException.conflict(ErrorCodes.DATA_INTEGRITY_VIOLATION, "Id already used");
@@ -102,12 +109,18 @@ public class UserService {
             throw ApiException.conflict(ErrorCodes.EMAIL_ALREADY_USED, "Email already used: " + email);
         }
         guardAdminChanges(user, request.roles(), request.active());
+        String employeeNumber = request.employeeNumber() == null ? user.getEmployeeNumber()
+                : blankToNull(request.employeeNumber());
+        if (employeeNumber != null && userRepository.existsByEmployeeNumberIgnoreCaseAndIdNot(employeeNumber, id)) {
+            throw employeeNumberUsed(employeeNumber);
+        }
 
         Map<String, Object> changes = new LinkedHashMap<>();
         track(changes, "email", user.getEmail(), email);
         track(changes, "active", user.isActive(), request.active());
         track(changes, "roles", sortedNames(user.roleCodes()), sortedNames(request.roles()));
         track(changes, "siteId", user.getSite() == null ? null : user.getSite().getId(), request.siteId());
+        track(changes, "employeeNumber", user.getEmployeeNumber(), employeeNumber);
 
         boolean deactivated = user.isActive() && !request.active();
         user.setEmail(email);
@@ -119,6 +132,13 @@ public class UserService {
         user.setHourlyRate(request.hourlyRate());
         user.setActive(request.active());
         user.replaceRoles(resolveRoles(request.roles()));
+        user.setEmployeeNumber(employeeNumber);
+        // Un PIN n'a de sens que pour un opérateur doté d'un matricule (contrainte en base, ADR 0008).
+        if (user.hasPin() && (employeeNumber == null || !user.hasRole(RoleCode.OPERATOR))) {
+            user.clearPin(clock.instant());
+            refreshTokenService.revokeAll(id, AuthMethod.PIN, RevokedReason.ADMIN_REVOKED);
+            changes.put("pin", "removed");
+        }
         if (request.newPassword() != null && !request.newPassword().isBlank()) {
             user.changePasswordHash(passwordEncoder.encode(request.newPassword()));
             changes.put("password", "changed");
@@ -160,6 +180,48 @@ public class UserService {
         auditService.record("User", id, AuditAction.UPDATE, Map.of("unlocked", true));
         userRepository.flush();
         return UserResponse.from(user, clock.instant());
+    }
+
+    /**
+     * Définit ou réinitialise le PIN d'un opérateur (ADR 0008). Les sessions PIN ouvertes sont
+     * révoquées : un PIN réinitialisé est peut-être compromis.
+     */
+    @Transactional
+    public UserResponse setPin(UUID id, String pin) {
+        User user = find(id);
+        if (!user.hasRole(RoleCode.OPERATOR)) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, ErrorCodes.PIN_REQUIRES_OPERATOR,
+                    "Only an OPERATOR can have a PIN");
+        }
+        if (user.getEmployeeNumber() == null) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, ErrorCodes.PIN_REQUIRES_EMPLOYEE_NUMBER,
+                    "Set an employee number before the PIN");
+        }
+        PinPolicy.check(pin);
+        boolean reset = user.hasPin();
+        user.changePinHash(passwordEncoder.encode(pin), clock.instant());
+        int revoked = refreshTokenService.revokeAll(id, AuthMethod.PIN, RevokedReason.ADMIN_REVOKED);
+        auditService.record("User", id, AuditAction.UPDATE,
+                Map.of("pin", reset ? "reset" : "set", "pinSessionsRevoked", revoked));
+        userRepository.flush();
+        return UserResponse.from(user, clock.instant());
+    }
+
+    @Transactional
+    public UserResponse clearPin(UUID id) {
+        User user = find(id);
+        if (user.hasPin()) {
+            user.clearPin(clock.instant());
+            int revoked = refreshTokenService.revokeAll(id, AuthMethod.PIN, RevokedReason.ADMIN_REVOKED);
+            auditService.record("User", id, AuditAction.UPDATE, Map.of("pin", "removed", "pinSessionsRevoked", revoked));
+            userRepository.flush();
+        }
+        return UserResponse.from(user, clock.instant());
+    }
+
+    private static ApiException employeeNumberUsed(String employeeNumber) {
+        return ApiException.conflict(ErrorCodes.EMPLOYEE_NUMBER_ALREADY_USED,
+                "Employee number already used: " + employeeNumber);
     }
 
     private void guardAdminChanges(User user, Set<RoleCode> newRoles, boolean newActive) {

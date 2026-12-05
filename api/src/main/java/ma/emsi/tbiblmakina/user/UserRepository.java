@@ -12,6 +12,16 @@ public interface UserRepository extends JpaRepository<User, UUID>, JpaSpecificat
 
     Optional<User> findByEmailIgnoreCase(String email);
 
+    Optional<User> findByEmployeeNumberIgnoreCase(String employeeNumber);
+
+    boolean existsByEmployeeNumberIgnoreCaseAndIdNot(String employeeNumber, UUID id);
+
+    boolean existsByEmployeeNumberIgnoreCase(String employeeNumber);
+
+    /** Utilisateurs actifs d'un rôle (destinataires des notifications, techniciens du planning). */
+    @Query("select distinct u from User u join u.roles r where r.code = :role and u.active = true")
+    java.util.List<User> findActiveWithRole(@Param("role") RoleCode role);
+
     boolean existsByEmailIgnoreCase(String email);
 
     boolean existsByEmailIgnoreCaseAndIdNot(String email, UUID id);

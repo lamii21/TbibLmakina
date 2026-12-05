@@ -33,7 +33,16 @@ spring:
 server:
   port: ${API_PORT:8080}
   shutdown: graceful
-  forward-headers-strategy: framework   # IP réelle derrière nginx (audit)
+  # IP réelle derrière nginx (audit, limitation des essais de PIN). « native » : la valve Tomcat
+  # RemoteIpValve ne lit X-Forwarded-For que si la requête vient d'un proxy de confiance (boucle
+  # locale ou réseau Docker 172.16/12). Ne jamais revenir à « framework », qui fait confiance à
+  # n'importe quel client (ADR 0008).
+  forward-headers-strategy: native
+  tomcat:
+    remoteip:
+      internal-proxies: '127\.\d{1,3}\.\d{1,3}\.\d{1,3}|0:0:0:0:0:0:0:1|::1|172\.(1[6-9]|2[0-9]|3[0-1])\.\d{1,3}\.\d{1,3}'
+      remote-ip-header: x-forwarded-for
+      protocol-header: x-forwarded-proto
 
 management:
   endpoints:
@@ -67,6 +76,12 @@ app:
     lockout:
       max-attempts: 5
       duration: 15m
+    # Portail opérateur : matricule + PIN à 4 chiffres (ADR 0008). Verrouillage du compte : voir
+    # lockout ci-dessus. Limitation par IP contre l'essai d'un même PIN sur tous les matricules.
+    pin:
+      session-ttl: 30d
+      max-failures-per-ip: 20
+      ip-window: 10m
   # Adresse joignable depuis un téléphone sur le même Wi-Fi : docker compose construit ces
   # deux URL à partir de PUBLIC_HOST (.env, script scripts/detect-ip). Voir ADR 0006.
   portal:
@@ -82,3 +97,5 @@ app:
   demo:
     # Mot de passe commun des comptes de démo (profil "demo"), documenté dans le README.
     password: ${DEMO_PASSWORD:Demo@2026!}
+    # PIN commun des opérateurs de démo (OP-0001, OP-0002) ; doit respecter PinPolicy (ADR 0008).
+    pin: ${DEMO_PIN:4739}

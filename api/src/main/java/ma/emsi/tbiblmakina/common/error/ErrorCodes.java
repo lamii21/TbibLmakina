@@ -39,6 +39,27 @@ public final class ErrorCodes {
     public static final String CSV_INVALID = "CSV_INVALID";
     public static final String STORAGE_UNAVAILABLE = "STORAGE_UNAVAILABLE";
 
+    // Connexion opérateur par PIN (phase 3, ADR 0008)
+    public static final String TOO_MANY_ATTEMPTS = "TOO_MANY_ATTEMPTS";
+    public static final String EMPLOYEE_NUMBER_ALREADY_USED = "EMPLOYEE_NUMBER_ALREADY_USED";
+    public static final String PIN_TOO_WEAK = "PIN_TOO_WEAK";
+    public static final String PIN_REQUIRES_OPERATOR = "PIN_REQUIRES_OPERATOR";
+    public static final String PIN_REQUIRES_EMPLOYEE_NUMBER = "PIN_REQUIRES_EMPLOYEE_NUMBER";
+
+    // Interventions : DI et OT (phase 3, ADR 0009)
+    public static final String INVALID_WORK_REQUEST_STATUS = "INVALID_WORK_REQUEST_STATUS";
+    public static final String WORK_REQUEST_ALREADY_CONVERTED = "WORK_REQUEST_ALREADY_CONVERTED";
+    public static final String INVALID_TRANSITION = "INVALID_TRANSITION";
+    public static final String TRANSITION_PRECONDITION_FAILED = "TRANSITION_PRECONDITION_FAILED";
+    public static final String LOCKOUT_REQUIRED = "LOCKOUT_REQUIRED";
+    public static final String LOCKOUT_INCOMPLETE = "LOCKOUT_INCOMPLETE";
+    public static final String WORK_ORDER_NOT_EDITABLE = "WORK_ORDER_NOT_EDITABLE";
+    public static final String INVALID_ASSIGNEE = "INVALID_ASSIGNEE";
+    public static final String INVALID_FAILURE_CODE = "INVALID_FAILURE_CODE";
+    public static final String LABOR_ALREADY_RUNNING = "LABOR_ALREADY_RUNNING";
+    public static final String LABOR_NOT_RUNNING = "LABOR_NOT_RUNNING";
+    public static final String INVALID_TIME_RANGE = "INVALID_TIME_RANGE";
+
     private ErrorCodes() {
     }
 }

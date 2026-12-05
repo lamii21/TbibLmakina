@@ -45,8 +45,8 @@ Puis ouvrir :
 | Service | URL |
 |---------|-----|
 | Back-office web | http://localhost:3000 (affiche « API connectée ») |
-| API — health check | http://localhost:8080/api/health |
-| API — Swagger UI | http://localhost:8080/swagger-ui |
+| API — health check | http://localhost:8080/api/health (sur le PC uniquement) |
+| API — Swagger UI | http://localhost:8080/swagger-ui (sur le PC uniquement) |
 | Service IA | http://localhost:8000/docs |
 | Console MinIO | http://localhost:9090 |
 | Broker MQTT | `localhost:1883` (WebSocket `9001`) |
@@ -88,13 +88,15 @@ Le script détecte l'IPv4 du PC, en ignorant les cartes virtuelles WSL, VMware e
 2. réimprimer les étiquettes, car les anciennes pointent vers l'ancienne adresse (la fiche équipement signale un QR code en `localhost`) ;
 3. si le téléphone n'atteint pas `http://IP_DU_PC:3000`, autoriser les ports 3000 et 9000 dans le pare-feu, pour le réseau privé.
 
-Les ports du web et de MinIO sont publiés sur toutes les interfaces (0.0.0.0) par `docker-compose.yml`. En HTTP sur le réseau local, le téléphone refuse le cookie de session, qui est marqué Secure. La connexion fonctionne, mais chaque rechargement de page redemande le mot de passe. Pour une démonstration seulement, mettre `DEMO_ALLOW_HTTP_COOKIE=true` dans `.env` :
+Les ports du web et de MinIO sont publiés sur toutes les interfaces (0.0.0.0) par `docker-compose.yml`. Celui de l'API (8080) est publié sur **127.0.0.1 seulement** : depuis le Wi-Fi, l'API se joint par le web, `http://IP_DU_PC:3000/api` (relais nginx). C'est ce qui rend fiable la limitation des essais de PIN ([ADR 0008](docs/adr/0008-connexion-operateur-par-pin.md)). En HTTP sur le réseau local, le téléphone refuse le cookie de session, qui est marqué Secure. La connexion fonctionne, mais chaque rechargement de page redemande le mot de passe. Pour une démonstration seulement, mettre `DEMO_ALLOW_HTTP_COOKIE=true` dans `.env` :
 
 - la variable n'agit que dans le profil Spring `demo` ;
 - elle est désactivée par défaut ;
 - l'API **refuse de démarrer** si on l'active dans un autre profil.
 
 Voir [ADR 0006](docs/adr/0006-fichiers-qr-et-adresse-publique.md).
+
+**Test de bout en bout de la phase 3** (PC, sans téléphone) : `./scripts/e2e-phase3.sh` rejoue par `http://PUBLIC_HOST:3000/api` le parcours opérateur (PIN, QR, DI machine arrêtée + photo), responsable (notification, transformation en OT) et technicien (démarrage, temps, rapport, remise en marche), puis la clôture. Il vérifie aussi que le port 8080 est fermé sur le Wi-Fi. À lancer sur des données de démo fraîches (`./scripts/demo-reset.sh --yes`).
 
 ### Remettre la démo à zéro
 
@@ -134,7 +136,8 @@ Au premier démarrage, le profil `demo` (actif par défaut) crée une PME **fict
 - 2 sites (Casablanca et Tanger) ;
 - 6 lignes de production ;
 - 40 équipements : presses, tours et centres CNC, compresseurs, convoyeurs, robots de soudure, four, groupe électrogène… ;
-- les 12 comptes ci-dessous.
+- les 12 comptes ci-dessous ;
+- 7 demandes d'intervention et 8 ordres de travail couvrant tous les statuts, dont 2 OT planifiés sur des machines critiques (consignation à faire) et 12 codes de panne.
 
 **Mot de passe commun à tous les comptes : `Demo@2026!`**
 
@@ -152,6 +155,15 @@ Au premier démarrage, le profil `demo` (actif par défaut) crée une PME **fict
 | Opérateur de production | Omar Bennani | `omar.bennani@atlas-demo.test` | Tanger |
 | Magasinier | Nadia Fassi | `nadia.fassi@atlas-demo.test` | Casablanca |
 | Direction | Karim Sefrioui | `karim.sefrioui@atlas-demo.test` | Tous |
+
+**Portail opérateur** (scan d'un QR code, `/q/<jeton>`) : connexion par **matricule + PIN**, sans e-mail.
+
+| Opérateur | Matricule | PIN |
+|---|---|---|
+| Fatima Zahra Idrissi (Casablanca) | `OP-0001` | `4739` |
+| Omar Bennani (Tanger) | `OP-0002` | `4739` |
+
+Le PIN de démo se change avec `DEMO_PIN` ; un PIN trivial (0000, 1234, 2580…) est refusé. Après 5 PIN faux, le compte est verrouillé 15 minutes ; après 20 échecs depuis la même adresse en 10 minutes, cette adresse doit attendre.
 
 Les personnes, l'entreprise et les fournisseurs sont fictifs. Le domaine `.test` est réservé et ne reçoit pas d'e-mails. Pour réinitialiser les données : `docker compose down -v && docker compose up --build`.
 
@@ -176,6 +188,7 @@ La CI GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) exé
 |---|---|---|---|
 | 1 | Socle de l'API | ENF-20, ENF-21 | Authentification JWT + refresh token, RBAC, utilisateurs, sites, ateliers et lignes, audit, données de démo |
 | 2 | Équipements | EF-01 à EF-07 | Arborescence illimitée, fiches, recherche, documents MinIO, étiquettes QR (A4 Avery L7160), compteurs et relevés (saisie, import CSV), historique |
+| 3a | Interventions (API) | EF-10 à EF-18, EI-07 | Connexion opérateur par matricule + PIN, DI (QR, photo, machine à l'arrêt), validation / rejet / transformation en OT, machine à états des OT avec historique, affectation et charge, rapport (codes de panne, temps, photos, signature), consignation LOTO bloquante, temps d'arrêt, notifications |
 
 **Import CSV des relevés** (fiche équipement, onglet Compteurs) : une ligne par relevé, `equipment_code;meter_name;value;read_at`, séparateur `;` ou `,`, virgule décimale acceptée, dates ISO 8601 ou `30/11/2026 08:00` (heure de Casablanca). L'import est en tout ou rien : la moindre ligne invalide, par exemple un compteur qui recule, bloque tout l'import et chaque erreur est listée avec son numéro de ligne.
 

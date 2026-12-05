@@ -36,7 +36,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(ApiException.class)
     ResponseEntity<ProblemDetail> handleApi(ApiException ex) {
-        return respond(problems.create(ex.getStatus(), ex.getCode(), ex.getMessage(), ex.getProperties()));
+        ProblemDetail problem = problems.create(ex.getStatus(), ex.getCode(), ex.getMessage(), ex.getProperties());
+        Object retryAfter = ex.getProperties() == null ? null : ex.getProperties().get("retryAfterSeconds");
+        if (retryAfter != null) {
+            // RFC 9110 §10.2.3 : délai avant un nouvel essai (429 de la connexion par PIN).
+            return ResponseEntity.status(problem.getStatus())
+                    .header(HttpHeaders.RETRY_AFTER, retryAfter.toString()).body(problem);
+        }
+        return respond(problem);
     }
 
     @ExceptionHandler(AccessDeniedException.class)

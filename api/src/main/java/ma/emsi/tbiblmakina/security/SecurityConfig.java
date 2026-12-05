@@ -2,6 +2,8 @@ package ma.emsi.tbiblmakina.security;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -48,17 +50,19 @@ public class SecurityConfig {
                 .logout(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/refresh", "/api/auth/logout")
+                        .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/pin-login", "/api/auth/refresh",
+                                "/api/auth/logout")
                         .permitAll()
                         .requestMatchers("/actuator/health/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui",
                                 "/swagger-ui.html").permitAll()
                         .requestMatchers("/api/admin/**").hasRole(RoleCode.ADMIN.name())
-                        // Référentiels : lecture pour tout utilisateur authentifié, écriture ADMIN.
-                        .requestMatchers(HttpMethod.POST, "/api/sites/**", "/api/areas/**")
+                        // Référentiels (sites, ateliers/lignes, codes de panne) : lecture pour tout utilisateur
+                        // authentifié, écriture ADMIN.
+                        .requestMatchers(HttpMethod.POST, "/api/sites/**", "/api/areas/**", "/api/failure-codes/**")
                         .hasAuthority(Permission.REFERENTIAL_MANAGE.name())
-                        .requestMatchers(HttpMethod.PUT, "/api/sites/**", "/api/areas/**")
+                        .requestMatchers(HttpMethod.PUT, "/api/sites/**", "/api/areas/**", "/api/failure-codes/**")
                         .hasAuthority(Permission.REFERENTIAL_MANAGE.name())
-                        .requestMatchers(HttpMethod.DELETE, "/api/sites/**", "/api/areas/**")
+                        .requestMatchers(HttpMethod.DELETE, "/api/sites/**", "/api/areas/**", "/api/failure-codes/**")
                         .hasAuthority(Permission.REFERENTIAL_MANAGE.name())
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth
@@ -71,12 +75,25 @@ public class SecurityConfig {
                 .build();
     }
 
-    /** Autorités = permissions (claim "perms") + rôles préfixés ROLE_ (claim "roles"). */
+    /**
+     * Autorités = permissions (claim "perms") + rôles préfixés ROLE_ (claim "roles").
+     *
+     * <p>Jeton issu d'une connexion par PIN ({@code auth_method=pin}, ADR 0008) : les autorités sont
+     * en plus intersectées avec celles du rôle OPERATOR. Un jeton PIN mal émis ou forgé avec la clé
+     * ne peut donc jamais obtenir davantage que le portail opérateur.
+     */
     static Converter<Jwt, AbstractAuthenticationToken> jwtAuthenticationConverter() {
+        Set<String> operatorPermissions = RolePermissions.of(RoleCode.OPERATOR).stream()
+                .map(Enum::name).collect(Collectors.toUnmodifiableSet());
         return jwt -> {
-            Collection<GrantedAuthority> authorities = Stream.concat(
-                            claimAsList(jwt, JwtTokenService.CLAIM_PERMISSIONS).stream(),
-                            claimAsList(jwt, JwtTokenService.CLAIM_ROLES).stream().map(role -> "ROLE_" + role))
+            boolean pin = AuthMethod.fromClaim(jwt.getClaimAsString(JwtTokenService.CLAIM_AUTH_METHOD)) == AuthMethod.PIN;
+            Stream<String> permissions = claimAsList(jwt, JwtTokenService.CLAIM_PERMISSIONS).stream();
+            Stream<String> roles = claimAsList(jwt, JwtTokenService.CLAIM_ROLES).stream();
+            if (pin) {
+                permissions = permissions.filter(operatorPermissions::contains);
+                roles = roles.filter(RoleCode.OPERATOR.name()::equals);
+            }
+            Collection<GrantedAuthority> authorities = Stream.concat(permissions, roles.map(role -> "ROLE_" + role))
                     .<GrantedAuthority>map(SimpleGrantedAuthority::new)
                     .toList();
             return new JwtAuthenticationToken(jwt, authorities, jwt.getSubject());

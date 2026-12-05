@@ -25,5 +25,7 @@ public record UserCreateRequest(
         UUID siteId,
         @DecimalMin("0") BigDecimal hourlyRate,
         @NotEmpty Set<RoleCode> roles,
-        Boolean active) {
+        Boolean active,
+        /** Matricule (portail opérateur, ADR 0008). Facultatif. */
+        @Size(max = 32) @Pattern(regexp = UserValidation.EMPLOYEE_NUMBER_PATTERN) String employeeNumber) {
 }

@@ -19,7 +19,7 @@ import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 
 /** Signature et vérification des access tokens (HS256, clé symétrique partagée par l'API seule). */
 @Configuration
-@EnableConfigurationProperties(SecurityProperties.class)
+@EnableConfigurationProperties({SecurityProperties.class, PinProperties.class})
 public class JwtConfig {
 
     @Bean

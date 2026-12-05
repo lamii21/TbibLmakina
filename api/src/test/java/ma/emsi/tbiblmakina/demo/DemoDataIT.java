@@ -56,6 +56,42 @@ class DemoDataIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void demoOperatorLogsInWithEmployeeNumberAndDocumentedPin() throws Exception {
+        mvc.perform(post("/api/auth/pin-login").contentType(MediaType.APPLICATION_JSON)
+                        .with(r -> { r.setRemoteAddr("10.55.0.1"); return r; })
+                        .content(toJson(Map.of("employeeNumber", "OP-0001", "pin", "4739"))))
+                .andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT pin_hash FROM users WHERE employee_number = 'OP-0002'", String.class))
+                .startsWith("$argon2id$");
+    }
+
+    @Test
+    void seedsWorkRequestsAndWorkOrdersCoveringEveryStatus() {
+        String demoEquipment = "(SELECT id FROM equipment WHERE code LIKE 'CAS-%' OR code LIKE 'TNG-%')";
+        assertThat(jdbc.queryForList("SELECT DISTINCT status FROM work_orders WHERE equipment_id IN " + demoEquipment,
+                String.class)).containsExactlyInAnyOrder("NEW", "PLANNED", "IN_PROGRESS", "WAITING_PARTS", "DONE",
+                "CLOSED", "CANCELLED");
+        assertThat(jdbc.queryForList("SELECT DISTINCT status FROM work_requests WHERE equipment_id IN " + demoEquipment,
+                String.class)).containsExactlyInAnyOrder("NEW", "ACCEPTED", "REJECTED", "CONVERTED");
+        assertThat(count("SELECT count(*) FROM failure_codes WHERE code IN ('LEAK','WEAR','REPLACE')")).isEqualTo(3);
+        // Chaque équipement arrêté a un arrêt ouvert (DI ou OT) : l'état de la démo est cohérent.
+        assertThat(count("""
+                SELECT count(*) FROM equipment e
+                WHERE e.status IN ('DOWN', 'UNDER_MAINTENANCE') AND (e.code LIKE 'CAS-%' OR e.code LIKE 'TNG-%')
+                  AND NOT EXISTS (SELECT 1 FROM work_orders wo WHERE wo.equipment_id = e.id
+                                  AND wo.downtime_start IS NOT NULL AND wo.downtime_end IS NULL)
+                  AND NOT EXISTS (SELECT 1 FROM work_requests wr WHERE wr.equipment_id = e.id
+                                  AND wr.equipment_stopped AND wr.status IN ('NEW', 'ACCEPTED'))""")).isZero();
+        // Les OT planifiés sur des équipements critiques de la démo ont leur check-list de consignation
+        // (base partagée : on ignore les OT créés par les autres tests, ex. LockoutIT).
+        assertThat(count("""
+                SELECT count(*) FROM work_orders wo JOIN equipment e ON e.id = wo.equipment_id
+                WHERE e.criticality = 'A' AND wo.status = 'PLANNED' AND wo.loto_required
+                  AND (e.code LIKE 'CAS-%' OR e.code LIKE 'TNG-%')
+                  AND EXISTS (SELECT 1 FROM work_order_lockout_steps s WHERE s.work_order_id = wo.id)""")).isEqualTo(2);
+    }
+
+    @Test
     void seederIsIdempotent() {
         ApplicationArguments noArgs = new DefaultApplicationArguments();
         seeder.run(noArgs);

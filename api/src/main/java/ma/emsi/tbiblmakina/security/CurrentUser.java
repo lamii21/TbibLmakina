@@ -27,6 +27,15 @@ public final class CurrentUser {
                 .anyMatch(a -> permission.name().equals(a.getAuthority()));
     }
 
+    /** Méthode d'authentification de la session courante (PASSWORD si inconnue). */
+    public static AuthMethod authMethod() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication instanceof JwtAuthenticationToken jwt) {
+            return AuthMethod.fromClaim(jwt.getToken().getClaimAsString(JwtTokenService.CLAIM_AUTH_METHOD));
+        }
+        return AuthMethod.PASSWORD;
+    }
+
     public static UUID requireId() {
         return id().orElseThrow(() -> new IllegalStateException("No authenticated user"));
     }

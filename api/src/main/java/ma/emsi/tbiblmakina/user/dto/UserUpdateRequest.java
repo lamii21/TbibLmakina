@@ -27,5 +27,10 @@ public record UserUpdateRequest(
         @Size(min = 10, max = 128)
         @Pattern(regexp = UserValidation.PASSWORD_PATTERN, message = UserValidation.PASSWORD_MESSAGE)
         String newPassword,
+        /**
+         * Matricule (ADR 0008). {@code null} = inchangé (clients antérieurs à la phase 3),
+         * chaîne vide = matricule retiré (le PIN est alors supprimé aussi).
+         */
+        @Size(max = 32) @Pattern(regexp = UserValidation.EMPLOYEE_NUMBER_PATTERN) String employeeNumber,
         @NotNull Long version) {
 }
