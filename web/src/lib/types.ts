@@ -43,6 +43,9 @@ export interface Me {
   site: Ref | null
   roles: RoleCode[]
   permissions: Permission[]
+  /** PASSWORD (back-office) ou PIN (portail opérateur, portée réduite à OPERATOR — ADR 0008). */
+  authMethod?: 'PASSWORD' | 'PIN'
+  employeeNumber?: string | null
 }
 
 export interface PageResponse<T> {
@@ -68,6 +71,12 @@ export interface User {
   lockedUntil: string | null
   lastLoginAt: string | null
   roles: RoleCode[]
+  /** Matricule (portail opérateur). */
+  employeeNumber: string | null
+  /** Un PIN est défini ; sa valeur n'est jamais renvoyée. */
+  hasPin: boolean
+  pinLocked: boolean
+  pinUpdatedAt: string | null
   createdAt: string
   updatedAt: string
   version: number
@@ -221,4 +230,218 @@ export interface EquipmentHistory {
     externalCost: number | null
     totalCost: number | null
   }
+}
+
+// --- Module Interventions (EF-10 à EF-18, EI-07) ---
+
+export const PRIORITIES = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as const
+export type Priority = (typeof PRIORITIES)[number]
+
+export const WORK_REQUEST_STATUSES = ['NEW', 'ACCEPTED', 'REJECTED', 'CONVERTED'] as const
+export type WorkRequestStatus = (typeof WORK_REQUEST_STATUSES)[number]
+
+export type WorkRequestSource = 'QR' | 'WEB' | 'MOBILE' | 'VOICE' | 'WHATSAPP'
+
+/** Ordre des colonnes du Kanban (ADR 0009). */
+export const WORK_ORDER_STATUSES = ['NEW', 'PLANNED', 'IN_PROGRESS', 'WAITING_PARTS', 'DONE', 'CLOSED', 'CANCELLED'] as const
+export type WorkOrderStatus = (typeof WORK_ORDER_STATUSES)[number]
+
+export const WORK_ORDER_TYPES = ['CORRECTIVE', 'PREVENTIVE', 'IMPROVEMENT', 'INSPECTION'] as const
+export type WorkOrderType = (typeof WORK_ORDER_TYPES)[number]
+/** PREVENTIVE est réservé aux plans préventifs (phase 4). */
+export const MANUAL_WORK_ORDER_TYPES = ['CORRECTIVE', 'IMPROVEMENT', 'INSPECTION'] as const
+
+export const FAILURE_CODE_TYPES = ['SYMPTOM', 'CAUSE', 'REMEDY'] as const
+export type FailureCodeType = (typeof FAILURE_CODE_TYPES)[number]
+
+export type AttachmentKind = 'PHOTO_BEFORE' | 'PHOTO_AFTER' | 'PHOTO' | 'SIGNATURE' | 'LOTO_PROOF' | 'VIDEO' | 'DOCUMENT'
+
+export type NotificationType = 'WORK_REQUEST_CREATED' | 'WORK_REQUEST_REJECTED' | 'WORK_ORDER_ASSIGNED'
+
+export interface PersonRef {
+  id: string
+  name: string | null
+}
+
+export interface EquipmentRef {
+  id: string
+  code: string
+  name: string
+  criticality: Criticality
+  status: EquipmentStatus
+  areaName: string | null
+}
+
+export interface FailureCodeRef {
+  id: string
+  type: FailureCodeType
+  code: string
+  labelFr: string
+  labelAr: string | null
+}
+
+export interface FailureCode extends FailureCodeRef {
+  equipmentFamily: EquipmentFamily | null
+  updatedAt: string
+  version: number
+}
+
+export interface WorkRequest {
+  id: string
+  number: string
+  equipment: EquipmentRef
+  requestedBy: PersonRef
+  description: string
+  urgency: Priority
+  equipmentStopped: boolean
+  observedAt: string
+  source: WorkRequestSource
+  status: WorkRequestStatus
+  symptomCode: FailureCodeRef | null
+  reviewedBy: PersonRef | null
+  reviewedAt: string | null
+  rejectionReason: string | null
+  workOrder: { id: string; number: string } | null
+  photoCount: number
+  createdAt: string
+  updatedAt: string
+  version: number
+}
+
+export interface Attachment {
+  id: string
+  kind: AttachmentKind
+  fileName: string
+  contentType: string
+  sizeBytes: number
+  uploadedBy: string | null
+  createdAt: string
+}
+
+export interface AssigneeRef {
+  id: string
+  name: string
+  lead: boolean
+}
+
+export interface WorkOrderSummary {
+  id: string
+  number: string
+  title: string
+  type: WorkOrderType
+  priority: Priority
+  status: WorkOrderStatus
+  equipment: EquipmentRef
+  plannedStart: string | null
+  dueAt: string | null
+  estimatedMinutes: number | null
+  assignees: AssigneeRef[]
+  lotoRequired: boolean
+  lotoCompleted: boolean
+  workRequestId: string | null
+  downtimeStart: string | null
+  downtimeEnd: string | null
+  createdAt: string
+  updatedAt: string
+  version: number
+  /** Statuts atteignables par l'utilisateur courant (colonnes autorisées du Kanban). */
+  allowedTransitions: WorkOrderStatus[]
+}
+
+export interface StatusChange {
+  id: string
+  fromStatus: WorkOrderStatus | null
+  toStatus: WorkOrderStatus
+  changedBy: PersonRef | null
+  changedAt: string
+  comment: string | null
+}
+
+export interface Labor {
+  id: string
+  technician: PersonRef
+  startedAt: string
+  finishedAt: string | null
+  minutes: number
+  notes: string | null
+}
+
+export interface LockoutStep {
+  id: string
+  position: number
+  labelFr: string
+  labelAr: string | null
+  checkedBy: PersonRef | null
+  checkedAt: string | null
+}
+
+export interface Lockout {
+  required: boolean
+  completed: boolean
+  completedAt: string | null
+  completedBy: PersonRef | null
+  proofPhoto: boolean
+  steps: LockoutStep[]
+}
+
+export interface WorkOrderDetail {
+  summary: WorkOrderSummary
+  description: string | null
+  requiredSkills: string[]
+  actualStart: string | null
+  actualEnd: string | null
+  downtimeMinutes: number | null
+  symptomCode: FailureCodeRef | null
+  causeCode: FailureCodeRef | null
+  remedyCode: FailureCodeRef | null
+  actionReport: string | null
+  externalCost: number | null
+  createdBy: PersonRef | null
+  closedBy: PersonRef | null
+  closedAt: string | null
+  workRequestNumber: string | null
+  lockout: Lockout
+  labor: Labor[]
+  totalLaborMinutes: number
+  attachments: Attachment[]
+  statusHistory: StatusChange[]
+}
+
+export interface Technician {
+  id: string
+  name: string
+  siteCode: string | null
+}
+
+export interface WorkloadDay {
+  date: string
+  workOrders: number
+  plannedMinutes: number
+}
+
+export interface Workload {
+  from: string
+  to: string
+  zone: string
+  technicians: (Technician & { days: WorkloadDay[] })[]
+}
+
+export interface AppNotification {
+  id: string
+  type: NotificationType
+  entityType: 'WorkRequest' | 'WorkOrder' | string
+  entityId: string
+  payload: Record<string, unknown>
+  createdAt: string
+  readAt: string | null
+}
+
+export interface LockoutChecklistItem {
+  id: string
+  position: number
+  labelFr: string
+  labelAr: string | null
+  equipmentFamily: EquipmentFamily | null
+  active: boolean
+  updatedAt: string
 }

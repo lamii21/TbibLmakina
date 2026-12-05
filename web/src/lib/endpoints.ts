@@ -1,6 +1,9 @@
 import { apiFetch, apiFetchBlob, type TokenResponse } from './http'
 import type {
+  AppNotification,
   Area,
+  Attachment,
+  AttachmentKind,
   Criticality,
   DocumentType,
   Equipment,
@@ -9,16 +12,29 @@ import type {
   EquipmentHistory,
   EquipmentStatus,
   EquipmentTreeNode,
+  FailureCode,
+  FailureCodeType,
+  Lockout,
+  LockoutChecklistItem,
   Me,
   Meter,
   MeterKind,
   MeterReading,
   PageResponse,
+  Priority,
   Role,
   RoleCode,
   Site,
   Supplier,
+  Technician,
   User,
+  WorkOrderDetail,
+  WorkOrderStatus,
+  WorkOrderSummary,
+  WorkOrderType,
+  Workload,
+  WorkRequest,
+  WorkRequestStatus,
 } from './types'
 
 export const authApi = {
@@ -26,6 +42,12 @@ export const authApi = {
     apiFetch<TokenResponse>('/api/auth/login', { method: 'POST', json: { email, password } }),
   logout: () => apiFetch<void>('/api/auth/logout', { method: 'POST' }),
   me: () => apiFetch<Me>('/api/auth/me'),
+  /** Portail opérateur : matricule + PIN (ADR 0008) ; session de 30 jours limitée à OPERATOR. */
+  pinLogin: (employeeNumber: string, pin: string) =>
+    apiFetch<TokenResponse>('/api/auth/pin-login', {
+      method: 'POST',
+      json: { employeeNumber, pin, deviceLabel: 'Portail web' },
+    }),
 }
 
 export interface UserSearch {
@@ -46,6 +68,8 @@ export interface UserPayload {
   siteId?: string | null
   roles: RoleCode[]
   active: boolean
+  /** Matricule ; chaîne vide = retiré (le PIN est alors supprimé). */
+  employeeNumber?: string | null
   password?: string
   newPassword?: string
   version?: number
@@ -64,6 +88,8 @@ export const usersApi = {
     apiFetch<{ revoked: number }>(`/api/admin/users/${id}/revoke-sessions`, { method: 'POST' }),
   unlock: (id: string) => apiFetch<User>(`/api/admin/users/${id}/unlock`, { method: 'POST' }),
   roles: () => apiFetch<Role[]>('/api/admin/roles'),
+  setPin: (id: string, pin: string) => apiFetch<User>(`/api/admin/users/${id}/pin`, { method: 'PUT', json: { pin } }),
+  clearPin: (id: string) => apiFetch<User>(`/api/admin/users/${id}/pin`, { method: 'DELETE' }),
 }
 
 export const sitesApi = {
@@ -174,7 +200,239 @@ export function toUpdatePayload(user: User, overrides: Partial<UserPayload> = {}
     siteId: user.site?.id ?? null,
     roles: user.roles,
     active: user.active,
+    employeeNumber: user.employeeNumber ?? '',
     version: user.version,
     ...overrides,
   }
+}
+
+type SignedUrl = { url: string; expiresAt: string }
+
+function uploadForm(file: Blob, fileName?: string) {
+  const form = new FormData()
+  form.append('file', file, fileName ?? (file instanceof File ? file.name : 'image.png'))
+  return form
+}
+
+// --- Demandes d'intervention (EF-10 à EF-12) ---
+
+export interface WorkRequestSearch {
+  status?: WorkRequestStatus[]
+  urgency?: Priority[]
+  equipmentId?: string
+  q?: string
+  mine?: boolean
+  page: number
+  size: number
+  sort: string
+}
+
+export interface WorkRequestCreatePayload {
+  id?: string
+  equipmentId?: string
+  qrToken?: string
+  description: string
+  urgency: Priority
+  equipmentStopped: boolean
+  observedAt?: string
+  source?: 'QR' | 'WEB'
+}
+
+export interface ConvertPayload {
+  type: WorkOrderType
+  priority?: Priority
+  title?: string
+  plannedStart?: string | null
+  estimatedMinutes?: number | null
+  technicianIds?: string[]
+  leadTechnicianId?: string | null
+  version: number
+}
+
+export const workRequestsApi = {
+  search: (params: WorkRequestSearch) =>
+    apiFetch<PageResponse<WorkRequest>>('/api/work-requests', {
+      query: {
+        status: params.status?.join(','),
+        urgency: params.urgency?.join(','),
+        equipmentId: params.equipmentId,
+        q: params.q,
+        mine: params.mine || undefined,
+        page: params.page,
+        size: params.size,
+        sort: params.sort,
+      },
+    }),
+  get: (id: string) => apiFetch<WorkRequest>(`/api/work-requests/${id}`),
+  create: (payload: WorkRequestCreatePayload) =>
+    apiFetch<WorkRequest>('/api/work-requests', { method: 'POST', json: payload }),
+  addPhoto: (id: string, file: Blob) =>
+    apiFetch<Attachment>(`/api/work-requests/${id}/photos`, { method: 'POST', form: uploadForm(file) }),
+  photos: (id: string) => apiFetch<Attachment[]>(`/api/work-requests/${id}/photos`),
+  photoUrl: (id: string, attachmentId: string) =>
+    apiFetch<SignedUrl>(`/api/work-requests/${id}/photos/${attachmentId}/url`),
+  accept: (id: string, version: number, comment?: string) =>
+    apiFetch<WorkRequest>(`/api/work-requests/${id}/accept`, { method: 'POST', json: { comment, version } }),
+  reject: (id: string, version: number, reason: string) =>
+    apiFetch<WorkRequest>(`/api/work-requests/${id}/reject`, { method: 'POST', json: { reason, version } }),
+  convert: (id: string, payload: ConvertPayload) =>
+    apiFetch<WorkRequest>(`/api/work-requests/${id}/convert`, { method: 'POST', json: payload }),
+}
+
+// --- Ordres de travail (EF-12 à EF-17, EI-07) ---
+
+export interface WorkOrderSearch {
+  status?: WorkOrderStatus[]
+  priority?: Priority[]
+  type?: WorkOrderType[]
+  technicianId?: string
+  equipmentId?: string
+  q?: string
+  plannedFrom?: string
+  plannedTo?: string
+  unscheduled?: boolean
+  page: number
+  size: number
+  sort: string
+}
+
+export interface WorkOrderCreatePayload {
+  id?: string
+  equipmentId: string
+  type: WorkOrderType
+  priority: Priority
+  title: string
+  description?: string | null
+  plannedStart?: string | null
+  estimatedMinutes?: number | null
+  technicianIds?: string[]
+  downtimeStart?: string | null
+}
+
+export interface TransitionPayload {
+  to: WorkOrderStatus
+  version: number
+  comment?: string
+  machineRestartedAt?: string
+  machineStoppedAgain?: boolean
+}
+
+export interface ReportPayload {
+  symptomCodeId: string | null
+  causeCodeId: string | null
+  remedyCodeId: string | null
+  actionReport: string | null
+  version: number
+}
+
+export const workOrdersApi = {
+  search: (params: WorkOrderSearch) =>
+    apiFetch<PageResponse<WorkOrderSummary>>('/api/work-orders', {
+      query: {
+        status: params.status?.join(','),
+        priority: params.priority?.join(','),
+        type: params.type?.join(','),
+        technicianId: params.technicianId,
+        equipmentId: params.equipmentId,
+        q: params.q,
+        plannedFrom: params.plannedFrom,
+        plannedTo: params.plannedTo,
+        unscheduled: params.unscheduled || undefined,
+        page: params.page,
+        size: params.size,
+        sort: params.sort,
+      },
+    }),
+  get: (id: string) => apiFetch<WorkOrderDetail>(`/api/work-orders/${id}`),
+  create: (payload: WorkOrderCreatePayload) =>
+    apiFetch<WorkOrderDetail>('/api/work-orders', { method: 'POST', json: payload }),
+  transition: (id: string, payload: TransitionPayload) =>
+    apiFetch<WorkOrderDetail>(`/api/work-orders/${id}/transitions`, { method: 'POST', json: payload }),
+  assign: (id: string, technicianIds: string[], leadTechnicianId: string | null, version: number) =>
+    apiFetch<WorkOrderDetail>(`/api/work-orders/${id}/assignments`, {
+      method: 'PUT',
+      json: { technicianIds, leadTechnicianId, version },
+    }),
+  schedule: (id: string, plannedStart: string, technicianIds: string[] | undefined, version: number) =>
+    apiFetch<WorkOrderDetail>(`/api/work-orders/${id}/schedule`, {
+      method: 'PUT',
+      json: { plannedStart, technicianIds, version },
+    }),
+  workload: (from: string, to: string) => apiFetch<Workload>('/api/work-orders/workload', { query: { from, to } }),
+  report: (id: string, payload: ReportPayload) =>
+    apiFetch<WorkOrderDetail>(`/api/work-orders/${id}/report`, { method: 'PUT', json: payload }),
+  startLabor: (id: string) => apiFetch<WorkOrderDetail>(`/api/work-orders/${id}/labor/start`, { method: 'POST', json: {} }),
+  stopLabor: (id: string) => apiFetch<WorkOrderDetail>(`/api/work-orders/${id}/labor/stop`, { method: 'POST' }),
+  addLabor: (id: string, startedAt: string, finishedAt: string, notes?: string) =>
+    apiFetch<WorkOrderDetail>(`/api/work-orders/${id}/labor`, {
+      method: 'POST',
+      json: { startedAt, finishedAt, notes: notes || undefined },
+    }),
+  upload: (id: string, file: Blob, kind: AttachmentKind, fileName?: string) =>
+    apiFetch<Attachment>(`/api/work-orders/${id}/attachments`, {
+      method: 'POST',
+      form: uploadForm(file, fileName),
+      query: { kind },
+    }),
+  attachmentUrl: (id: string, attachmentId: string) =>
+    apiFetch<SignedUrl>(`/api/work-orders/${id}/attachments/${attachmentId}/url`),
+  checkLockoutStep: (id: string, stepId: string, checked: boolean) =>
+    apiFetch<Lockout>(`/api/work-orders/${id}/lockout/steps/${stepId}`, { method: 'PUT', json: { checked } }),
+  completeLockout: (id: string) => apiFetch<Lockout>(`/api/work-orders/${id}/lockout/complete`, { method: 'POST' }),
+  downtime: (id: string, downtimeStart: string | null, downtimeEnd: string | null, version: number) =>
+    apiFetch<WorkOrderDetail>(`/api/work-orders/${id}/downtime`, {
+      method: 'PUT',
+      json: { downtimeStart, downtimeEnd, version },
+    }),
+}
+
+export const techniciansApi = {
+  list: () => apiFetch<Technician[]>('/api/technicians'),
+}
+
+// --- Notifications (cloche de l'en-tête) ---
+
+export const notificationsApi = {
+  list: (unreadOnly = false, size = 10) =>
+    apiFetch<PageResponse<AppNotification>>('/api/notifications', {
+      query: { unreadOnly: unreadOnly || undefined, size, sort: 'createdAt,desc' },
+    }),
+  unreadCount: () => apiFetch<{ count: number }>('/api/notifications/unread-count'),
+  markRead: (id: string) => apiFetch<AppNotification>(`/api/notifications/${id}/read`, { method: 'POST' }),
+  markAllRead: () => apiFetch<{ updated: number }>('/api/notifications/read-all', { method: 'POST' }),
+}
+
+// --- Référentiels du module (codes de panne, check-list de consignation) ---
+
+export interface FailureCodePayload {
+  id?: string
+  type: FailureCodeType
+  code: string
+  labelFr: string
+  labelAr: string | null
+  equipmentFamily: EquipmentFamily | null
+  version?: number
+}
+
+export const failureCodesApi = {
+  list: (type?: FailureCodeType, family?: EquipmentFamily) =>
+    apiFetch<FailureCode[]>('/api/failure-codes', { query: { type, family } }),
+  create: (payload: FailureCodePayload) => apiFetch<FailureCode>('/api/failure-codes', { method: 'POST', json: payload }),
+  update: (id: string, payload: FailureCodePayload) =>
+    apiFetch<FailureCode>(`/api/failure-codes/${id}`, { method: 'PUT', json: payload }),
+  remove: (id: string) => apiFetch<void>(`/api/failure-codes/${id}`, { method: 'DELETE' }),
+}
+
+export interface LockoutItemPayload {
+  id?: string
+  labelFr: string
+  labelAr: string | null
+  equipmentFamily: EquipmentFamily | null
+  active: boolean
+}
+
+export const lockoutChecklistApi = {
+  list: () => apiFetch<LockoutChecklistItem[]>('/api/admin/lockout-checklist'),
+  replace: (items: LockoutItemPayload[]) =>
+    apiFetch<LockoutChecklistItem[]>('/api/admin/lockout-checklist', { method: 'PUT', json: { items } }),
 }

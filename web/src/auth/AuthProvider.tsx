@@ -50,14 +50,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => onSessionExpired(endSession), [endSession])
 
-  const login = useCallback(async (email: string, password: string) => {
-    const tokens = await authApi.login(email, password)
-    tokenStore.set(tokens.accessToken)
+  const startSession = useCallback(async (accessToken: string) => {
+    // Une autre session (mot de passe ou PIN) peut avoir laissé des données en cache.
+    queryClient.clear()
+    tokenStore.set(accessToken)
     const me = await authApi.me()
     applyPreferredLanguage(me)
     setUser(me)
     setStatus('authenticated')
-  }, [])
+  }, [queryClient])
+
+  const login = useCallback(
+    async (email: string, password: string) => startSession((await authApi.login(email, password)).accessToken),
+    [startSession],
+  )
+
+  const pinLogin = useCallback(
+    async (employeeNumber: string, pin: string) =>
+      startSession((await authApi.pinLogin(employeeNumber, pin)).accessToken),
+    [startSession],
+  )
 
   const logout = useCallback(async () => {
     try {
@@ -72,11 +84,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       status,
       user,
       login,
+      pinLogin,
       logout,
       hasPermission: (...permissions: Permission[]) =>
         !!user && permissions.some((permission) => user.permissions.includes(permission)),
     }),
-    [status, user, login, logout],
+    [status, user, login, pinLogin, logout],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
