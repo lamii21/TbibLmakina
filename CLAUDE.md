@@ -100,6 +100,12 @@ Référence fonctionnelle : [docs/Cahier_des_charges_TbibLmakina.pdf](docs/Cahie
 - **Notifications** (`notification/`) : écrites dans la transaction métier ; DI créée → responsables du site, DI rejetée → demandeur, OT affecté → technicien ; l'acteur n'est jamais notifié.
 - **Codes de panne** : `/api/failure-codes` (lecture pour tous, écriture `REFERENTIAL_MANAGE`).
 - Aucune nouvelle valeur dans `Permission` : la matrice §3.1 suffit, les droits fins sont dans la machine à états.
+- **Web (phase 3b)** :
+  - portail opérateur hors du back-office : `/q/:token` et `/portal` (`pages/portal/`), connexion matricule + PIN intégrée (`PinPad`), DI en 3 écrans avec un `id` UUID v7 client (`lib/uuid.ts`) pour qu'un renvoi ne crée pas de doublon ; une session PIN qui ouvre `/` est renvoyée vers `/portal` ;
+  - erreurs : `ApiError.details` garde les propriétés RFC 9457 (`reason`, `lockedUntil`, `retryAfterSeconds`, en-tête `Retry-After`) ; `errorMessage` traduit `errors.reasons.<REASON>` ; le portail affiche le 429 en minutes (`pinLoginError`) ;
+  - Kanban et planning avec `@dnd-kit/core` (souris, tactile et clavier) ; les colonnes autorisées viennent **uniquement** de `allowedTransitions` renvoyé par l'API (`kanbanColumnState`), jamais d'une copie de la machine à états côté web ; les champs exigés par une transition sont dans `transitionNeeds` (`TransitionDialog`, `useTransitionFlow`) ;
+  - planning : jours calculés dans le fuseau de l'usine (`lib/planning.ts`), `PUT /schedule` garde l'heure murale et remplace le technicien de la ligne de départ ;
+  - cloche : sondage de `/api/notifications/unread-count` toutes les 30 s (pas de WebSocket).
 
 ## Conventions d'API
 
@@ -145,7 +151,7 @@ api/          API Spring Boot — package racine ma.emsi.tbiblmakina, un sous-pa
                                      V4 préventif, V5 interventions, V6 stock, V7 audit, V8 module équipements,
                                      V9 PIN opérateur, V10 consignation + notifications) — schéma : docs/data-model.md
   src/test/.../support/AbstractIntegrationTest.java   base des tests Testcontainers (*IT)
-web/          back-office React — src/pages, src/components/ui (shadcn), src/components/layout (menu par permissions),
+web/          back-office React — src/pages (dont portal/, work-requests/, work-orders/), src/components/ui (shadcn), src/components/layout (menu par permissions, cloche),
               src/auth (AuthProvider, guards), src/lib/http.ts (jeton en mémoire + refresh), src/i18n/locales/{fr,ar}.json
 mobile/       application Flutter technicien — lib/, test/
 ai/           service IA — app/api (routes), app/models (ML), app/services, data/, notebooks/, tests/
