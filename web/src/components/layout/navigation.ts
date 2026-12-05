@@ -1,9 +1,12 @@
 import {
   BarChart3,
   CalendarClock,
+  CalendarRange,
   ClipboardList,
   Factory,
   LayoutDashboard,
+  ListChecks,
+  Lock,
   Package,
   TriangleAlert,
   Users,
@@ -37,16 +40,15 @@ export const NAVIGATION: NavSection[] = [
         to: '/work-requests',
         labelKey: 'nav.workRequests',
         icon: TriangleAlert,
-        anyOf: ['WORK_REQUEST_CREATE', 'WORK_REQUEST_READ_ALL', 'WORK_REQUEST_READ_OWN'],
-        comingSoon: true,
+        anyOf: ['WORK_REQUEST_READ_ALL', 'WORK_REQUEST_READ_OWN'],
       },
       {
         to: '/work-orders',
         labelKey: 'nav.workOrders',
         icon: ClipboardList,
         anyOf: ['WORK_ORDER_READ_ALL', 'WORK_ORDER_READ_ASSIGNED'],
-        comingSoon: true,
       },
+      { to: '/planning', labelKey: 'nav.planning', icon: CalendarRange, anyOf: ['WORK_ORDER_READ_ALL'] },
       { to: '/preventive', labelKey: 'nav.preventive', icon: CalendarClock, anyOf: ['PREVENTIVE_READ'], comingSoon: true },
       { to: '/stock', labelKey: 'nav.stock', icon: Package, anyOf: ['STOCK_READ'], comingSoon: true },
       {
@@ -60,7 +62,11 @@ export const NAVIGATION: NavSection[] = [
   },
   {
     titleKey: 'nav.administration',
-    items: [{ to: '/admin/users', labelKey: 'nav.users', icon: Users, anyOf: ['USER_MANAGE'] }],
+    items: [
+      { to: '/admin/users', labelKey: 'nav.users', icon: Users, anyOf: ['USER_MANAGE'] },
+      { to: '/admin/failure-codes', labelKey: 'nav.failureCodes', icon: ListChecks, anyOf: ['REFERENTIAL_MANAGE'] },
+      { to: '/admin/lockout-checklist', labelKey: 'nav.lockoutChecklist', icon: Lock, anyOf: ['REFERENTIAL_MANAGE'] },
+    ],
   },
 ]
 

@@ -16,6 +16,8 @@ export function fakeUser(roles: RoleCode[], permissions: Permission[]): Me {
     site: null,
     roles,
     permissions,
+    authMethod: 'PASSWORD',
+    employeeNumber: null,
   }
 }
 
@@ -47,6 +49,7 @@ export function renderWithProviders(
     status: user ? 'authenticated' : 'anonymous',
     user,
     login: vi.fn().mockResolvedValue(undefined),
+    pinLogin: vi.fn().mockResolvedValue(undefined),
     logout: vi.fn().mockResolvedValue(undefined),
     hasPermission: (...permissions) => !!user && permissions.some((p) => user.permissions.includes(p)),
     ...auth,
