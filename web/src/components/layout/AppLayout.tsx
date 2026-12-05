@@ -6,6 +6,7 @@ import { useAuth } from '@/auth/useAuth'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { NotificationBell } from './NotificationBell'
 import { Sidebar } from './Sidebar'
 
 export function AppLayout() {
@@ -40,6 +41,7 @@ export function AppLayout() {
             <Menu className="size-5" aria-hidden />
           </Button>
           <div className="flex-1" />
+          <NotificationBell />
           <LanguageSwitcher />
           {user && (
             <div className="hidden text-end text-sm leading-tight sm:block">
