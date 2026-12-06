@@ -128,7 +128,8 @@ public class WorkOrder extends BaseEntity {
     private UUID lotoCompletedBy;
 
     @Setter(AccessLevel.NONE)
-    @Column(name = "created_by", nullable = false, updatable = false)
+    /** Nul pour un OT préventif généré automatiquement (acteur « système », ADR 0010). */
+    @Column(name = "created_by", updatable = false)
     private UUID createdBy;
 
     @Setter(AccessLevel.NONE)
