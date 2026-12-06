@@ -428,6 +428,13 @@ public class WorkOrderService {
         if (wo.getType() == WorkOrderType.CORRECTIVE && (wo.getCauseCodeId() == null || wo.getRemedyCodeId() == null)) {
             throw precondition("REPORT_INCOMPLETE", "Cause and remedy codes are required for a corrective work order");
         }
+        long incompleteTasks = taskRepository.countByWorkOrderIdAndDoneFalse(wo.getId());
+        if (incompleteTasks > 0) {
+            // EF-23 : toutes les étapes de la gamme (cases, valeurs, photos) avant de terminer.
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, ErrorCodes.TRANSITION_PRECONDITION_FAILED,
+                    "Complete every step of the routine before finishing",
+                    Map.of("reason", "TASKS_INCOMPLETE", "incompleteTasks", incompleteTasks));
+        }
         if (laborRepository.existsByWorkOrderIdAndFinishedAtIsNull(wo.getId())) {
             throw precondition("LABOR_RUNNING", "Stop the running timers before finishing");
         }

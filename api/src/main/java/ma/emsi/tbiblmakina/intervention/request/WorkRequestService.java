@@ -49,9 +49,6 @@ import ma.emsi.tbiblmakina.notification.NotificationService;
 import ma.emsi.tbiblmakina.notification.NotificationType;
 import ma.emsi.tbiblmakina.security.CurrentUser;
 import ma.emsi.tbiblmakina.security.Permission;
-import ma.emsi.tbiblmakina.security.RoleCode;
-import ma.emsi.tbiblmakina.user.User;
-import ma.emsi.tbiblmakina.user.UserRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -77,7 +74,6 @@ public class WorkRequestService {
 
     private final WorkRequestRepository repository;
     private final EquipmentRepository equipmentRepository;
-    private final UserRepository userRepository;
     private final AttachmentRepository attachmentRepository;
     private final AttachmentUploadService uploadService;
     private final FailureCodeService failureCodeService;
@@ -95,6 +91,19 @@ public class WorkRequestService {
 
     @Transactional
     public WorkRequestResponse create(WorkRequestCreateRequest r) {
+        return create(r, false);
+    }
+
+    /**
+     * DI issue d'un signal technique : alerte de seuil (source IOT, ADR 0011) ou étape de gamme hors
+     * seuil. Mêmes règles que {@link #create(WorkRequestCreateRequest)}, la source IOT en plus.
+     */
+    @Transactional
+    public WorkRequestResponse createFromSignal(WorkRequestCreateRequest r) {
+        return create(r, true);
+    }
+
+    private WorkRequestResponse create(WorkRequestCreateRequest r, boolean allowIot) {
         UUID me = CurrentUser.requireId();
         if (r.id() != null) {
             var existing = repository.findWithEquipmentById(r.id());
@@ -124,7 +133,8 @@ public class WorkRequestService {
                 : failureCodeService.require(r.symptomCodeId(), FailureCodeType.SYMPTOM).getId();
         WorkRequestSource source = r.source() != null ? r.source()
                 : (r.qrToken() != null ? WorkRequestSource.QR : WorkRequestSource.WEB);
-        if (source == WorkRequestSource.VOICE || source == WorkRequestSource.WHATSAPP) {
+        if (source == WorkRequestSource.VOICE || source == WorkRequestSource.WHATSAPP
+                || (source == WorkRequestSource.IOT && !allowIot)) {
             throw ApiException.badRequest(ErrorCodes.VALIDATION_FAILED, "Unsupported source: " + source);
         }
 
@@ -282,10 +292,7 @@ public class WorkRequestService {
 
     /** Responsables maintenance actifs du site de l'équipement (ou sans site). */
     private List<UUID> managersFor(Equipment equipment) {
-        UUID siteId = equipment.getArea().getSite().getId();
-        return userRepository.findActiveWithRole(RoleCode.MAINTENANCE_MANAGER).stream()
-                .filter(u -> u.getSite() == null || u.getSite().getId().equals(siteId))
-                .map(User::getId).toList();
+        return userDirectory.managersOfSite(equipment.getArea().getSite().getId());
     }
 
     private static String defaultTitle(WorkRequest request) {

@@ -25,7 +25,9 @@ import ma.emsi.tbiblmakina.intervention.order.WorkOrderDtos.FailureCodeRef;
 import ma.emsi.tbiblmakina.intervention.order.WorkOrderDtos.LaborResponse;
 import ma.emsi.tbiblmakina.intervention.order.WorkOrderDtos.LockoutResponse;
 import ma.emsi.tbiblmakina.intervention.order.WorkOrderDtos.LockoutStepResponse;
+import ma.emsi.tbiblmakina.intervention.order.WorkOrderDtos.PreventivePlanRef;
 import ma.emsi.tbiblmakina.intervention.order.WorkOrderDtos.StatusChangeResponse;
+import ma.emsi.tbiblmakina.intervention.order.WorkOrderDtos.TaskProgress;
 import ma.emsi.tbiblmakina.intervention.order.WorkOrderDtos.WorkOrderDetail;
 import ma.emsi.tbiblmakina.intervention.order.WorkOrderDtos.WorkOrderSummary;
 import ma.emsi.tbiblmakina.security.CurrentUser;
@@ -146,6 +148,24 @@ public class WorkOrderMapper {
                 attachmentRepository.findByWorkOrderIdOrderByCreatedAtAsc(wo.getId()).stream()
                         .map(AttachmentResponse::from).toList(),
                 history.stream().map(h -> new StatusChangeResponse(h.getId(), h.getFromStatus(), h.getToStatus(),
-                        UserDirectory.ref(people, h.getChangedBy()), h.getChangedAt(), h.getComment())).toList());
+                        UserDirectory.ref(people, h.getChangedBy()), h.getChangedAt(), h.getComment())).toList(),
+                preventivePlan(wo),
+                jdbc.queryForObject("""
+                        SELECT count(*) AS total, count(*) FILTER (WHERE done) AS done,
+                               count(*) FILTER (WHERE out_of_range) AS out_of_range
+                        FROM work_order_tasks WHERE work_order_id = ? AND deleted_at IS NULL""",
+                        (rs, i) -> new TaskProgress(rs.getLong("total"), rs.getLong("done"), rs.getLong("out_of_range")),
+                        wo.getId()),
+                wo.getMeterValueAtCompletion());
+    }
+
+    private PreventivePlanRef preventivePlan(WorkOrder wo) {
+        if (wo.getPreventivePlanId() == null) {
+            return null;
+        }
+        // Le plan peut avoir été supprimé (logiquement) depuis : son nom reste affiché.
+        String name = jdbc.query("SELECT name FROM preventive_plans WHERE id = ?",
+                rs -> rs.next() ? rs.getString(1) : null, wo.getPreventivePlanId());
+        return new PreventivePlanRef(wo.getPreventivePlanId(), name);
     }
 }

@@ -186,7 +186,19 @@ public final class WorkOrderDtos {
             List<LaborResponse> labor,
             long totalLaborMinutes,
             List<AttachmentResponse> attachments,
-            List<StatusChangeResponse> statusHistory) {
+            List<StatusChangeResponse> statusHistory,
+            /** OT préventif : plan d'origine (nul sinon). */
+            PreventivePlanRef preventivePlan,
+            /** Avancement de la gamme opératoire (total 0 si l'OT n'en a pas). */
+            TaskProgress tasks,
+            /** OT préventif par compteur : valeur du compteur au passage DONE. */
+            BigDecimal meterValueAtCompletion) {
+    }
+
+    public record PreventivePlanRef(UUID id, String name) {
+    }
+
+    public record TaskProgress(long total, long done, long outOfRange) {
     }
 
     public record TechnicianResponse(UUID id, String name, String siteCode) {
