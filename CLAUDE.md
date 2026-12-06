@@ -133,7 +133,7 @@ Référence fonctionnelle : [docs/Cahier_des_charges_TbibLmakina.pdf](docs/Cahie
 | Brique | Techno |
 |--------|--------|
 | `api/` | Spring Boot 3.3, Java 21, Maven (wrapper `mvnw`) : Web, Data JPA, Security, Validation, Flyway, PostgreSQL, Lombok, springdoc-openapi, Actuator. Tests : JUnit 5, MockMvc, Testcontainers |
-| `web/` | React 18, TypeScript, Vite, React Router 6, TanStack Query 5, Tailwind CSS 4, shadcn/ui, i18next (fr + ar RTL). Tests : Vitest + Testing Library |
+| `web/` | React 18, TypeScript, Vite, React Router 7 (mode déclaratif), TanStack Query 5, Tailwind CSS 4, shadcn/ui, i18next (fr + ar RTL). Tests : Vitest + Testing Library |
 | `mobile/` | Flutter (Android en priorité), package `ma.emsi.tbiblmakina`. Prévu : SQLite (drift) + SQLCipher, FCM |
 | `ai/` | Python 3.11, FastAPI, scikit-learn, pytest, ruff |
 | `simulator/` | Python 3.11, paho-mqtt (simulateur IoT, EI-15) |
@@ -175,6 +175,7 @@ docs/         cahier des charges, ADR (docs/adr/)
 | Flutter | **3.47.9, canal stable** (Dart 3.13.7) | CI `subosito/flutter-action` (`flutter-version`) |
 | PostgreSQL | 16 + pgvector | `docker-compose.yml`, Testcontainers (`pgvector/pgvector:pg16`) |
 | Testcontainers | 1.21.4 (au moins 1.21 : Docker récent, API ≥ 1.40) | `api/pom.xml` |
+| React Router | **7** (`react-router-dom`, mode déclaratif : `BrowserRouter` + `Routes`) | `web/package.json` |
 
 On change une de ces versions volontairement, dans une PR dédiée, en mettant à jour ce tableau. **Dependabot** (`.github/dependabot.yml`, ADR 0007) ignore les mises à jour majeures et regroupe chaque mois les mineures et correctifs en une PR par écosystème ; on ne fusionne jamais une de ses PR qui changerait une version de ce tableau. Les alertes et correctifs de sécurité sont activés sur le dépôt. Si l'analyse signale du code déprécié, on **corrige le code** ; on ne change pas de canal.
 
