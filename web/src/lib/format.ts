@@ -1,5 +1,5 @@
 /**
- * Formats d'affichage. Règle (CLAUDE.md) : l'API stocke et renvoie des instants UTC (ISO 8601),
+ * Formats d'affichage. Règle (docs/CONTRIBUTING.md) : l'API stocke et renvoie des instants UTC (ISO 8601),
  * l'interface les affiche TOUJOURS dans le fuseau de l'organisation, Africa/Casablanca, quel que
  * soit le fuseau du poste (un PC réglé en UTC ou à Paris affiche la même heure qu'à l'usine).
  * Les dates calendaires sans heure (mise en service, garantie) ne subissent aucun décalage.

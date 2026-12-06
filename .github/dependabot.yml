@@ -1,5 +1,5 @@
 # Dependabot — politique de versions (ADR 0007).
-# - Mises à jour majeures ignorées : elles changent une version de référence (CLAUDE.md) et se
+# - Mises à jour majeures ignorées : elles changent une version de référence (docs/CONTRIBUTING.md) et se
 #   font volontairement, dans une PR dédiée.
 # - Mineures et correctifs regroupés en UNE PR par écosystème et par dossier, une fois par mois.
 # - Les alertes et correctifs de sécurité (réglages du dépôt) restent actifs, indépendamment de ce fichier.

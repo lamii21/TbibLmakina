@@ -155,7 +155,7 @@ jobs:
         working-directory: mobile
     steps:
       - uses: actions/checkout@v5
-      # Version stable figée = celle de l'équipe (voir CLAUDE.md, « Versions de référence »).
+      # Version stable figée = celle de l'équipe (voir docs/CONTRIBUTING.md, « Versions de référence »).
       # Une montée de version se fait volontairement, dans une PR dédiée, en corrigeant le code déprécié.
       - uses: subosito/flutter-action@v2
         with:
