@@ -7,6 +7,8 @@ export interface AuthContextValue {
   status: AuthStatus
   user: Me | null
   login: (email: string, password: string) => Promise<void>
+  /** Portail opérateur : matricule + PIN (session limitée au rôle OPERATOR). */
+  pinLogin: (employeeNumber: string, pin: string) => Promise<void>
   logout: () => Promise<void>
   hasPermission: (...permissions: Permission[]) => boolean
 }

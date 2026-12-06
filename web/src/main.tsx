@@ -5,6 +5,7 @@ import { BrowserRouter } from 'react-router-dom'
 import { Toaster } from 'sonner'
 import { App } from './App'
 import { AuthProvider } from './auth/AuthProvider'
+import { AppDirection } from './components/AppDirection'
 import { ApiError } from './lib/http'
 import './i18n'
 // Polices auto-hébergées (aucun appel à un CDN : fonctionne sur un réseau d'usine fermé).
@@ -28,10 +29,12 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <AuthProvider>
-          <App />
-          <Toaster richColors position="top-center" />
-        </AuthProvider>
+        <AppDirection>
+          <AuthProvider>
+            <App />
+            <Toaster richColors position="top-center" />
+          </AuthProvider>
+        </AppDirection>
       </BrowserRouter>
     </QueryClientProvider>
   </StrictMode>,

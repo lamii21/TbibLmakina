@@ -24,13 +24,28 @@ export class ApiError extends Error {
   readonly status: number
   readonly code: string
   readonly errors: FieldError[]
+  /** Propriétés supplémentaires du problème RFC 9457 (reason, lockedUntil, retryAfterSeconds...). */
+  readonly details: Record<string, unknown>
 
-  constructor(status: number, code: string, message: string, errors: FieldError[] = []) {
+  constructor(status: number, code: string, message: string, errors: FieldError[] = [],
+    details: Record<string, unknown> = {}) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.code = code
     this.errors = errors
+    this.details = details
+  }
+
+  /** Délai d'attente annoncé par un 429 (en-tête Retry-After ou propriété retryAfterSeconds). */
+  get retryAfterSeconds(): number | null {
+    const value = Number(this.details.retryAfterSeconds)
+    return Number.isFinite(value) && value > 0 ? value : null
+  }
+
+  /** Motif d'une précondition non remplie (422 TRANSITION_PRECONDITION_FAILED). */
+  get reason(): string | null {
+    return typeof this.details.reason === 'string' ? this.details.reason : null
   }
 }
 
@@ -147,12 +162,15 @@ export async function apiFetchBlob(path: string, options: RequestOptions = {}): 
 }
 
 async function toApiError(response: Response): Promise<ApiError> {
+  const retryHeader = Number(response.headers.get('Retry-After'))
+  const fromHeader = Number.isFinite(retryHeader) && retryHeader > 0 ? { retryAfterSeconds: retryHeader } : {}
   try {
-    const body = (await response.json()) as { code?: string; detail?: string; errors?: FieldError[] }
-    return new ApiError(response.status, body.code ?? `HTTP_${response.status}`, body.detail ?? response.statusText,
-      body.errors ?? [])
+    const body = (await response.json()) as Record<string, unknown> & { code?: string; detail?: string; errors?: FieldError[] }
+    const { code, detail, errors, ...rest } = body
+    return new ApiError(response.status, code ?? `HTTP_${response.status}`, detail ?? response.statusText,
+      errors ?? [], { ...fromHeader, ...rest })
   } catch {
-    return new ApiError(response.status, `HTTP_${response.status}`, response.statusText)
+    return new ApiError(response.status, `HTTP_${response.status}`, response.statusText, [], fromHeader)
   }
 }
 

@@ -163,7 +163,11 @@ Au premier démarrage, le profil `demo` (actif par défaut) crée une PME **fict
 | Fatima Zahra Idrissi (Casablanca) | `OP-0001` | `4739` |
 | Omar Bennani (Tanger) | `OP-0002` | `4739` |
 
-Le PIN de démo se change avec `DEMO_PIN` ; un PIN trivial (0000, 1234, 2580…) est refusé. Après 5 PIN faux, le compte est verrouillé 15 minutes ; après 20 échecs depuis la même adresse en 10 minutes, cette adresse doit attendre.
+Le PIN de démo se change avec `DEMO_PIN` ; un PIN trivial (0000, 1234, 2580…) est refusé. Après 5 PIN faux, le compte est verrouillé 15 minutes ; après 20 échecs depuis la même adresse en 10 minutes, cette adresse doit attendre (le portail affiche « Trop d'essais, réessayez dans X minutes »). Sous Docker Desktop, tous les téléphones du Wi-Fi partagent ce budget (voir l'ADR 0008).
+
+Le portail se signale en 3 écrans (machine arrêtée ? urgence → description, photo, heure du constat → vérification), puis l'opérateur suit ses demandes sur `/portal`. Un responsable ou un technicien qui scanne un QR se connecte par e-mail ; le responsable est renvoyé vers la fiche de l'équipement.
+
+**Démonstration au téléphone en HTTP** : mettez `DEMO_ALLOW_HTTP_COOKIE=true` dans `.env` puis `docker compose up -d`. Sinon, le navigateur du téléphone refuse le cookie de session (attribut `Secure` sur une adresse `http://`), et un rechargement de page redemande le PIN ou le mot de passe.
 
 Les personnes, l'entreprise et les fournisseurs sont fictifs. Le domaine `.test` est réservé et ne reçoit pas d'e-mails. Pour réinitialiser les données : `docker compose down -v && docker compose up --build`.
 
@@ -176,6 +180,7 @@ Les commandes de lancement, de test et de migration de chaque brique, ainsi que 
 ```bash
 cd api && ./mvnw verify                               # API
 cd web && npm ci && npm run lint && npm run build && npm test   # Web
+cd web && npm run e2e                                           # Web, rendu et captures (pile Docker lancée)
 cd ai && pip install -r requirements-dev.txt && pytest          # IA
 cd mobile && flutter analyze && flutter test                    # Mobile
 ```
@@ -189,6 +194,7 @@ La CI GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) exé
 | 1 | Socle de l'API | ENF-20, ENF-21 | Authentification JWT + refresh token, RBAC, utilisateurs, sites, ateliers et lignes, audit, données de démo |
 | 2 | Équipements | EF-01 à EF-07 | Arborescence illimitée, fiches, recherche, documents MinIO, étiquettes QR (A4 Avery L7160), compteurs et relevés (saisie, import CSV), historique |
 | 3a | Interventions (API) | EF-10 à EF-18, EI-07 | Connexion opérateur par matricule + PIN, DI (QR, photo, machine à l'arrêt), validation / rejet / transformation en OT, machine à états des OT avec historique, affectation et charge, rapport (codes de panne, temps, photos, signature), consignation LOTO bloquante, temps d'arrêt, notifications |
+| 3b | Interventions (web) | EF-10 à EF-18, EI-07 | Portail opérateur `/q/<jeton>` (pavé PIN, DI en 3 écrans, mes demandes), boîte de réception des DI, liste et Kanban des OT (colonnes interdites grisées), planning semaine × technicien par glisser-déposer, fiche OT (rapport, temps, photos, signature, consignation, réouverture, historique), cloche de notifications, administration des codes de panne, du modèle de consignation et des PIN — en français et en arabe |
 
 **Import CSV des relevés** (fiche équipement, onglet Compteurs) : une ligne par relevé, `equipment_code;meter_name;value;read_at`, séparateur `;` ou `,`, virgule décimale acceptée, dates ISO 8601 ou `30/11/2026 08:00` (heure de Casablanca). L'import est en tout ou rien : la moindre ligne invalide, par exemple un compteur qui recule, bloque tout l'import et chaque erreur est listée avec son numéro de ligne.
 

@@ -36,6 +36,7 @@ function buildSchema(isEdit: boolean) {
     siteId: z.string(),
     roles: z.array(z.string()).min(1, 'validation.roles'),
     active: z.boolean(),
+    employeeNumber: z.string().trim().max(32, 'validation.tooLong').regex(/^[A-Za-z0-9._-]*$/, 'validation.code'),
     // Création : obligatoire. Modification : vide = inchangé.
     password: z
       .string()
@@ -64,6 +65,7 @@ function defaults(user: User | null): FormValues {
     siteId: user?.site?.id ?? '',
     roles: user?.roles ?? [],
     active: user?.active ?? true,
+    employeeNumber: user?.employeeNumber ?? '',
     password: '',
   }
 }
@@ -93,14 +95,20 @@ export function UserFormDialog({ open, user, roles, sites, onOpenChange, onSaved
         roles: values.roles as RoleCode[],
         active: values.active,
       }
+      // Création : vide = pas de matricule. Modification : vide = matricule retiré (et PIN supprimé).
+      const employeeNumber = values.employeeNumber.toUpperCase()
       return isEdit
-        ? usersApi.update(user.id, { ...payload, newPassword: values.password || undefined, version: user.version })
-        : usersApi.create({ ...payload, password: values.password })
+        ? usersApi.update(user.id, { ...payload, employeeNumber, newPassword: values.password || undefined, version: user.version })
+        : usersApi.create({ ...payload, employeeNumber: employeeNumber || null, password: values.password })
     },
     onSuccess: (saved) => onSaved(saved, !isEdit),
     onError: (error) => {
       if (error instanceof ApiError && error.code === 'EMAIL_ALREADY_USED') {
         setError('email', { message: 'errors.EMAIL_ALREADY_USED' })
+        return
+      }
+      if (error instanceof ApiError && error.code === 'EMPLOYEE_NUMBER_ALREADY_USED') {
+        setError('employeeNumber', { message: 'errors.EMPLOYEE_NUMBER_ALREADY_USED' })
         return
       }
       if (error instanceof ApiError && error.code === 'VALIDATION_FAILED' && error.errors.length > 0) {
@@ -163,6 +171,12 @@ export function UserFormDialog({ open, user, roles, sites, onOpenChange, onSaved
                 </option>
               ))}
             </NativeSelect>
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="employeeNumber">{t('users.employeeNumber')}</Label>
+            <Input id="employeeNumber" dir="ltr" className="uppercase" aria-invalid={!!errors.employeeNumber} {...register('employeeNumber')} />
+            <p className="text-xs text-muted-foreground">{t('users.employeeNumberHint')}</p>
+            {fieldError('employeeNumber')}
           </div>
           <div className="flex flex-col gap-2">
             <Label htmlFor="preferredLanguage">{t('users.language')}</Label>

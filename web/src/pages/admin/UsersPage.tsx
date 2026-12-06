@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { KeyRound, LogOut, Pencil, Plus, Power, Trash2 } from 'lucide-react'
+import { Grid3x3, KeyRound, LogOut, Pencil, Plus, Power, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
@@ -16,6 +16,7 @@ import { errorMessage } from '@/lib/errors'
 import { formatDateTime } from '@/lib/format'
 import type { RoleCode, User } from '@/lib/types'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
+import { PinDialog } from './PinDialog'
 import { UserFormDialog } from './UserFormDialog'
 
 type SortField = 'lastName' | 'email' | 'lastLoginAt'
@@ -35,6 +36,7 @@ export function UsersPage() {
   const [formOpen, setFormOpen] = useState(false)
   const [formKey, setFormKey] = useState(0)
   const [toDelete, setToDelete] = useState<User | null>(null)
+  const [pinUser, setPinUser] = useState<User | null>(null)
 
   const usersQuery = useQuery({
     queryKey: ['admin-users', { q, role, status, page, sort }],
@@ -127,6 +129,23 @@ export function UsersPage() {
     },
     { id: 'site', header: t('users.site'), cell: (user) => user.site?.name ?? t('users.allSites') },
     {
+      id: 'employeeNumber',
+      header: t('users.employeeNumber'),
+      cell: (user) =>
+        user.employeeNumber ? (
+          <span className="flex flex-col">
+            <span dir="ltr">{user.employeeNumber}</span>
+            {user.roles.includes('OPERATOR') && (
+              <span className="text-xs text-muted-foreground">
+                {user.pinLocked ? t('users.pin.locked') : user.hasPin ? t('users.pin.defined') : t('users.pin.none')}
+              </span>
+            )}
+          </span>
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        ),
+    },
+    {
       id: 'status',
       header: t('users.status'),
       cell: (user) =>
@@ -160,6 +179,17 @@ export function UsersPage() {
           >
             <Pencil className="size-4" aria-hidden />
           </Button>
+          {user.roles.includes('OPERATOR') && (
+            <Button
+              variant="ghost"
+              size="sm"
+              title={t('users.pin.action')}
+              aria-label={t('users.pin.actionFor', { name: user.firstName })}
+              onClick={() => setPinUser(user)}
+            >
+              <Grid3x3 className="size-4" aria-hidden />
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="sm"
@@ -295,6 +325,17 @@ export function UsersPage() {
         onSaved={(saved, created) => {
           setFormOpen(false)
           toast.success(created ? t('users.created', { name: saved.firstName }) : t('users.saved'))
+          void refresh()
+        }}
+      />
+
+      <PinDialog
+        key={pinUser?.id ?? 'none'}
+        user={pinUser}
+        onClose={() => setPinUser(null)}
+        onSaved={(_, cleared) => {
+          setPinUser(null)
+          toast.success(cleared ? t('users.pin.cleared') : t('users.pin.saved'))
           void refresh()
         }}
       />
