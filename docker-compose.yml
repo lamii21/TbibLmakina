@@ -11,6 +11,10 @@
 # portail opérateur et l'application mobile passent par nginx (http://PUBLIC_HOST:3000/api), qui
 # fixe X-Forwarded-For. Un client du Wi-Fi ne peut donc ni joindre l'API directement ni usurper
 # son adresse IP pour contourner la limitation des essais de PIN. Swagger reste accessible sur le PC.
+#
+# Mosquitto (1883, 9001) est aussi limité à 127.0.0.1 (ADR 0012) : le simulateur IoT passe par le
+# réseau Docker et le téléphone n'utilise pas MQTT. Le simulateur appartient au profil « iot »,
+# activé par COMPOSE_PROFILES=iot dans .env (retirer la ligne pour le couper).
 
 name: tbiblmakina
 
@@ -54,6 +58,8 @@ services:
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:3000}
       AI_BASE_URL: http://ai:8000
       MQTT_URL: tcp://mosquitto:1883
+      MQTT_USERNAME: ${MQTT_API_USERNAME:-api}
+      MQTT_PASSWORD: ${MQTT_API_PASSWORD:-change-me-mqtt-api}
       MINIO_ENDPOINT: http://minio:9000
       MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-tbiblmakina}
       MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-change-me-minio}
@@ -83,12 +89,36 @@ services:
   mosquitto:
     image: eclipse-mosquitto:2
     restart: unless-stopped
+    entrypoint: ["/bin/sh", "/mosquitto/entrypoint.sh"]
+    environment:
+      MQTT_API_USERNAME: ${MQTT_API_USERNAME:-api}
+      MQTT_API_PASSWORD: ${MQTT_API_PASSWORD:-change-me-mqtt-api}
+      MQTT_SIMULATOR_USERNAME: ${MQTT_SIMULATOR_USERNAME:-simulator}
+      MQTT_SIMULATOR_PASSWORD: ${MQTT_SIMULATOR_PASSWORD:-change-me-mqtt-simulator}
     ports:
-      - "${MQTT_PORT:-1883}:1883"
-      - "${MQTT_WS_PORT:-9001}:9001"
+      - "127.0.0.1:${MQTT_PORT:-1883}:1883"
+      - "127.0.0.1:${MQTT_WS_PORT:-9001}:9001"
     volumes:
       - ./infra/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./infra/mosquitto/entrypoint.sh:/mosquitto/entrypoint.sh:ro
       - mosquitto-data:/mosquitto/data
+
+  # Simulateur IoT (EI-15) : 10 machines publient leur télémétrie toutes les 5 s. Profil « iot ».
+  # Pilotage : docker compose exec simulator python -m simulator.ctl drift CAS-PRS-01
+  simulator:
+    build: ./simulator
+    restart: unless-stopped
+    profiles: ["iot"]
+    depends_on:
+      - mosquitto
+    environment:
+      SIM_MQTT_HOST: mosquitto
+      SIM_MQTT_PORT: 1883
+      SIM_MQTT_USERNAME: ${MQTT_SIMULATOR_USERNAME:-simulator}
+      SIM_MQTT_PASSWORD: ${MQTT_SIMULATOR_PASSWORD:-change-me-mqtt-simulator}
+      SIM_PUBLISH_INTERVAL_SECONDS: ${SIM_PUBLISH_INTERVAL_SECONDS:-5}
+      # 1440 = mode accéléré (1 minute réelle = 1 jour pour les compteurs).
+      SIM_TIME_SCALE: ${SIM_TIME_SCALE:-1}
 
   # MinIO n'est plus publié sur Docker Hub ni quay.io (images communautaires arrêtées en 2025) :
   # build MinIO maintenue par Chainguard (même serveur, image minimale sans shell, utilisateur non-root).
