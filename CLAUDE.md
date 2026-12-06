@@ -203,6 +203,7 @@ cd api && ./mvnw flyway:info              # état des migrations sur la base loc
 cd web && npm ci && npm run dev           # http://localhost:5173 (proxy /api → localhost:8080)
 cd web && npm run lint && npm run build && npm test
 cd web && npm run e2e                    # Playwright sur la pile Docker (:3000, données de démo fraîches) : rendu fr/ar, Kanban, captures docs/screenshots/phase-3b (WebP)
+                                         # autre port (pile isolée) : E2E_BASE_URL=http://localhost:13000 et ajouter cette origine à CORS_ALLOWED_ORIGINS, sinon l'API répond 403
 
 # IA / simulateur
 cd ai && python -m venv .venv && .venv/Scripts/activate && pip install -r requirements-dev.txt   # (bin/activate sous Linux/macOS)
