@@ -64,6 +64,25 @@ class MeterReadingRuleTest {
                     .isInstanceOf(ApiException.class)
                     .hasFieldOrPropertyWithValue("code", "METER_READING_DECREASING");
         }
+
+        @Test
+        void rejectsARecentReadingBelowTheValueAdvancedByTelemetry() {
+            // Dernier relevé persisté : 1200 hier ; la télémétrie a porté la valeur courante à 1230.
+            assertThatThrownBy(() -> MeterReadingRule.check(MeterKind.COUNTER, new BigDecimal("1210"), NOW, NOW,
+                    reading("1200", YESTERDAY), null, new BigDecimal("1230"), NOW.minusSeconds(30)))
+                    .isInstanceOf(ApiException.class)
+                    .hasFieldOrPropertyWithValue("code", "METER_READING_DECREASING");
+            assertThatCode(() -> MeterReadingRule.check(MeterKind.COUNTER, new BigDecimal("1230"), NOW, NOW,
+                    reading("1200", YESTERDAY), null, new BigDecimal("1230"), NOW.minusSeconds(30)))
+                    .doesNotThrowAnyException();
+        }
+
+        @Test
+        void aMinuteReadingOlderThanTheCurrentValueIsCheckedAgainstItsNeighboursOnly() {
+            assertThatCode(() -> MeterReadingRule.check(MeterKind.COUNTER, new BigDecimal("1210"), YESTERDAY, NOW,
+                    reading("1200", TWO_DAYS_AGO), null, new BigDecimal("1230"), NOW))
+                    .doesNotThrowAnyException();
+        }
     }
 
     @Nested

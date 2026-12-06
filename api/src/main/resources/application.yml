@@ -101,6 +101,22 @@ app:
   preventive:
     generation-interval: ${PREVENTIVE_GENERATION_INTERVAL:15m}
     initial-delay: 30s
+  # Télémétrie MQTT du simulateur IoT (EI-15, ADR 0012) et alertes de seuil (ADR 0011).
+  telemetry:
+    mqtt:
+      enabled: ${MQTT_ENABLED:true}
+      url: ${MQTT_URL:tcp://localhost:1883}
+      username: ${MQTT_USERNAME:api}
+      password: ${MQTT_PASSWORD:change-me-mqtt-api}
+      client-id: ${MQTT_CLIENT_ID:tbiblmakina-api}
+      topic: tbiblmakina/equipment/+/telemetry
+      session-expiry: 1h
+      reconnect-delay: 10s
+    alert-hysteresis: ${TELEMETRY_ALERT_HYSTERESIS:2}
+    retention: ${TELEMETRY_RETENTION:90d}
+    inbox-retention: 1h
+    sweep-grace: 10s
+    zone: Africa/Casablanca
   demo:
     # Mot de passe commun des comptes de démo (profil "demo"), documenté dans le README.
     password: ${DEMO_PASSWORD:Demo@2026!}

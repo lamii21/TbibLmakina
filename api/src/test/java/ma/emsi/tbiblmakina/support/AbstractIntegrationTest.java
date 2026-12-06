@@ -87,7 +87,8 @@ public abstract class AbstractIntegrationTest {
     }
 
     protected JsonNode json(MvcResult result) throws Exception {
-        return objectMapper.readTree(result.getResponse().getContentAsString());
+        // Octets lus directement : JSON est en UTF-8 (RFC 8259), quel que soit le charset annoncé.
+        return objectMapper.readTree(result.getResponse().getContentAsByteArray());
     }
 
     protected String toJson(Object value) throws Exception {
