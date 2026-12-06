@@ -164,6 +164,33 @@ public class MeterService {
         return reading;
     }
 
+    /** Valeur d'un compteur figée à un instant, avec le relevé qui la porte. */
+    public record Snapshot(BigDecimal value, UUID readingId) {
+    }
+
+    /**
+     * Fige la valeur courante du compteur (passage DONE d'un OT préventif, ADR 0010) : renvoie le
+     * dernier relevé s'il porte cette valeur, sinon enregistre un relevé de la valeur courante (cas
+     * de l'IoT, dont la valeur courante avance entre deux relevés persistés, ADR 0012). Nul si le
+     * compteur n'a jamais reçu de valeur.
+     */
+    @Transactional
+    public Snapshot snapshot(UUID meterId) {
+        Meter meter = meterRepository.findByIdForUpdate(meterId)
+                .orElseThrow(() -> ApiException.notFound("Meter", meterId));
+        if (meter.getCurrentValue() == null || meter.getLastReadingAt() == null) {
+            return null;
+        }
+        Optional<MeterReading> latest = readingRepository
+                .findFirstByMeterIdAndReadAtLessThanEqualOrderByReadAtDesc(meterId, meter.getLastReadingAt());
+        if (latest.isPresent() && latest.get().getValue().compareTo(meter.getCurrentValue()) == 0) {
+            return new Snapshot(meter.getCurrentValue(), latest.get().getId());
+        }
+        MeterReading reading = record(meterId, null, meter.getCurrentValue(), meter.getLastReadingAt(),
+                ReadingSource.IOT, null);
+        return new Snapshot(reading.getValue(), reading.getId());
+    }
+
     /**
      * Import CSV (EF-06), tout ou rien : chaque ligne passe par la même règle que la saisie
      * manuelle, dans l'ordre chronologique par compteur ; à la première erreur collectée, la

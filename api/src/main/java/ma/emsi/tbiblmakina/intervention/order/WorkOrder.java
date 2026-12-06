@@ -140,6 +140,14 @@ public class WorkOrder extends BaseEntity {
     @Column(name = "closed_at")
     private Instant closedAt;
 
+    /** OT préventif par compteur : valeur du compteur au passage DONE (référence de l'échéance, ADR 0010). */
+    @Column(name = "meter_value_at_completion", precision = 14, scale = 3)
+    private BigDecimal meterValueAtCompletion;
+
+    /** Relevé correspondant, protégé de la purge des relevés IoT (ADR 0012). */
+    @Column(name = "completion_reading_id")
+    private UUID completionReadingId;
+
     public WorkOrder(String number, Equipment equipment, WorkOrderType type, String title, UUID createdBy,
             UUID workRequestId) {
         this.number = number;
@@ -148,6 +156,13 @@ public class WorkOrder extends BaseEntity {
         this.title = title;
         this.createdBy = createdBy;
         this.workRequestId = workRequestId;
+    }
+
+    /** OT préventif généré par un plan, sans auteur humain (acteur « système », ADR 0010). */
+    static WorkOrder preventive(String number, Equipment equipment, String title, UUID planId) {
+        WorkOrder wo = new WorkOrder(number, equipment, WorkOrderType.PREVENTIVE, title, null, null);
+        wo.preventivePlanId = planId;
+        return wo;
     }
 
     /** Appelé uniquement par le service après {@link WorkOrderStateMachine#check}. */

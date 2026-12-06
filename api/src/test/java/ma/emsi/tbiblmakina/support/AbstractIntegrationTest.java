@@ -33,7 +33,10 @@ import org.testcontainers.utility.DockerImageName;
  *
  * <p>La base est partagée : chaque test crée ses propres données avec des valeurs uniques.
  */
-@SpringBootTest
+@SpringBootTest(properties = {
+        // Les tâches planifiées et l'abonnement MQTT sont appelés directement par les tests.
+        "app.scheduling.enabled=false",
+        "app.telemetry.mqtt.enabled=false"})
 @Import(TestStorageConfig.class)
 @AutoConfigureMockMvc
 @ExtendWith(DockerRequiredInCi.class)

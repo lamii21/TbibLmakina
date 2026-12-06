@@ -8,3 +8,7 @@ app:
       # (InsecureCookieGuard refuse de démarrer sinon). Désactivé par défaut. Jamais en production :
       # un vrai déploiement se fait en HTTPS, cookie Secure.
       allow-insecure-cookie: ${DEMO_ALLOW_HTTP_COOKIE:false}
+  # Démonstration : la génération préventive passe toutes les minutes, pour qu'un plan déclenché
+  # par le simulateur IoT en mode accéléré produise son OT sans attendre 15 min (EI-15).
+  preventive:
+    generation-interval: ${PREVENTIVE_GENERATION_INTERVAL:1m}

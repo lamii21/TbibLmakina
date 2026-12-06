@@ -9,6 +9,7 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import ma.emsi.tbiblmakina.common.web.PageResponse;
 import ma.emsi.tbiblmakina.preventive.PlanQueries.WorkOrderRef;
+import ma.emsi.tbiblmakina.preventive.PreventiveDtos.GenerationResponse;
 import ma.emsi.tbiblmakina.preventive.PreventiveDtos.PlanDetail;
 import ma.emsi.tbiblmakina.preventive.PreventiveDtos.PlanRequest;
 import ma.emsi.tbiblmakina.preventive.PreventiveDtos.PlanSummary;
@@ -32,6 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class PreventivePlanController {
 
     private final PreventivePlanService planService;
+    private final PreventiveGenerator generator;
 
     @GetMapping("/api/preventive-plans")
     @PreAuthorize("hasAuthority('PREVENTIVE_READ')")
@@ -77,6 +79,18 @@ public class PreventivePlanController {
     @Operation(summary = "Mise à jour complète du plan et de sa gamme (version obligatoire)")
     public PlanDetail update(@PathVariable UUID id, @Valid @RequestBody PlanRequest request) {
         return planService.update(id, request);
+    }
+
+    @PostMapping("/api/preventive-plans/{id}/generate")
+    @PreAuthorize("hasAuthority('PREVENTIVE_WRITE')")
+    @Operation(summary = "Générer maintenant l'OT du plan (EF-22)",
+            description = "201 avec l'OT créé ; 200 avec l'OT déjà ouvert : jamais deux OT ouverts pour un plan.")
+    public ResponseEntity<GenerationResponse> generate(@PathVariable UUID id) {
+        PreventiveGenerator.Outcome outcome = generator.generateNow(id);
+        GenerationResponse body = new GenerationResponse(outcome.created(), outcome.workOrder());
+        return outcome.created()
+                ? ResponseEntity.created(URI.create("/api/work-orders/" + outcome.workOrder().id())).body(body)
+                : ResponseEntity.ok(body);
     }
 
     @DeleteMapping("/api/preventive-plans/{id}")

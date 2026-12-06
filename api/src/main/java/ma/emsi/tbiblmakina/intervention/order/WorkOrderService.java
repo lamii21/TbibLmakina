@@ -1,5 +1,6 @@
 package ma.emsi.tbiblmakina.intervention.order;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -42,6 +43,7 @@ import ma.emsi.tbiblmakina.security.Permission;
 import ma.emsi.tbiblmakina.security.RoleCode;
 import ma.emsi.tbiblmakina.user.User;
 import ma.emsi.tbiblmakina.user.UserRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -79,6 +81,8 @@ public class WorkOrderService {
     private final WorkOrderAccess access;
     private final WorkOrderMapper mapper;
     private final AuditService auditService;
+    private final WorkOrderTaskRepository taskRepository;
+    private final ApplicationEventPublisher events;
     private final Clock clock;
 
     /** Paramètres de création communs à l'OT direct et à la transformation d'une DI. */
@@ -98,6 +102,30 @@ public class WorkOrderService {
             Instant downtimeStart,
             UUID workRequestId,
             UUID symptomCodeId) {
+    }
+
+    /** Étape de gamme à copier dans l'OT préventif (EF-23). */
+    public record TaskTemplate(UUID planTaskId, int position, TaskType type, String label, String unit,
+            BigDecimal minValue, BigDecimal maxValue) {
+    }
+
+    /**
+     * Paramètres d'un OT préventif généré par un plan (EF-22, ADR 0010).
+     *
+     * @param technicianId technicien par défaut du plan (actif, déjà vérifié) ; nul = OT NEW à planifier
+     */
+    public record PreventiveCommand(
+            UUID planId,
+            UUID equipmentId,
+            Priority priority,
+            String title,
+            String description,
+            Instant plannedStart,
+            Instant dueAt,
+            Integer estimatedMinutes,
+            List<String> requiredSkills,
+            UUID technicianId,
+            List<TaskTemplate> tasks) {
     }
 
     // ---- Lecture ----
@@ -182,6 +210,43 @@ public class WorkOrderService {
         // Techniciens et date prévue fournis : l'OT est planifié d'emblée.
         if (!technicians.isEmpty() && wo.getPlannedStart() != null) {
             apply(wo, WorkOrderStatus.PLANNED, null, me, now);
+        }
+        workOrderRepository.flush();
+        return wo;
+    }
+
+    /**
+     * Crée un OT préventif au nom du système (created_by et changed_by nuls, ADR 0010) : type
+     * PREVENTIVE, sans DI ni temps d'arrêt, gamme copiée, consignation si criticité A. Avec un
+     * technicien, l'OT est créé PLANNED. L'unicité de l'OT ouvert par plan est garantie par
+     * l'appelant (verrou du plan) et par l'index uq_work_orders_open_preventive.
+     */
+    @Transactional
+    public WorkOrder createPreventive(PreventiveCommand c) {
+        Instant now = clock.instant();
+        Equipment equipment = equipmentRepository.findWithDetailsById(c.equipmentId())
+                .orElseThrow(() -> ApiException.notFound("Equipment", c.equipmentId()));
+        WorkOrder wo = WorkOrder.preventive(numbers.nextWorkOrderNumber(), equipment, c.title().trim(), c.planId());
+        wo.setPriority(c.priority() == null ? Priority.MEDIUM : c.priority());
+        wo.setDescription(blankToNull(c.description()));
+        wo.setPlannedStart(c.plannedStart());
+        wo.setDueAt(c.dueAt());
+        wo.setEstimatedMinutes(c.estimatedMinutes());
+        wo.setRequiredSkills(c.requiredSkills() == null ? new ArrayList<>() : new ArrayList<>(c.requiredSkills()));
+        workOrderRepository.saveAndFlush(wo);
+        record(wo, null, WorkOrderStatus.NEW, null, now, null);
+        for (TaskTemplate t : c.tasks()) {
+            taskRepository.save(new WorkOrderTask(wo.getId(), t.planTaskId(), t.position(), t.label(), t.type(),
+                    t.unit(), t.minValue(), t.maxValue()));
+        }
+        ensureLockout(wo);
+        if (c.technicianId() != null) {
+            replaceAssignments(wo, Set.of(c.technicianId()), c.technicianId());
+        }
+        auditService.record("WorkOrder", wo.getId(), AuditAction.CREATE, auditMap("number", wo.getNumber(),
+                "equipmentId", equipment.getId(), "preventivePlanId", c.planId()));
+        if (c.technicianId() != null && wo.getPlannedStart() != null) {
+            apply(wo, WorkOrderStatus.PLANNED, null, null, now);
         }
         workOrderRepository.flush();
         return wo;
@@ -301,6 +366,10 @@ public class WorkOrderService {
         auditService.record("WorkOrder", id, AuditAction.STATUS_CHANGE,
                 auditMap("from", from, "to", transition.to(), "comment", blankToNull(r.comment())));
         workOrderRepository.flush();
+        if (wo.getPreventivePlanId() != null) {
+            events.publishEvent(new PreventiveWorkOrderTransitioned(wo.getId(), wo.getPreventivePlanId(), from,
+                    transition.to()));
+        }
         return mapper.detail(wo);
     }
 
@@ -384,7 +453,14 @@ public class WorkOrderService {
      * d'arrêt est conservée.
      */
     private void reopen(WorkOrder wo, boolean machineStoppedAgain, Instant now) {
+        if (wo.getPreventivePlanId() != null
+                && workOrderRepository.existsOtherOpenPreventive(wo.getPreventivePlanId(), wo.getId())) {
+            throw precondition("PREVENTIVE_SUPERSEDED",
+                    "A newer preventive work order of the same plan is already open");
+        }
         wo.setActualEnd(null);
+        wo.setMeterValueAtCompletion(null);
+        wo.setCompletionReadingId(null);
         if (machineStoppedAgain) {
             if (wo.getDowntimeStart() == null) {
                 wo.setDowntimeStart(now);
@@ -449,7 +525,7 @@ public class WorkOrderService {
         historyRepository.save(new WorkOrderStatusChange(wo.getId(), from, to, by, at, comment));
     }
 
-    static Map<String, Object> payload(WorkOrder wo) {
+    public static Map<String, Object> payload(WorkOrder wo) {
         Map<String, Object> p = new LinkedHashMap<>();
         p.put("number", wo.getNumber());
         p.put("title", wo.getTitle());

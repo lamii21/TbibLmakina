@@ -94,6 +94,13 @@ app:
     bucket: ${MINIO_BUCKET:tbiblmakina}
     region: us-east-1
     signed-url-ttl: 10m
+  # Tâches planifiées (génération préventive, télémétrie, rétention) ; coupées dans les tests.
+  scheduling:
+    enabled: ${SCHEDULING_ENABLED:true}
+  # Génération automatique des OT préventifs (EF-22, ADR 0010).
+  preventive:
+    generation-interval: ${PREVENTIVE_GENERATION_INTERVAL:15m}
+    initial-delay: 30s
   demo:
     # Mot de passe commun des comptes de démo (profil "demo"), documenté dans le README.
     password: ${DEMO_PASSWORD:Demo@2026!}
