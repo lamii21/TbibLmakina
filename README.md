@@ -32,7 +32,7 @@ Services d'infrastructure : PostgreSQL + pgvector, Mosquitto (MQTT) et MinIO (ph
   - JDK 21 (Maven est fourni par `./mvnw`) ;
   - Node.js 22 ;
   - Python 3.11 ;
-  - Flutter (stable).
+  - Flutter 3.47.9, canal stable (versions de référence : [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md#versions-de-référence-toute-léquipe-et-la-ci)).
 
 ## Démarrage en une commande
 
@@ -175,7 +175,7 @@ Les personnes, l'entreprise et les fournisseurs sont fictifs. Le domaine `.test`
 
 ## Développement
 
-Les commandes de lancement, de test et de migration de chaque brique, ainsi que les conventions du projet, sont décrites dans [CLAUDE.md](CLAUDE.md).
+Les commandes de lancement, de test et de migration de chaque brique, les versions de référence et les conventions du projet sont décrites dans [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md).
 
 ```bash
 cd api && ./mvnw verify                               # API

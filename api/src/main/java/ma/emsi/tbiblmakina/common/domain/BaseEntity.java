@@ -16,7 +16,7 @@ import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 /**
- * Champs communs à toutes les entités (CLAUDE.md, ADR 0002 et 0003) :
+ * Champs communs à toutes les entités (docs/CONTRIBUTING.md, ADR 0002 et 0003) :
  * id UUID v7 (fourni par le client ou généré), horodatages serveur,
  * version de verrouillage optimiste et suppression logique.
  *

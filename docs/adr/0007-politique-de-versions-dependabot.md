@@ -6,7 +6,7 @@
 
 ## Contexte
 
-CLAUDE.md fixe des **versions de référence** communes à l'équipe et à la CI : Java 21, Node 22, Python 3.11, Flutter, PostgreSQL 16, Testcontainers, etc. Une version ne change que volontairement, dans une PR dédiée qui met à jour ce tableau.
+[docs/CONTRIBUTING.md](../CONTRIBUTING.md) fixe des **versions de référence** communes à l'équipe et à la CI : Java 21, Node 22, Python 3.11, Flutter, PostgreSQL 16, Testcontainers, etc. Une version ne change que volontairement, dans une PR dédiée qui met à jour ce tableau.
 
 À sa première exécution, Dependabot (configuration par défaut) a ouvert trois PR contraires à cette règle :
 
@@ -25,7 +25,7 @@ Dependabot reste actif, avec la configuration `.github/dependabot.yml` suivante 
   - npm (`/web`) ;
   - Docker (`/api`, `/web`) ;
   - GitHub Actions (`/`).
-- **Majeures ignorées** (`version-update:semver-major`) dans tous les écosystèmes. Une montée majeure (Java, Node, Spring Boot, React...) se fait à la main, dans une PR dédiée qui met à jour le tableau des versions de CLAUDE.md.
+- **Majeures ignorées** (`version-update:semver-major`) dans tous les écosystèmes. Une montée majeure (Java, Node, Spring Boot, React...) se fait à la main, dans une PR dédiée qui met à jour le tableau des versions de docs/CONTRIBUTING.md.
 - **Mineures et correctifs regroupés** : une seule PR par écosystème et par dossier, pour que la CI valide l'ensemble en une fois.
 - **Fréquence mensuelle**.
 - **nginx** : les montées mineures sont aussi ignorées. Seules les branches stables (mineure paire, ex. 1.30) sont utilisées, et le passage à la stable suivante se décide à la main.

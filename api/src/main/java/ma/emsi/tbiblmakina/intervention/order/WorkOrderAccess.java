@@ -9,7 +9,7 @@ import ma.emsi.tbiblmakina.security.Permission;
 import org.springframework.stereotype.Component;
 
 /**
- * Règle « les siens » (§3.1, CLAUDE.md) appliquée dans le service : un technicien
+ * Règle « les siens » (§3.1, docs/CONTRIBUTING.md) appliquée dans le service : un technicien
  * (WORK_ORDER_READ_ASSIGNED / UPDATE_ASSIGNED) ne lit et ne modifie que les OT qui lui sont
  * affectés. Un OT non affecté est rapporté comme inexistant (404) pour ne pas révéler son existence.
  */
