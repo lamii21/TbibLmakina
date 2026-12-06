@@ -433,12 +433,78 @@ erDiagram
 
 Règles de temps d'arrêt, d'état de l'équipement et de consignation : ADR 0009.
 
+## Phase 4 : préventif, télémétrie et alertes (V11, V12)
+
+```mermaid
+erDiagram
+    preventive_plans {
+        uuid id PK
+        varchar trigger_type "CALENDAR, METER, MIXED"
+        date start_date "référence sans réalisation"
+        numeric meter_start_value
+        text_array required_skills
+        uuid default_technician_id FK
+        date next_due_date "cache (tri, filtre retard)"
+    }
+    plan_tasks {
+        uuid id PK
+        varchar task_type "CHECK, MEASURE, PHOTO"
+        varchar unit
+        numeric min_value
+        numeric max_value
+    }
+    work_order_tasks {
+        uuid id PK
+        varchar task_type
+        numeric measured_value
+        boolean out_of_range
+        uuid photo_attachment_id FK
+        uuid work_request_id FK "DI depuis l'étape"
+    }
+    meters {
+        uuid id PK
+        varchar telemetry_key "runHours, cycles, temperature"
+        numeric alert_low "jauges"
+        numeric alert_high
+    }
+    meter_readings {
+        uuid id PK
+        numeric value "moyenne de la minute (IoT, jauge)"
+        numeric max_value "maximum de la minute"
+    }
+    telemetry_inbox {
+        uuid message_id PK
+        timestamptz received_at "purgé après 1 h"
+    }
+    alerts {
+        uuid id PK
+        varchar type "THRESHOLD_HIGH, THRESHOLD_LOW"
+        varchar status "NEW, ACKNOWLEDGED, RESOLVED"
+        numeric threshold
+        numeric peak_value
+        uuid raised_reading_id FK
+        uuid resolved_reading_id FK
+        uuid work_request_id FK
+    }
+    preventive_plans ||--o{ plan_tasks : gamme
+    preventive_plans ||--o{ work_orders : genere
+    work_orders ||--o{ work_order_tasks : "gamme copiée"
+    meters ||--o{ alerts : declenche
+    meter_readings |o--o{ alerts : "relevés figés"
+    alerts |o--o| work_requests : "DI source IOT"
+```
+
+- `work_orders.created_by` et `work_order_status_history.changed_by` sont NULL pour l'acteur système (OT préventif généré), `ck_work_orders_system_creator` le réserve aux OT préventifs (ADR 0010).
+- `uq_work_orders_open_preventive` : au plus un OT préventif ouvert par plan ; `meter_value_at_completion` et `completion_reading_id` figent le compteur au passage DONE.
+- `uq_alerts_open` : au plus une alerte ouverte par compteur et par sens (ADR 0011).
+- Relevés IoT purgés physiquement après 90 jours, sauf ceux référencés par `work_orders.completion_reading_id` ou une alerte (ADR 0012).
+
 ## Hors phase 1 (migrations ajoutées avec leur module)
 
 Ces tables seront ajoutées par une migration dans la phase de leur module :
 - `sync_operations` : idempotence de la synchro mobile ;
 - `knowledge_chunks` (pgvector, copilote EI-02) ;
 - `contractor_access_links` (prestataire externe) ;
-- `device_tokens` (FCM), `alerts`, `sync_conflicts` (la table `notifications` est créée par V10) ;
+- `device_tokens` (FCM), `sync_conflicts` (`notifications` est créée par V10, `alerts` par V12) ;
 - `inspection_rounds` (EI-08) ;
 - `equipment.plan_x` / `plan_y` (plan d'atelier EI-10).

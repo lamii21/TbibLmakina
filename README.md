@@ -21,7 +21,7 @@ Le cahier des charges est dans [docs/Cahier_des_charges_TbibLmakina.pdf](docs/Ca
 | [web/](web/) | Back-office | React 18, TypeScript, Vite, Tailwind, shadcn/ui, i18next (FR/AR) |
 | [mobile/](mobile/) | Application technicien hors ligne | Flutter (Android) |
 | [ai/](ai/) | Service IA | Python 3.11, FastAPI, scikit-learn |
-| [simulator/](simulator/) | Simulateur IoT de compteurs | Python, MQTT |
+| [simulator/](simulator/) | Simulateur IoT : 10 machines (heures, cycles, température) | Python 3.11, paho-mqtt |
 
 Services d'infrastructure : PostgreSQL + pgvector, Mosquitto (MQTT) et MinIO (photos et documents).
 
@@ -49,7 +49,7 @@ Puis ouvrir :
 | API — Swagger UI | http://localhost:8080/swagger-ui (sur le PC uniquement) |
 | Service IA | http://localhost:8000/docs |
 | Console MinIO | http://localhost:9090 |
-| Broker MQTT | `localhost:1883` (WebSocket `9001`) |
+| Broker MQTT | `localhost:1883` (WebSocket `9001`), sur le PC uniquement, comptes dans `.env` |
 
 Les valeurs par défaut conviennent au développement. Pour les modifier, copiez `.env.example` vers `.env`.
 
@@ -195,6 +195,19 @@ La CI GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) exé
 | 2 | Équipements | EF-01 à EF-07 | Arborescence illimitée, fiches, recherche, documents MinIO, étiquettes QR (A4 Avery L7160), compteurs et relevés (saisie, import CSV), historique |
 | 3a | Interventions (API) | EF-10 à EF-18, EI-07 | Connexion opérateur par matricule + PIN, DI (QR, photo, machine à l'arrêt), validation / rejet / transformation en OT, machine à états des OT avec historique, affectation et charge, rapport (codes de panne, temps, photos, signature), consignation LOTO bloquante, temps d'arrêt, notifications |
 | 3b | Interventions (web) | EF-10 à EF-18, EI-07 | Portail opérateur `/q/<jeton>` (pavé PIN, DI en 3 écrans, mes demandes), boîte de réception des DI, liste et Kanban des OT (colonnes interdites grisées), planning semaine × technicien par glisser-déposer, fiche OT (rapport, temps, photos, signature, consignation, réouverture, historique), cloche de notifications, administration des codes de panne, du modèle de consignation et des PIN — en français et en arabe |
+
+| 4a | Préventif et IoT (API, simulateur) | EF-20 à EF-24, EI-15 | Plans préventifs (calendrier, compteur, mixte) et gammes (case à cocher, mesure avec seuils, photo), génération automatique des OT toutes les 15 min sans doublon, échéances et retards, charge prévisionnelle sur 3 mois, télémétrie MQTT (un relevé par minute, rétention 90 jours), alertes de température avec DI, simulateur de 10 machines (dérive, arrêt, mode accéléré) |
+
+**Simulateur IoT** (profil Compose `iot`, activé par `COMPOSE_PROFILES=iot` dans `.env.example`) : 10 machines publient toutes les 5 s. Pilotage pendant une démo :
+
+```bash
+docker compose exec simulator python -m simulator.ctl drift CAS-PRS-01 --rate 3   # la température monte de 3 °C/min (seuil 60 °C)
+docker compose exec simulator python -m simulator.ctl reset CAS-PRS-01            # fin de la dérive
+docker compose exec simulator python -m simulator.ctl stop TNG-CMP-01             # arrêt, puis restart
+docker compose exec simulator python -m simulator.ctl accelerate --scale 1440     # 1 minute = 1 jour pour les compteurs
+```
+
+`./scripts/e2e-iot.sh` rejoue le scénario complet : en mode accéléré, la vidange de CAS-CMP-01 (due dans 48 h de marche) génère un OT préventif ; une dérive de CAS-PRS-01 lève une alerte, notifie la responsable, qui crée une DI.
 
 **Import CSV des relevés** (fiche équipement, onglet Compteurs) : une ligne par relevé, `equipment_code;meter_name;value;read_at`, séparateur `;` ou `,`, virgule décimale acceptée, dates ISO 8601 ou `30/11/2026 08:00` (heure de Casablanca). L'import est en tout ou rien : la moindre ligne invalide, par exemple un compteur qui recule, bloque tout l'import et chaque erreur est listée avec son numéro de ligne.
 
