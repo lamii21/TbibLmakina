@@ -42,7 +42,7 @@ public class PlanQueries {
             Instant actualEnd, BigDecimal meterValueAtCompletion, Instant closedAt) {
     }
 
-    public record EquipmentRef(UUID id, String code, String name, String siteCode) {
+    public record EquipmentRef(UUID id, String code, String name, UUID siteId, String siteCode) {
     }
 
     public record MeterRef(UUID id, String name, String unit, BigDecimal currentValue, Instant lastReadingAt) {
@@ -104,13 +104,13 @@ public class PlanQueries {
             return result;
         }
         jdbc.query("""
-                SELECT e.id, e.code, e.name, s.code AS site_code
+                SELECT e.id, e.code, e.name, s.id AS site_id, s.code AS site_code
                 FROM equipment e JOIN areas a ON a.id = e.area_id JOIN sites s ON s.id = a.site_id
                 WHERE e.id IN (:ids)
                 """, new MapSqlParameterSource("ids", ids), rs -> {
                     UUID id = rs.getObject("id", UUID.class);
                     result.put(id, new EquipmentRef(id, rs.getString("code"), rs.getString("name"),
-                            rs.getString("site_code")));
+                            rs.getObject("site_id", UUID.class), rs.getString("site_code")));
                 });
         return result;
     }
