@@ -92,6 +92,41 @@ class DemoDataIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void seedsPreventivePlansWithPastCompletionsAndTelemetry() {
+        String demoPlans = "FROM preventive_plans p JOIN equipment e ON e.id = p.equipment_id "
+                + "WHERE e.code LIKE 'CAS-%' OR e.code LIKE 'TNG-%'";
+        assertThat(count("SELECT count(*) " + demoPlans)).isEqualTo(8);
+        assertThat(jdbc.queryForList("SELECT DISTINCT p.trigger_type " + demoPlans, String.class))
+                .containsExactlyInAnyOrder("CALENDAR", "METER", "MIXED");
+        assertThat(count("SELECT count(*) FROM plan_tasks t JOIN preventive_plans p ON p.id = t.plan_id "
+                + "JOIN equipment e ON e.id = p.equipment_id WHERE e.code LIKE 'CAS-%' OR e.code LIKE 'TNG-%'"))
+                .isGreaterThanOrEqualTo(24);
+        assertThat(count("""
+                SELECT count(*) FROM work_orders wo JOIN equipment e ON e.id = wo.equipment_id
+                WHERE wo.type = 'PREVENTIVE' AND wo.status = 'CLOSED' AND wo.actual_end IS NOT NULL
+                  AND (e.code LIKE 'CAS-%' OR e.code LIKE 'TNG-%')""")).isEqualTo(9);
+
+        // Échéances calculées (cache de tri) : un plan en retard, la vidange due dans 48 h de marche.
+        assertThat(jdbc.queryForObject("""
+                SELECT p.next_due_date < CURRENT_DATE FROM preventive_plans p JOIN equipment e ON e.id = p.equipment_id
+                WHERE e.code = 'CAS-PRS-02'""", Boolean.class)).isTrue();
+        assertThat(jdbc.queryForObject("""
+                SELECT p.next_due_meter_value - m.current_value FROM preventive_plans p
+                JOIN meters m ON m.id = p.meter_id JOIN equipment e ON e.id = p.equipment_id WHERE e.code = 'CAS-CMP-01'
+                """, java.math.BigDecimal.class)).isEqualByComparingTo("48");
+
+        // Compteurs reliés à la télémétrie du simulateur, seuil de température sur les presses.
+        Map<String, Object> temperature = jdbc.queryForMap("""
+                SELECT m.telemetry_key, m.alert_high FROM meters m JOIN equipment e ON e.id = m.equipment_id
+                WHERE e.code = 'CAS-PRS-01' AND m.name = 'Température'""");
+        assertThat(temperature.get("telemetry_key")).isEqualTo("temperature");
+        assertThat((java.math.BigDecimal) temperature.get("alert_high")).isEqualByComparingTo("60");
+        assertThat(count("""
+                SELECT count(*) FROM meters m JOIN equipment e ON e.id = m.equipment_id
+                WHERE e.code = 'TNG-ROB-01' AND m.telemetry_key IN ('runHours', 'cycles')""")).isEqualTo(2);
+    }
+
+    @Test
     void seederIsIdempotent() {
         ApplicationArguments noArgs = new DefaultApplicationArguments();
         seeder.run(noArgs);
