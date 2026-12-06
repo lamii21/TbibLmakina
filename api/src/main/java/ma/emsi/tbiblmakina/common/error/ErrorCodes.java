@@ -60,6 +60,12 @@ public final class ErrorCodes {
     public static final String LABOR_NOT_RUNNING = "LABOR_NOT_RUNNING";
     public static final String INVALID_TIME_RANGE = "INVALID_TIME_RANGE";
 
+    // Préventif, gammes et alertes (phase 4, ADR 0010 et 0011)
+    public static final String PLAN_METER_INVALID = "PLAN_METER_INVALID";
+    public static final String TASK_NOT_EDITABLE = "TASK_NOT_EDITABLE";
+    public static final String INVALID_ALERT_STATUS = "INVALID_ALERT_STATUS";
+    public static final String ALERT_ALREADY_HAS_WORK_REQUEST = "ALERT_ALREADY_HAS_WORK_REQUEST";
+
     private ErrorCodes() {
     }
 }
