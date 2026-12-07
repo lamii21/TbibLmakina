@@ -209,9 +209,19 @@ class DemoDataIT extends AbstractIntegrationTest {
                 SELECT count(*) FROM work_order_parts l JOIN work_orders wo ON wo.id = l.work_order_id
                 JOIN equipment e ON e.id = wo.equipment_id
                 WHERE e.code = 'CAS-PRS-02' AND wo.status = 'PLANNED' AND l.quantity_reserved > 0""")).isEqualTo(2);
-        // Classes ABC calculées sur la consommation des 12 derniers mois.
-        assertThat(jdbc.queryForList("SELECT DISTINCT abc_class " + demoParts, String.class))
-                .containsExactlyInAnyOrder("A", "B", "C");
+        // Classes ABC calculées sur la consommation des 12 derniers mois. Le classement porte sur toutes
+        // les pièces de la base (partagée avec les autres tests) : on vérifie que chaque pièce de démo est
+        // classée et qu'une pièce plus consommée n'a jamais une classe moins bonne.
+        assertThat(count("SELECT count(*) " + demoParts + " AND p.abc_class IS NULL")).isZero();
+        assertThat(count("""
+                WITH v AS (
+                    SELECT p.id, p.abc_class, COALESCE((
+                        SELECT sum(CASE m.type WHEN 'ISSUE' THEN m.quantity ELSE -m.quantity END * m.unit_cost)
+                        FROM stock_movements m WHERE m.part_id = p.id AND m.type IN ('ISSUE', 'RETURN')
+                          AND m.occurred_at >= now() - interval '365 days'), 0) AS consumed
+                    FROM parts p WHERE p.warehouse IN ('MAG-CAS', 'MAG-TNG'))
+                SELECT count(*) FROM v a JOIN v b ON a.consumed > b.consumed AND a.abc_class > b.abc_class
+                """)).isZero();
     }
 
     @Test
