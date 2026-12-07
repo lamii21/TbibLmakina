@@ -487,7 +487,7 @@ class DemoStockSeeder {
                         requested_by, sent_by, sent_at, unit_price, received_by, received_at, received_quantity, notes,
                         created_at, updated_at)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """, r.id, numbers.nextPurchaseRequestNumber(), r.partId, r.supplierId, r.quantity, r.status,
+                    """, r.id, numbers.nextPurchaseRequestNumber(r.createdAt), r.partId, r.supplierId, r.quantity, r.status,
                     r.automatic, r.requestedBy, r.sentAt == null ? null : storekeeper, ts(r.sentAt), r.unitPrice,
                     received ? storekeeper : null, ts(received ? r.receivedAt : null), received ? r.quantity : null,
                     r.notes, ts(r.createdAt), ts(updated));

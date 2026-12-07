@@ -245,7 +245,7 @@ class DemoHistorySeeder {
                     equipment_stopped, observed_at, symptom_code_id, source, status, reviewed_by, reviewed_at,
                     created_at, updated_at)
                 VALUES (?, ?, ?, ?, ?, ?, true, ?, ?, 'QR', 'CONVERTED', ?, ?, ?, ?)
-                """, request, numbers.nextWorkRequestNumber(), equipment, site.operator(), f.request(), f.urgency(),
+                """, request, numbers.nextWorkRequestNumber(stop.plus(2, ChronoUnit.MINUTES)), equipment, site.operator(), f.request(), f.urgency(),
                 ts(stop), code("SYMPTOM", f.symptom()), site.manager(), ts(stop.plus(10, ChronoUnit.MINUTES)),
                 ts(stop.plus(2, ChronoUnit.MINUTES)), ts(stop.plus(10, ChronoUnit.MINUTES)));
 
@@ -257,7 +257,7 @@ class DemoHistorySeeder {
                     symptom_code_id, cause_code_id, remedy_code_id, action_report, loto_required, loto_completed_at,
                     loto_completed_by, created_by, closed_by, closed_at, created_at, updated_at)
                 VALUES (?, ?, ?, ?, 'CORRECTIVE', ?, 'CLOSED', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, wo, numbers.nextWorkOrderNumber(), equipment, request, f.urgency(), f.title(),
+                """, wo, numbers.nextWorkOrderNumber(created), equipment, request, f.urgency(), f.title(),
                 ts(stop.plus(15, ChronoUnit.MINUTES)), (f.minMinutes() + f.maxMinutes()) / 2, ts(stop), ts(restart),
                 ts(start), ts(end), code("SYMPTOM", f.symptom()), code("CAUSE", f.cause()), code("REMEDY", f.remedy()),
                 f.report(), critical, critical ? ts(start) : null, critical ? lead : null, site.manager(),
@@ -370,7 +370,7 @@ class DemoHistorySeeder {
                     planned_start, estimated_minutes, actual_start, actual_end, meter_value_at_completion,
                     action_report, created_by, closed_by, closed_at, created_at, updated_at)
                 VALUES (?, ?, ?, 'PREVENTIVE', 'MEDIUM', 'CLOSED', ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?)
-                """, wo, numbers.nextWorkOrderNumber(), plan.equipment(), plan.name(), plan.id(), ts(start), minutes,
+                """, wo, numbers.nextWorkOrderNumber(created), plan.equipment(), plan.name(), plan.id(), ts(start), minutes,
                 ts(start), ts(end), meterValue, "Gamme réalisée sans anomalie.", site.manager(), ts(closed),
                 ts(created), ts(closed));
         assign(wo, technician, true);

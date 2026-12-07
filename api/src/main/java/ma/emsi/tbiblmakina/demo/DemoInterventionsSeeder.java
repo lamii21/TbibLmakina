@@ -177,7 +177,7 @@ public class DemoInterventionsSeeder {
                             equipment_stopped, observed_at, symptom_code_id, source, status, reviewed_by, reviewed_at,
                             rejection_reason, created_at, updated_at)
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'QR', ?, ?, ?, ?, ?, ?)
-                        """, id, numbers.nextWorkRequestNumber(), equipment(equipmentCode), requester, description,
+                        """, id, numbers.nextWorkRequestNumber(observedAt.plus(2, ChronoUnit.MINUTES)), equipment(equipmentCode), requester, description,
                 urgency, stopped, ts(observedAt), symptom == null ? null : codes.get("SYMPTOM:" + symptom), status,
                 reviewer, reviewer == null ? null : ts(observedAt.plus(10, ChronoUnit.MINUTES)), rejectionReason,
                 ts(observedAt.plus(2, ChronoUnit.MINUTES)), ts(observedAt.plus(10, ChronoUnit.MINUTES)));
@@ -198,7 +198,7 @@ public class DemoInterventionsSeeder {
                             planned_start, estimated_minutes, downtime_start, downtime_end, actual_start, actual_end,
                             loto_required, created_by, created_at, updated_at)
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                        """, id, numbers.nextWorkOrderNumber(), equipment, workRequest, type, priority, status, title,
+                        """, id, numbers.nextWorkOrderNumber(created), equipment, workRequest, type, priority, status, title,
                 ts(plannedStart), estimatedMinutes, ts(downtimeStart), ts(downtimeEnd), ts(actualStart), ts(actualEnd),
                 critical, createdBy, ts(created), ts(now));
         jdbc.update("""

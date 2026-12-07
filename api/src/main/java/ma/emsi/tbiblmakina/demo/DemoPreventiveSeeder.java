@@ -213,7 +213,7 @@ class DemoPreventiveSeeder {
                     planned_start, estimated_minutes, actual_start, actual_end, meter_value_at_completion,
                     action_report, created_by, closed_by, closed_at, created_at, updated_at)
                 VALUES (?, ?, ?, 'PREVENTIVE', 'MEDIUM', 'CLOSED', ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?)
-                """, id, numbers.nextWorkOrderNumber(), equipment(equipmentCode), title, planId, ts(start), minutes,
+                """, id, numbers.nextWorkOrderNumber(created), equipment(equipmentCode), title, planId, ts(start), minutes,
                 ts(start), ts(end), meterValue, "Gamme réalisée sans anomalie.", manager, ts(closed), ts(created),
                 ts(closed));
         if (technician != null) {

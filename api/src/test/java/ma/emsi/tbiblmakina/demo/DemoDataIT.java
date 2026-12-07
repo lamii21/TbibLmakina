@@ -152,6 +152,22 @@ class DemoDataIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void numbersCarryTheYearOfTheirCreationDate() {
+        // AAAA de OT-AAAA-NNNNNN / DI-… / DA-… = année de created_at dans le fuseau de l'organisation,
+        // y compris pour l'historique de référence qui remonte à l'année précédente.
+        String mismatch = """
+                SELECT count(*) FROM %s x %s
+                WHERE substring(x.number from 4 for 4)::int
+                      <> extract(year from x.created_at AT TIME ZONE (SELECT timezone FROM organization LIMIT 1))""";
+        String demoEquipment = "JOIN equipment e ON e.id = x.equipment_id AND (e.code LIKE 'CAS-%' OR e.code LIKE 'TNG-%')";
+        assertThat(count("SELECT count(*) FROM work_orders x " + demoEquipment)).isGreaterThanOrEqualTo(60);
+        assertThat(count(mismatch.formatted("work_orders", demoEquipment))).isZero();
+        assertThat(count(mismatch.formatted("work_requests", demoEquipment))).isZero();
+        assertThat(count(mismatch.formatted("purchase_requests",
+                "JOIN parts p ON p.id = x.part_id AND p.warehouse IN ('MAG-CAS', 'MAG-TNG')"))).isZero();
+    }
+
+    @Test
     void seedsTheStockConsistentWithItsLedger() {
         String demoParts = "FROM parts p WHERE p.warehouse IN ('MAG-CAS', 'MAG-TNG')";
         assertThat(count("SELECT count(*) " + demoParts)).isEqualTo(40);
