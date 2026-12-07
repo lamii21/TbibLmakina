@@ -98,6 +98,11 @@ public final class PartDtos {
     public record CompatibleEquipment(UUID id, String code, String name, String family) {
     }
 
+    /** Réservation d'une pièce par un OT ouvert (choix de l'OT source d'un transfert d'urgence). */
+    public record PartReservation(UUID workOrderId, String number, String status, String title, Instant plannedStart,
+            String equipmentCode, String equipmentName, BigDecimal quantityReserved) {
+    }
+
     /** Pièce compatible vue depuis la fiche équipement. */
     public record EquipmentPartResponse(UUID id, String reference, String name, PartCategory category, String unit,
             BigDecimal quantityAvailable, boolean belowMinimum) {

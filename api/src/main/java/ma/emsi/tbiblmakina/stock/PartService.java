@@ -196,6 +196,25 @@ public class PartService {
 
     // ---- Équipements compatibles ----
 
+    /** OT ouverts qui réservent la pièce, les plus proches d'abord. */
+    @Transactional(readOnly = true)
+    public List<PartDtos.PartReservation> reservations(UUID partId) {
+        find(partId);
+        return jdbc.query("""
+                SELECT wo.id, wo.number, wo.status, wo.title, wo.planned_start, e.code, e.name, l.quantity_reserved
+                FROM work_order_parts l
+                JOIN work_orders wo ON wo.id = l.work_order_id
+                JOIN equipment e ON e.id = wo.equipment_id
+                WHERE l.part_id = :part AND l.deleted_at IS NULL AND l.quantity_reserved > 0
+                  AND wo.deleted_at IS NULL AND wo.status NOT IN ('CLOSED', 'CANCELLED')
+                ORDER BY wo.planned_start NULLS LAST, wo.number
+                """, new org.springframework.jdbc.core.namedparam.MapSqlParameterSource("part", partId),
+                (rs, i) -> new PartDtos.PartReservation(rs.getObject("id", UUID.class), rs.getString("number"),
+                        rs.getString("status"), rs.getString("title"),
+                        rs.getTimestamp("planned_start") == null ? null : rs.getTimestamp("planned_start").toInstant(),
+                        rs.getString("code"), rs.getString("name"), rs.getBigDecimal("quantity_reserved")));
+    }
+
     @Transactional(readOnly = true)
     public List<CompatibleEquipment> equipment(UUID partId) {
         find(partId);
