@@ -42,6 +42,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class PartController {
 
     private final PartService partService;
+    private final ReorderPointService reorderPointService;
 
     @GetMapping("/api/parts")
     @PreAuthorize("hasAuthority('STOCK_READ')")
@@ -101,6 +102,13 @@ public class PartController {
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
         partService.delete(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/api/parts/{id}/reorder-point")
+    @PreAuthorize("hasAuthority('STOCK_READ')")
+    @Operation(summary = "Point de commande dynamique (EI-14) : formule, valeurs et quantité suggérée")
+    public ReorderPointService.ReorderPointResponse reorderPoint(@PathVariable UUID id) {
+        return reorderPointService.of(id);
     }
 
     @GetMapping("/api/parts/{id}/suppliers")
