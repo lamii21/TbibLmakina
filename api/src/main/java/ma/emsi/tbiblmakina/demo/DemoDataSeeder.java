@@ -40,8 +40,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Données de démonstration (profil Spring "demo") : une PME fictive marocaine, 2 sites,
- * 4 ateliers, 6 lignes, 40 équipements avec compteurs, 3 fournisseurs et 12 utilisateurs
- * couvrant les 6 rôles, puis les DI et OT de démonstration ({@link DemoInterventionsSeeder}).
+ * 4 ateliers, 6 lignes, 40 équipements avec compteurs, 6 fournisseurs et 12 utilisateurs
+ * couvrant les 6 rôles, puis les DI et OT de démonstration ({@link DemoInterventionsSeeder}), le
+ * préventif ({@link DemoPreventiveSeeder}), l'historique de référence de 12 mois
+ * ({@link DemoHistorySeeder}) et le stock ({@link DemoStockSeeder}).
  * Les opérateurs ont un matricule (OP-0001, OP-0002) et le PIN de démo. Idempotent : ne fait rien si une organisation existe déjà.
  *
  * <p>Tous les noms (entreprise, personnes, fournisseurs) sont fictifs. Les marques
@@ -66,6 +68,8 @@ public class DemoDataSeeder implements ApplicationRunner {
 
     private final DemoInterventionsSeeder interventionsSeeder;
     private final DemoPreventiveSeeder preventiveSeeder;
+    private final DemoHistorySeeder historySeeder;
+    private final DemoStockSeeder stockSeeder;
     private final Clock clock;
 
     @Value("${app.demo.password}")
@@ -111,9 +115,11 @@ public class DemoDataSeeder implements ApplicationRunner {
         userRepository.flush();
         int workOrderCount = interventionsSeeder.seed();
         int planCount = preventiveSeeder.seed();
+        int partCount = stockSeeder.seed(suppliers, historySeeder.seed());
 
         log.info("Données de démo insérées : 2 sites, 4 ateliers, {} lignes, {} équipements, {} utilisateurs, {} OT, "
-                + "{} plans préventifs.", lines.size(), equipmentCount, userCount, workOrderCount, planCount);
+                + "{} plans préventifs, {} OT d'historique, {} pièces.", lines.size(), equipmentCount, userCount,
+                workOrderCount, planCount, DemoHistorySeeder.size(), partCount);
     }
 
     private Area workshop(Site site, String code, String name) {
@@ -130,6 +136,9 @@ public class DemoDataSeeder implements ApplicationRunner {
                 {"MIS", "Maroc Industrie Services (démo)", "Casablanca", 5},
                 {"AHY", "Atlas Hydraulique et Pneumatique (démo)", "Mohammedia", 10},
                 {"TAU", "Tanger Automation (démo)", "Tanger", 14},
+                {"RDM", "Roulements du Maroc (démo)", "Casablanca", 7},
+                {"LUB", "Lubrifiants Atlas (démo)", "Mohammedia", 4},
+                {"SED", "Souss Électro Distribution (démo)", "Agadir", 12},
         };
         for (Object[] row : rows) {
             UUID id = UuidV7.generate();

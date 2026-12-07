@@ -104,7 +104,7 @@ class DemoDataIT extends AbstractIntegrationTest {
         assertThat(count("""
                 SELECT count(*) FROM work_orders wo JOIN equipment e ON e.id = wo.equipment_id
                 WHERE wo.type = 'PREVENTIVE' AND wo.status = 'CLOSED' AND wo.actual_end IS NOT NULL
-                  AND (e.code LIKE 'CAS-%' OR e.code LIKE 'TNG-%')""")).isEqualTo(9);
+                  AND (e.code LIKE 'CAS-%' OR e.code LIKE 'TNG-%')""")).isEqualTo(9 + 20);
 
         // Échéances calculées (cache de tri) : un plan en retard, la vidange due dans 48 h de marche.
         assertThat(jdbc.queryForObject("""
@@ -124,6 +124,94 @@ class DemoDataIT extends AbstractIntegrationTest {
         assertThat(count("""
                 SELECT count(*) FROM meters m JOIN equipment e ON e.id = m.equipment_id
                 WHERE e.code = 'TNG-ROB-01' AND m.telemetry_key IN ('runHours', 'cycles')""")).isEqualTo(2);
+    }
+
+    @Test
+    void seedsTheReferenceHistory() {
+        String history = """
+                FROM work_orders wo JOIN equipment e ON e.id = wo.equipment_id
+                WHERE wo.status = 'CLOSED' AND wo.actual_end < now() - interval '14 days'
+                  AND (e.code LIKE 'CAS-%' OR e.code LIKE 'TNG-%')""";
+        // + 7 réalisations du DemoPreventiveSeeder de plus de 14 jours.
+        assertThat(count("SELECT count(*) " + history)).isEqualTo(DemoHistorySeeder.size() + 7);
+        // Correctifs : issus d'une DI « machine à l'arrêt », arrêt horodaté et codés.
+        assertThat(count("SELECT count(*) " + history + """
+                 AND wo.type = 'CORRECTIVE' AND wo.work_request_id IS NOT NULL AND wo.downtime_start IS NOT NULL
+                 AND wo.downtime_end > wo.actual_end AND wo.actual_start > wo.downtime_start
+                 AND wo.symptom_code_id IS NOT NULL AND wo.cause_code_id IS NOT NULL AND wo.remedy_code_id IS NOT NULL
+                 AND EXISTS (SELECT 1 FROM work_order_labor l WHERE l.work_order_id = wo.id)""")).isEqualTo(31);
+        // Préventifs sans arrêt.
+        assertThat(count("SELECT count(*) " + history + " AND wo.type = 'PREVENTIVE' AND wo.downtime_start IS NOT NULL"))
+                .isZero();
+        // Machines à problème en tête du Pareto des pannes.
+        assertThat(jdbc.queryForList("""
+                SELECT e.code FROM work_orders wo JOIN equipment e ON e.id = wo.equipment_id
+                WHERE wo.type = 'CORRECTIVE' AND wo.status = 'CLOSED' AND (e.code LIKE 'CAS-%' OR e.code LIKE 'TNG-%')
+                GROUP BY e.code ORDER BY count(*) DESC, e.code LIMIT 3""", String.class))
+                .containsExactly("CAS-PRS-02", "TNG-CNV-02", "CAS-TRN-03");
+    }
+
+    @Test
+    void seedsTheStockConsistentWithItsLedger() {
+        String demoParts = "FROM parts p WHERE p.warehouse IN ('MAG-CAS', 'MAG-TNG')";
+        assertThat(count("SELECT count(*) " + demoParts)).isEqualTo(40);
+        assertThat(count("SELECT count(*) FROM suppliers WHERE name LIKE '%(démo)'")).isEqualTo(6);
+        assertThat(count("SELECT count(*) " + demoParts
+                + " AND NOT EXISTS (SELECT 1 FROM equipment_parts ep WHERE ep.part_id = p.id)")).isZero();
+        // Le cache de chaque pièce est égal à la somme de son journal, jamais négatif.
+        assertThat(count("SELECT count(*) " + demoParts + """
+                 AND p.quantity_on_hand <> (SELECT COALESCE(sum(CASE WHEN m.type = 'ISSUE' THEN -m.quantity
+                                                ELSE m.quantity END), 0)
+                                            FROM stock_movements m WHERE m.part_id = p.id)""")).isZero();
+        assertThat(count("SELECT count(DISTINCT m.type) FROM stock_movements m JOIN parts p ON p.id = m.part_id "
+                + "WHERE p.warehouse IN ('MAG-CAS', 'MAG-TNG')")).isEqualTo(4);
+        // Toute sortie de la démo est sur un OT et valorisée au PMP du moment (> 0).
+        assertThat(count("""
+                SELECT count(*) FROM stock_movements m JOIN parts p ON p.id = m.part_id
+                WHERE p.warehouse IN ('MAG-CAS', 'MAG-TNG') AND m.type = 'ISSUE'
+                  AND (m.work_order_id IS NULL OR m.unit_cost <= 0)""")).isZero();
+        assertThat(count("SELECT count(*) FROM stock_movements m JOIN parts p ON p.id = m.part_id "
+                + "WHERE p.warehouse IN ('MAG-CAS', 'MAG-TNG') AND m.occurred_at < now() - interval '330 days'"))
+                .isPositive();
+
+        // Trois pièces sous le seuil, chacune avec sa demande ouverte : une envoyée, deux brouillons automatiques.
+        assertThat(jdbc.queryForList("SELECT p.reference " + demoParts
+                + " AND p.min_stock > 0 AND p.quantity_on_hand - p.quantity_reserved < p.min_stock ORDER BY p.reference",
+                String.class)).containsExactly("CRR-SPA-1250", "FLT-SEP-GA22", "FLX-HP-DN12");
+        assertThat(jdbc.queryForList("""
+                SELECT p.reference || ':' || r.status || ':' || r.auto_generated FROM purchase_requests r
+                JOIN parts p ON p.id = r.part_id WHERE p.warehouse IN ('MAG-CAS', 'MAG-TNG')
+                  AND r.status IN ('DRAFT', 'SENT') ORDER BY p.reference""", String.class))
+                .containsExactly("CRR-SPA-1250:DRAFT:true", "FLT-SEP-GA22:SENT:false", "FLX-HP-DN12:DRAFT:true");
+        assertThat(count("""
+                SELECT count(*) FROM purchase_requests r JOIN parts p ON p.id = r.part_id
+                WHERE p.warehouse IN ('MAG-CAS', 'MAG-TNG') AND r.status = 'RECEIVED'
+                  AND NOT EXISTS (SELECT 1 FROM stock_movements m WHERE m.purchase_request_id = r.id
+                                  AND m.type = 'RECEIPT')""")).isZero();
+
+        // Scénario Playwright : graisse de broche, 4 en stock, seuil 3, aucune réservation ni demande ouverte.
+        Map<String, Object> grease = jdbc.queryForMap("""
+                SELECT quantity_on_hand, quantity_reserved, min_stock,
+                    (SELECT count(*) FROM purchase_requests r WHERE r.part_id = p.id AND r.status IN ('DRAFT', 'SENT'))
+                        AS open_requests
+                FROM parts p WHERE reference = 'GRS-BRO-400'""");
+        assertThat((java.math.BigDecimal) grease.get("quantity_on_hand")).isEqualByComparingTo("4");
+        assertThat((java.math.BigDecimal) grease.get("quantity_reserved")).isEqualByComparingTo("0");
+        assertThat((java.math.BigDecimal) grease.get("min_stock")).isEqualByComparingTo("3");
+        assertThat(((Number) grease.get("open_requests")).longValue()).isZero();
+        assertThat(count("""
+                SELECT count(*) FROM equipment_parts ep JOIN parts p ON p.id = ep.part_id
+                JOIN equipment e ON e.id = ep.equipment_id WHERE p.reference = 'GRS-BRO-400' AND e.code = 'CAS-TRN-03'"""))
+                .isEqualTo(1);
+
+        // Réservations sur l'OT planifié de la presse 250 t, sans faire passer les pièces sous le seuil.
+        assertThat(count("""
+                SELECT count(*) FROM work_order_parts l JOIN work_orders wo ON wo.id = l.work_order_id
+                JOIN equipment e ON e.id = wo.equipment_id
+                WHERE e.code = 'CAS-PRS-02' AND wo.status = 'PLANNED' AND l.quantity_reserved > 0""")).isEqualTo(2);
+        // Classes ABC calculées sur la consommation des 12 derniers mois.
+        assertThat(jdbc.queryForList("SELECT DISTINCT abc_class " + demoParts, String.class))
+                .containsExactlyInAnyOrder("A", "B", "C");
     }
 
     @Test
