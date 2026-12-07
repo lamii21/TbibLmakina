@@ -53,11 +53,11 @@ class EquipmentHistoryIT extends EquipmentTestSupport {
                 VALUES (?, ?, ?, ?, ?, 150)""", UuidV7.generate(), assigned, technician.getId(),
                 ts("2026-11-10T09:00:00Z"), ts("2026-11-10T11:00:00Z"));
         UUID part = UuidV7.generate();
-        jdbc.update("INSERT INTO parts (id, reference, name, unit_price) VALUES (?, ?, 'Joint de vérin', 80)",
+        jdbc.update("INSERT INTO parts (id, reference, name, average_unit_cost) VALUES (?, ?, 'Joint de vérin', 80)",
                 part, "J-" + part.toString().substring(24));
         jdbc.update("""
-                INSERT INTO stock_movements (id, part_id, type, quantity, work_order_id, performed_by, occurred_at)
-                VALUES (?, ?, 'OUT', 2, ?, ?, ?)""", UuidV7.generate(), part, assigned, technician.getId(),
+                INSERT INTO stock_movements (id, part_id, type, quantity, unit_cost, work_order_id, performed_by, occurred_at)
+                VALUES (?, ?, 'ISSUE', 2, 80, ?, ?, ?)""", UuidV7.generate(), part, assigned, technician.getId(),
                 ts("2026-11-10T09:30:00Z"));
 
         // OT 2 : non affecté au technicien.

@@ -45,9 +45,9 @@ public class EquipmentHistoryService {
                              WHERE l.work_order_id = wo.id AND l.deleted_at IS NULL AND l.finished_at IS NOT NULL), 0)
                        AS labor_cost,
                    COALESCE((SELECT SUM(CASE sm.type WHEN 'RETURN' THEN -1 ELSE 1 END * sm.quantity
-                                        * COALESCE(sm.unit_cost, p.unit_price))
-                             FROM stock_movements sm JOIN parts p ON p.id = sm.part_id
-                             WHERE sm.work_order_id = wo.id AND sm.type IN ('OUT', 'RETURN')
+                                        * sm.unit_cost)
+                             FROM stock_movements sm
+                             WHERE sm.work_order_id = wo.id AND sm.type IN ('ISSUE', 'RETURN')
                                AND sm.deleted_at IS NULL), 0) AS parts_cost
             FROM work_orders wo
             WHERE wo.equipment_id = :equipmentId AND wo.deleted_at IS NULL
@@ -70,12 +70,12 @@ public class EquipmentHistoryService {
     private static final String PART_CONSUMPTIONS = """
             SELECT sm.id, sm.occurred_at, sm.type, p.reference, p.name,
                    CASE sm.type WHEN 'RETURN' THEN -sm.quantity ELSE sm.quantity END AS quantity,
-                   CASE sm.type WHEN 'RETURN' THEN -1 ELSE 1 END * sm.quantity * COALESCE(sm.unit_cost, p.unit_price)
+                   CASE sm.type WHEN 'RETURN' THEN -1 ELSE 1 END * sm.quantity * sm.unit_cost
                        AS cost
             FROM stock_movements sm
             JOIN work_orders wo ON wo.id = sm.work_order_id
             JOIN parts p ON p.id = sm.part_id
-            WHERE wo.equipment_id = :equipmentId AND sm.type IN ('OUT', 'RETURN')
+            WHERE wo.equipment_id = :equipmentId AND sm.type IN ('ISSUE', 'RETURN')
               AND sm.deleted_at IS NULL AND wo.deleted_at IS NULL
               AND (CAST(:from AS timestamptz) IS NULL OR sm.occurred_at >= :from)
               AND (CAST(:to AS timestamptz) IS NULL OR sm.occurred_at < :to)

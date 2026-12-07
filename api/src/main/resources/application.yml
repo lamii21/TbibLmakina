@@ -117,6 +117,14 @@ app:
     inbox-retention: 1h
     sweep-grace: 10s
     zone: Africa/Casablanca
+  # Stock (EF-30 à EF-34, ADR 0013) : classement ABC recalculé chaque nuit.
+  stock:
+    abc-cron: ${STOCK_ABC_CRON:0 30 2 * * *}
+    # Point de commande dynamique (EI-14) : fenêtre de consommation, délai par défaut si le
+    # fournisseur n'en a pas, période couverte par une commande.
+    consumption-window-days: ${STOCK_CONSUMPTION_WINDOW_DAYS:90}
+    default-lead-time-days: ${STOCK_DEFAULT_LEAD_TIME_DAYS:14}
+    order-cycle-days: ${STOCK_ORDER_CYCLE_DAYS:30}
   demo:
     # Mot de passe commun des comptes de démo (profil "demo"), documenté dans le README.
     password: ${DEMO_PASSWORD:Demo@2026!}

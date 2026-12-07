@@ -156,7 +156,20 @@ public class WorkOrderMapper {
                         FROM work_order_tasks WHERE work_order_id = ? AND deleted_at IS NULL""",
                         (rs, i) -> new TaskProgress(rs.getLong("total"), rs.getLong("done"), rs.getLong("out_of_range")),
                         wo.getId()),
-                wo.getMeterValueAtCompletion());
+                wo.getMeterValueAtCompletion(),
+                partsCost(wo));
+    }
+
+    /** Coût des pièces de l'OT (EF-33) : chaque sortie au PMP du moment, chaque retour au coût des sorties. */
+    private java.math.BigDecimal partsCost(WorkOrder wo) {
+        if (!CurrentUser.has(Permission.KPI_READ_ALL) && !CurrentUser.has(Permission.KPI_READ_STOCK)) {
+            return null;
+        }
+        return jdbc.queryForObject("""
+                SELECT ROUND(COALESCE(SUM(CASE type WHEN 'ISSUE' THEN 1 ELSE -1 END * quantity * unit_cost), 0), 2)
+                FROM stock_movements
+                WHERE work_order_id = ? AND type IN ('ISSUE', 'RETURN') AND deleted_at IS NULL""",
+                java.math.BigDecimal.class, wo.getId());
     }
 
     private PreventivePlanRef preventivePlan(WorkOrder wo) {

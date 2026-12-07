@@ -64,6 +64,25 @@ public class SecurityConfig {
                         .hasAuthority(Permission.REFERENTIAL_MANAGE.name())
                         .requestMatchers(HttpMethod.DELETE, "/api/sites/**", "/api/areas/**", "/api/failure-codes/**")
                         .hasAuthority(Permission.REFERENTIAL_MANAGE.name())
+                        // Stock (EF-30) : catalogue et fournisseurs en écriture pour le magasinier.
+                        .requestMatchers(HttpMethod.POST, "/api/parts/**", "/api/suppliers/**")
+                        .hasAuthority(Permission.STOCK_WRITE.name())
+                        .requestMatchers(HttpMethod.PUT, "/api/parts/**", "/api/suppliers/**")
+                        .hasAuthority(Permission.STOCK_WRITE.name())
+                        .requestMatchers(HttpMethod.DELETE, "/api/parts/**", "/api/suppliers/**")
+                        .hasAuthority(Permission.STOCK_WRITE.name())
+                        // Mouvements (EF-31) : entrée STOCK_WRITE, inventaire STOCK_VALIDATE, sortie et retour STOCK_ISSUE.
+                        .requestMatchers(HttpMethod.POST, "/api/stock/receipts").hasAuthority(Permission.STOCK_WRITE.name())
+                        .requestMatchers(HttpMethod.POST, "/api/stock/adjustments")
+                        .hasAuthority(Permission.STOCK_VALIDATE.name())
+                        .requestMatchers(HttpMethod.POST, "/api/work-orders/*/parts/issues", "/api/work-orders/*/parts/returns")
+                        .hasAuthority(Permission.STOCK_ISSUE.name())
+                        // Demandes d'achat (EF-32) : brouillon STOCK_WRITE, envoi / réception / annulation STOCK_VALIDATE.
+                        .requestMatchers(HttpMethod.POST, "/api/purchase-requests/*/send", "/api/purchase-requests/*/receive",
+                                "/api/purchase-requests/*/cancel")
+                        .hasAuthority(Permission.STOCK_VALIDATE.name())
+                        .requestMatchers(HttpMethod.POST, "/api/purchase-requests").hasAuthority(Permission.STOCK_WRITE.name())
+                        .requestMatchers(HttpMethod.PUT, "/api/purchase-requests/**").hasAuthority(Permission.STOCK_WRITE.name())
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))

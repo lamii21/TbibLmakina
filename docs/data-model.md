@@ -10,6 +10,13 @@
 > - V9 : `users.employee_number` (matricule, unique parmi les comptes actifs), `pin_hash` (Argon2id), `pin_updated_at`, `pin_failed_attempts` et `pin_locked_until` (verrouillage distinct de celui du mot de passe), contrainte « pas de PIN sans matricule » ; `refresh_tokens.auth_method` (`PASSWORD` / `PIN`), ADR 0008 ;
 > - V10 : tables `lockout_checklist_items` (modèle de consignation, 5 étapes standard insérées) et `work_order_lockout_steps` (copie sur l'OT), colonne `work_orders.loto_completed_by`, table `notifications`, index de la charge par technicien et des arrêts ouverts, ADR 0009.
 
+> **V13 (phase 5, module Stock)** : vocabulaire aligné sur le module, sans nouvelle table (ADR 0013).
+> - `parts` : `unit_price` devient `average_unit_cost` (PMP, `numeric(14,4)`) ; `location` est remplacé par `warehouse` / `aisle` / `bin` et `critical` par `criticality` (A/B/C) ; ajout de `category`, `safety_stock`, `photo_attachment_id` et du cache `quantity_reserved` ;
+> - `stock_movements` : types `RECEIPT` / `ISSUE` / `RETURN` / `ADJUSTMENT` (au lieu de `IN` / `OUT`), `unit_cost` obligatoire en `numeric(14,4)` ;
+> - `purchase_requests` : statuts `DRAFT` / `SENT` / `RECEIVED` / `CANCELLED`, `approved_*` renommés `sent_*`, colonnes de réception et d'annulation, une seule demande ouverte par pièce ;
+> - `work_order_parts` : une ligne par pièce et par OT, `unit_cost` supprimé (le coût est celui des mouvements) ;
+> - notifications `STOCK_BELOW_MINIMUM` et `WORK_ORDER_RESERVATION_TRANSFERRED`.
+
 Conventions communes (non répétées dans les diagrammes) : sauf exceptions signalées, chaque table porte aussi
 `created_at timestamptz`, `updated_at timestamptz`, `version bigint` et `deleted_at timestamptz`.
 
@@ -266,8 +273,7 @@ erDiagram
         uuid work_order_id FK
         uuid part_id FK
         numeric quantity_reserved "EF-33"
-        numeric quantity_consumed
-        numeric unit_cost "figé"
+        numeric quantity_consumed "cache des sorties nettes"
     }
 
     work_requests |o--o| work_orders : "transformée en"
@@ -318,15 +324,21 @@ erDiagram
         varchar reference UK
         varchar name
         text description
-        varchar location "emplacement magasin"
+        varchar category "BEARING, BELT, FILTER..."
+        varchar warehouse "magasin"
+        varchar aisle "allée"
+        varchar bin "casier"
         varchar unit
-        numeric unit_price
+        numeric average_unit_cost "PMP, 4 décimales"
         numeric min_stock "seuil d'alerte EF-32"
+        numeric safety_stock "EI-14"
         numeric reorder_quantity
-        numeric quantity_on_hand "recalculé depuis les mouvements"
+        numeric quantity_on_hand "cache : somme des mouvements"
+        numeric quantity_reserved "cache : réservations des OT ouverts"
         char abc_class "A | B | C (EF-34)"
-        boolean critical
+        char criticality "A | B | C"
         uuid preferred_supplier_id FK
+        uuid photo_attachment_id FK
     }
     part_suppliers {
         uuid part_id PK
@@ -342,10 +354,10 @@ erDiagram
     stock_movements {
         uuid id PK
         uuid part_id FK
-        varchar type "IN | OUT | RETURN | ADJUSTMENT"
+        varchar type "RECEIPT | ISSUE | RETURN | ADJUSTMENT"
         numeric quantity "> 0, le sens vient du type ; seul ADJUSTMENT est signé"
-        numeric unit_cost
-        uuid work_order_id FK "nullable"
+        numeric unit_cost "prix d'achat, PMP du moment ou coût des sorties"
+        uuid work_order_id FK "ISSUE et RETURN"
         uuid purchase_request_id FK "nullable"
         uuid performed_by FK
         timestamptz occurred_at
@@ -357,11 +369,16 @@ erDiagram
         uuid part_id FK
         uuid supplier_id FK
         numeric quantity
-        varchar status "DRAFT | SUBMITTED | APPROVED | ORDERED | RECEIVED | CANCELLED"
+        varchar status "DRAFT | SENT | RECEIVED | CANCELLED"
         boolean auto_generated "seuil franchi"
+        numeric unit_price
         uuid requested_by FK
-        uuid approved_by FK
-        timestamptz approved_at
+        uuid sent_by FK
+        timestamptz sent_at
+        uuid received_by FK
+        timestamptz received_at
+        numeric received_quantity
+        timestamptz cancelled_at
     }
     audit_log {
         uuid id PK
@@ -390,7 +407,8 @@ erDiagram
 
 - `work_orders` : `downtime_end >= downtime_start`, `actual_end >= actual_start` (indispensables à MTBF/MTTR), OT préventif ⇒ `preventive_plan_id`, une DI donne au plus un OT.
 - `work_order_labor` : `finished_at > started_at` (`finished_at` NULL = chronomètre en cours).
-- `stock_movements` : une sortie (`OUT`) est toujours liée à un OT.
+- `stock_movements` : une sortie (`ISSUE`) et un retour (`RETURN`) sont toujours liés à un OT, un ajustement porte son motif, chaque mouvement est valorisé (`unit_cost` obligatoire).
+- `parts` : `quantity_on_hand >= 0` (filet de sécurité sous la règle du service), une seule demande d'achat ouverte par pièce (`uq_purchase_requests_open_part`), une ligne de réservation par pièce et par OT (`uq_work_order_parts`).
 - `preventive_plans` : champs obligatoires selon le déclencheur (calendrier / compteur / mixte).
 - `audit_log` : trigger qui refuse tout UPDATE ou DELETE.
 - Numéros lisibles `DI-`, `OT-`, `DA-` : séquences PostgreSQL dédiées (affichage uniquement).

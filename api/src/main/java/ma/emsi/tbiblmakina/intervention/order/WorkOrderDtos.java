@@ -192,7 +192,12 @@ public final class WorkOrderDtos {
             /** Avancement de la gamme opératoire (total 0 si l'OT n'en a pas). */
             TaskProgress tasks,
             /** OT préventif par compteur : valeur du compteur au passage DONE. */
-            BigDecimal meterValueAtCompletion) {
+            BigDecimal meterValueAtCompletion,
+            /**
+             * Coût des pièces consommées en MAD (sorties − retours, au coût de chaque mouvement,
+             * EF-33) ; visible seulement avec KPI_READ_ALL ou KPI_READ_STOCK.
+             */
+            BigDecimal partsCost) {
     }
 
     public record PreventivePlanRef(UUID id, String name) {

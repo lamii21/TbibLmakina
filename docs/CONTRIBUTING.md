@@ -142,6 +142,19 @@ Flyway s'exécute au démarrage de l'API. Nouvelle migration = nouveau fichier `
 - Alertes ([ADR 0011](adr/0011-alertes-de-seuil.md)) : droits des DI, aucune nouvelle permission ; au plus une alerte ouverte par compteur et par sens ; résolution automatique d'une alerte prise en compte avec une hystérésis de 2 unités.
 - Mosquitto refuse l'anonyme : comptes `api` (lecture) et `simulator` (publication + pilotage) générés par `infra/mosquitto/entrypoint.sh`. Ports 1883 et 9001 sur 127.0.0.1.
 
+### Stock (EF-30 à EF-34, EI-14)
+
+- Journal, PMP, réservations, seuil et demandes d'achat : [ADR 0013](adr/0013-stock-journal-pmp-reservations.md). Une quantité en stock n'est **jamais écrite directement** : tout mouvement passe par `StockLedger` (verrou pessimiste de la pièce), qui recalcule les caches `quantity_on_hand` et `quantity_reserved` à partir du journal. Un test qui vérifie un stock compare aussi au journal (`StockTestSupport.ledgerSum`).
+- Sortie limitée au disponible plus la réservation de l'OT (409 `INSUFFICIENT_STOCK`) ; technicien sur ses OT, magasinier sur tout OT ouvert ([ADR 0004](adr/0004-sorties-de-stock.md)) ; transfert de réservation d'urgence réservé à `STOCK_VALIDATE`, motif obligatoire.
+- Une seule demande d'achat ouverte par pièce (index unique partiel) ; la quantité automatique vient du point de commande dynamique (`ReorderCalculator`, classe pure, EI-14).
+- Coûts (PMP, valeur des sorties, `partsCost` de l'OT) visibles seulement avec `KPI_READ_ALL` ou `KPI_READ_STOCK`.
+
+### Historique de référence de la démo
+
+- `DemoHistorySeeder` (environ 50 OT clôturés sur 12 mois, graine fixe `DemoHistorySeeder.SEED`) et `DemoStockSeeder` (40 pièces, 12 mois de mouvements) constituent **l'historique de référence** du projet, utilisé par les indicateurs (phase 8) et l'IA (phase 9).
+- Le générateur de données de l'IA (phase 9) **étend** cet historique, avec la même graine et les mêmes équipements. Il ne crée pas d'historique concurrent. Ne changez pas la graine : modifier l'historique se fait dans une PR dédiée qui met à jour `DemoDataIT`.
+- Les machines à problème (CAS-PRS-02, TNG-CNV-02, CAS-TRN-03) doivent rester en tête du Pareto (`DemoDataIT.seedsTheReferenceHistory`).
+
 ### Synchronisation hors ligne (§7.1)
 
 - Champs simples : fusion champ par champ.
