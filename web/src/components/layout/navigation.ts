@@ -6,6 +6,7 @@ import {
   Factory,
   LayoutDashboard,
   ListChecks,
+  Siren,
   Lock,
   Package,
   TriangleAlert,
@@ -49,7 +50,8 @@ export const NAVIGATION: NavSection[] = [
         anyOf: ['WORK_ORDER_READ_ALL', 'WORK_ORDER_READ_ASSIGNED'],
       },
       { to: '/planning', labelKey: 'nav.planning', icon: CalendarRange, anyOf: ['WORK_ORDER_READ_ALL'] },
-      { to: '/preventive', labelKey: 'nav.preventive', icon: CalendarClock, anyOf: ['PREVENTIVE_READ'], comingSoon: true },
+      { to: '/preventive', labelKey: 'nav.preventive', icon: CalendarClock, anyOf: ['PREVENTIVE_READ'] },
+      { to: '/alerts', labelKey: 'nav.alerts', icon: Siren, anyOf: ['WORK_REQUEST_READ_ALL'] },
       { to: '/stock', labelKey: 'nav.stock', icon: Package, anyOf: ['STOCK_READ'], comingSoon: true },
       {
         to: '/kpi',
