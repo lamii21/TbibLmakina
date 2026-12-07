@@ -64,6 +64,13 @@ public class SecurityConfig {
                         .hasAuthority(Permission.REFERENTIAL_MANAGE.name())
                         .requestMatchers(HttpMethod.DELETE, "/api/sites/**", "/api/areas/**", "/api/failure-codes/**")
                         .hasAuthority(Permission.REFERENTIAL_MANAGE.name())
+                        // Stock (EF-30) : catalogue et fournisseurs en écriture pour le magasinier.
+                        .requestMatchers(HttpMethod.POST, "/api/parts/**", "/api/suppliers/**")
+                        .hasAuthority(Permission.STOCK_WRITE.name())
+                        .requestMatchers(HttpMethod.PUT, "/api/parts/**", "/api/suppliers/**")
+                        .hasAuthority(Permission.STOCK_WRITE.name())
+                        .requestMatchers(HttpMethod.DELETE, "/api/parts/**", "/api/suppliers/**")
+                        .hasAuthority(Permission.STOCK_WRITE.name())
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))

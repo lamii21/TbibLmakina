@@ -60,6 +60,11 @@ public class AttachmentUploadService {
         return store("work-orders/" + workOrderId, file, kind, null, workOrderId);
     }
 
+    /** Photo d'une pièce du catalogue (EF-30) : rattachée par {@code parts.photo_attachment_id}. */
+    public Attachment storeForPart(UUID partId, MultipartFile file) {
+        return store("parts/" + partId, file, AttachmentKind.PHOTO, null, null);
+    }
+
     public SignedUrl signedUrl(Attachment attachment) {
         String url = fileStorage.signedGetUrl(attachment.getStorageKey(), storageProperties.signedUrlTtl(),
                 attachment.getFileName());

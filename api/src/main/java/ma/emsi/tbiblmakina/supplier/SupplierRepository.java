@@ -9,6 +9,10 @@ import org.springframework.data.repository.query.Param;
 
 public interface SupplierRepository extends JpaRepository<Supplier, UUID> {
 
+    boolean existsByNameIgnoreCase(String name);
+
+    boolean existsByNameIgnoreCaseAndIdNot(String name, UUID id);
+
     @Query("""
             select s from Supplier s
             where (:q is null or lower(s.name) like lower(concat('%', cast(:q as string), '%')))
