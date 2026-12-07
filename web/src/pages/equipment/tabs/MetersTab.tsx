@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react'
+import { Suspense, lazy, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { FileUp, Gauge, Loader2, Plus, Timer } from 'lucide-react'
+import { FileUp, Gauge, LineChart, Loader2, Plus, Radio, Settings2, Timer } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { useAuth } from '@/auth/useAuth'
@@ -18,13 +18,20 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
-import { metersApi } from '@/lib/endpoints'
+import { meterTelemetryApi, metersApi } from '@/lib/endpoints'
 import { errorMessage } from '@/lib/errors'
 import { formatDateTime, formatNumber, fromDateTimeLocalValue, toDateTimeLocalValue } from '@/lib/format'
 import { ApiError, type FieldError } from '@/lib/http'
 import type { Meter, MeterKind } from '@/lib/types'
+import { parseDecimal } from '@/lib/preventive'
 
-/** Onglet Compteurs (EF-06) : valeurs courantes, saisie de relevés, import CSV, historique. */
+// Recharts n'est chargé qu'à l'ouverture d'une courbe : il reste hors du bundle principal.
+const MeterChart = lazy(() => import('./MeterChart').then((m) => ({ default: m.MeterChart })))
+
+/**
+ * Onglet Compteurs (EF-06) : valeurs courantes, saisie de relevés, import CSV, historique, courbe
+ * et réglages de télémétrie (mesure MQTT reliée, seuils d'alerte d'une jauge : EI-15).
+ */
 export function MetersTab({ equipmentId }: { equipmentId: string }) {
   const { t, i18n } = useTranslation()
   const { hasPermission } = useAuth()
@@ -33,6 +40,8 @@ export function MetersTab({ equipmentId }: { equipmentId: string }) {
   const [readingFor, setReadingFor] = useState<Meter | null>(null)
   const [creating, setCreating] = useState(false)
   const [historyOf, setHistoryOf] = useState<string | null>(null)
+  const [chartOf, setChartOf] = useState<string | null>(null)
+  const [telemetryFor, setTelemetryFor] = useState<Meter | null>(null)
 
   const metersQuery = useQuery({ queryKey: ['equipment', equipmentId, 'meters'], queryFn: () => metersApi.list(equipmentId) })
   const lang = i18n.resolvedLanguage
@@ -74,6 +83,12 @@ export function MetersTab({ equipmentId }: { equipmentId: string }) {
                 </CardTitle>
                 <p className="text-xs text-muted-foreground">{t(`equipment.meters.kinds.${meter.kind}`)}</p>
               </div>
+              {canManage && (
+                <Button size="sm" variant="ghost" aria-label={t('equipment.meters.telemetry.edit', { name: meter.name })}
+                  title={t('equipment.meters.telemetry.title')} onClick={() => setTelemetryFor(meter)}>
+                  <Settings2 className="size-4" aria-hidden />
+                </Button>
+              )}
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
               <p className="text-3xl font-semibold text-brand-navy" dir="ltr">
@@ -85,6 +100,25 @@ export function MetersTab({ equipmentId }: { equipmentId: string }) {
                   ? t('equipment.meters.lastReading', { date: formatDateTime(meter.lastReadingAt, lang) })
                   : t('equipment.meters.noReading')}
               </p>
+              {(meter.telemetryKey || meter.alertLow !== null || meter.alertHigh !== null) && (
+                <ul className="flex flex-col gap-1 text-xs text-muted-foreground">
+                  {meter.telemetryKey && (
+                    <li className="flex items-center gap-1">
+                      <Radio className="size-3.5" aria-hidden />
+                      {t('equipment.meters.telemetry.linked')} <bdi dir="ltr" className="font-mono">{meter.telemetryKey}</bdi>
+                    </li>
+                  )}
+                  {(meter.alertLow !== null || meter.alertHigh !== null) && (
+                    <li>
+                      {t('equipment.meters.telemetry.thresholds')} :{' '}
+                      <bdi dir="ltr">
+                        {meter.alertLow !== null ? formatNumber(meter.alertLow, lang) : '—'} …{' '}
+                        {meter.alertHigh !== null ? formatNumber(meter.alertHigh, lang) : '—'} {meter.unit}
+                      </bdi>
+                    </li>
+                  )}
+                </ul>
+              )}
               <div className="flex flex-wrap gap-2">
                 {canRecord && (
                   <Button size="sm" variant="accent" onClick={() => setReadingFor(meter)}>
@@ -95,7 +129,17 @@ export function MetersTab({ equipmentId }: { equipmentId: string }) {
                   onClick={() => setHistoryOf(historyOf === meter.id ? null : meter.id)}>
                   {t('equipment.meters.history')}
                 </Button>
+                <Button size="sm" variant="outline" aria-expanded={chartOf === meter.id}
+                  onClick={() => setChartOf(chartOf === meter.id ? null : meter.id)}>
+                  <LineChart className="size-4" aria-hidden />
+                  {t('equipment.meters.chart.show')}
+                </Button>
               </div>
+              {chartOf === meter.id && (
+                <Suspense fallback={<Loader2 className="size-5 animate-spin text-muted-foreground" aria-label={t('common.loading')} />}>
+                  <MeterChart meter={meter} />
+                </Suspense>
+              )}
               {historyOf === meter.id && <ReadingHistory meter={meter} />}
             </CardContent>
           </Card>
@@ -106,6 +150,9 @@ export function MetersTab({ equipmentId }: { equipmentId: string }) {
         <ReadingDialog meter={readingFor} equipmentId={equipmentId} onClose={() => setReadingFor(null)} />
       )}
       {creating && <MeterDialog equipmentId={equipmentId} onClose={() => setCreating(false)} />}
+      {telemetryFor && (
+        <TelemetryDialog meter={telemetryFor} equipmentId={equipmentId} onClose={() => setTelemetryFor(null)} />
+      )}
     </div>
   )
 }
@@ -261,6 +308,88 @@ function MeterDialog({ equipmentId, onClose }: { equipmentId: string; onClose: (
             {t('common.cancel')}
           </Button>
           <Button type="submit" form="meter-form" disabled={!valid || save.isPending}>
+            {t('common.save')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+const TELEMETRY_KEY = /^[a-zA-Z][a-zA-Z0-9_]{0,31}$/
+
+/** Réglages de télémétrie : clé MQTT reçue du simulateur ou d'un capteur, seuils d'une jauge. */
+function TelemetryDialog({ meter, equipmentId, onClose }: { meter: Meter; equipmentId: string; onClose: () => void }) {
+  const { t } = useTranslation()
+  const queryClient = useQueryClient()
+  const [key, setKey] = useState(meter.telemetryKey ?? '')
+  const [low, setLow] = useState(meter.alertLow === null ? '' : String(meter.alertLow))
+  const [high, setHigh] = useState(meter.alertHigh === null ? '' : String(meter.alertHigh))
+  const [error, setError] = useState<string | undefined>()
+  const gauge = meter.kind === 'GAUGE'
+  const lowValue = parseDecimal(low)
+  const highValue = parseDecimal(high)
+  const keyError = key.trim() && !TELEMETRY_KEY.test(key.trim()) ? 'equipment.meters.telemetry.keyInvalid' : undefined
+  const lowError = Number.isNaN(lowValue) ? 'validation.number' : undefined
+  const highError = Number.isNaN(highValue)
+    ? 'validation.number'
+    : lowValue !== null && highValue !== null && !Number.isNaN(lowValue) && lowValue >= highValue
+      ? 'equipment.meters.telemetry.order'
+      : undefined
+  const valid = !keyError && !lowError && !highError
+
+  const save = useMutation({
+    mutationFn: () =>
+      meterTelemetryApi.update(meter.id, {
+        telemetryKey: key.trim() || null,
+        alertLow: gauge ? lowValue : null,
+        alertHigh: gauge ? highValue : null,
+        version: meter.version,
+      }),
+    onSuccess: () => {
+      toast.success(t('equipment.meters.telemetry.saved'))
+      void queryClient.invalidateQueries({ queryKey: ['equipment', equipmentId, 'meters'] })
+      onClose()
+    },
+    onError: (e) => setError(e instanceof ApiError && e.code === 'CODE_ALREADY_USED'
+      ? 'equipment.meters.telemetry.keyUsed' : e instanceof ApiError ? `errors.${e.code}` : 'errors.network'),
+  })
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent closeLabel={t('common.close')}>
+        <DialogHeader>
+          <DialogTitle>{t('equipment.meters.telemetry.edit', { name: meter.name })}</DialogTitle>
+          <DialogDescription>{t('equipment.meters.telemetry.hint')}</DialogDescription>
+        </DialogHeader>
+        <form id="telemetry-form" className="grid gap-4 sm:grid-cols-2" noValidate onSubmit={(event) => {
+          event.preventDefault()
+          if (valid) save.mutate()
+        }}>
+          <FormField id="telemetryKey" label={t('equipment.meters.telemetry.key')} className="sm:col-span-2"
+            hint={t('equipment.meters.telemetry.keyHint')} error={keyError ?? error}>
+            <Input dir="ltr" maxLength={32} className="font-mono" value={key} onChange={(event) => {
+              setKey(event.target.value)
+              setError(undefined)
+            }} />
+          </FormField>
+          {gauge && (
+            <>
+              <FormField id="alertLow" label={`${t('equipment.meters.telemetry.low')} (${meter.unit})`} error={lowError}>
+                <Input inputMode="decimal" dir="ltr" value={low} onChange={(event) => setLow(event.target.value)} />
+              </FormField>
+              <FormField id="alertHigh" label={`${t('equipment.meters.telemetry.high')} (${meter.unit})`} error={highError}>
+                <Input inputMode="decimal" dir="ltr" value={high} onChange={(event) => setHigh(event.target.value)} />
+              </FormField>
+            </>
+          )}
+        </form>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
+          <Button type="submit" form="telemetry-form" disabled={!valid || save.isPending}>
+            {save.isPending && <Loader2 className="size-4 animate-spin" aria-hidden />}
             {t('common.save')}
           </Button>
         </DialogFooter>

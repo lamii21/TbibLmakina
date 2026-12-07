@@ -55,6 +55,12 @@ describe('notificationTarget', () => {
     expect(notificationTarget({ ...base, type: 'WORK_ORDER_ASSIGNED', entityType: 'WorkOrder', entityId: 'wo1' }, false))
       .toBe('/work-orders/wo1')
   })
+  it("ouvre l'OT préventif généré et la page des alertes (phase 4)", () => {
+    expect(notificationTarget({ ...base, type: 'PREVENTIVE_WORK_ORDER_GENERATED', entityType: 'WorkOrder', entityId: 'wo2' }, false))
+      .toBe('/work-orders/wo2')
+    expect(notificationTarget({ ...base, type: 'ALERT_RAISED', entityType: 'Alert', entityId: 'al1' }, false))
+      .toBe('/alerts?open=al1')
+  })
 })
 
 it('formate une durée avec des unités traduites', () => {

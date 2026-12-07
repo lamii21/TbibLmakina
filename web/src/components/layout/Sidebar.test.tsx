@@ -37,6 +37,13 @@ describe('Sidebar', () => {
     expect(screen.getByRole('link', { name: 'Équipements' })).toHaveAttribute('href', '/equipment')
   })
 
+  it('ouvre le préventif et les alertes (phase 4) selon la matrice des droits', () => {
+    renderWithProviders(<Sidebar />, { user: fakeUser(['TECHNICIAN'], TECHNICIAN_PERMISSIONS) })
+
+    expect(screen.getByRole('link', { name: 'Préventif' })).toHaveAttribute('href', '/preventive')
+    expect(screen.getByRole('link', { name: 'Alertes' })).toHaveAttribute('href', '/alerts')
+  })
+
   it("réduit le menu de l'opérateur à ses demandes d'intervention", () => {
     renderWithProviders(<Sidebar />, { user: fakeUser(['OPERATOR'], OPERATOR_PERMISSIONS) })
 
@@ -44,5 +51,6 @@ describe('Sidebar', () => {
     expect(screen.queryByText('Ordres de travail')).not.toBeInTheDocument()
     expect(screen.queryByText('Stock')).not.toBeInTheDocument()
     expect(screen.queryByText('Indicateurs')).not.toBeInTheDocument()
+    expect(screen.queryByText('Alertes')).not.toBeInTheDocument()
   })
 })

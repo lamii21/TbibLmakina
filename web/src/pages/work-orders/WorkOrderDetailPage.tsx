@@ -16,6 +16,7 @@ import { LaborTab } from './tabs/LaborTab'
 import { LockoutTab } from './tabs/LockoutTab'
 import { PhotosTab } from './tabs/PhotosTab'
 import { ReportTab } from './tabs/ReportTab'
+import { RoutineTab } from './tabs/RoutineTab'
 import { SummaryTab } from './tabs/SummaryTab'
 import { workOrderKey } from './useWorkOrderMutation'
 
@@ -27,7 +28,7 @@ export interface WorkOrderRights {
   execute: boolean
 }
 
-const TABS = ['summary', 'report', 'labor', 'photos', 'lockout', 'history'] as const
+const TABS = ['summary', 'routine', 'report', 'labor', 'photos', 'lockout', 'history'] as const
 type Tab = (typeof TABS)[number]
 
 /** Ordre d'affichage des boutons de transition : dans le sens du cycle de vie. */
@@ -43,7 +44,7 @@ export function WorkOrderDetailPage() {
   const query = useQuery({ queryKey: workOrderKey(id), queryFn: () => workOrdersApi.get(id) })
 
   const tabParam = params.get('tab') as Tab | null
-  const tab: Tab = tabParam && TABS.includes(tabParam) ? tabParam : 'summary'
+  const requestedTab: Tab = tabParam && TABS.includes(tabParam) ? tabParam : 'summary'
   const setTab = (next: string) => {
     const nextParams = new URLSearchParams(params)
     nextParams.set('tab', next)
@@ -63,6 +64,8 @@ export function WorkOrderDetailPage() {
   }
 
   const detail: WorkOrderDetail = query.data
+  const hasRoutine = detail.tasks.total > 0
+  const tab: Tab = requestedTab === 'routine' && !hasRoutine ? 'summary' : requestedTab
   const order = detail.summary
   const assigned = !!user && order.assignees.some((a) => a.id === user.id)
   const rights: WorkOrderRights = {
@@ -95,6 +98,18 @@ export function WorkOrderDetailPage() {
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList aria-label={t('workOrders.tabs.label')}>
           <TabsTrigger value="summary">{t('workOrders.tabs.summary')}</TabsTrigger>
+          {hasRoutine && (
+            <TabsTrigger value="routine">
+              {t('workOrders.tabs.routine')}
+              <span className="text-xs text-muted-foreground" dir="ltr">
+                {detail.tasks.done}/{detail.tasks.total}
+              </span>
+              {detail.tasks.outOfRange > 0 && (
+                <span className="size-2 rounded-full bg-destructive"
+                  aria-label={t('workOrders.routine.outOfRangeCount', { count: detail.tasks.outOfRange })} />
+              )}
+            </TabsTrigger>
+          )}
           <TabsTrigger value="report">{t('workOrders.tabs.report')}</TabsTrigger>
           <TabsTrigger value="labor">{t('workOrders.tabs.labor')}</TabsTrigger>
           <TabsTrigger value="photos">{t('workOrders.tabs.photos')}</TabsTrigger>
@@ -107,6 +122,7 @@ export function WorkOrderDetailPage() {
           <TabsTrigger value="history">{t('workOrders.tabs.history')}</TabsTrigger>
         </TabsList>
         <TabsContent value="summary"><SummaryTab detail={detail} rights={rights} /></TabsContent>
+        {hasRoutine && <TabsContent value="routine"><RoutineTab detail={detail} rights={rights} /></TabsContent>}
         <TabsContent value="report"><ReportTab key={order.id} detail={detail} rights={rights} /></TabsContent>
         <TabsContent value="labor"><LaborTab detail={detail} rights={rights} /></TabsContent>
         <TabsContent value="photos"><PhotosTab detail={detail} rights={rights} /></TabsContent>

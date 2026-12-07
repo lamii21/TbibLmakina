@@ -44,7 +44,8 @@
     "comingSoon": "Bientôt",
     "planning": "Planning",
     "failureCodes": "Codes de panne",
-    "lockoutChecklist": "Consignation"
+    "lockoutChecklist": "Consignation",
+    "alerts": "Alertes"
   },
   "roles": {
     "ADMIN": "Administrateur",
@@ -202,8 +203,13 @@
       "LABOR_RUNNING": "Arrêtez les chronomètres en cours avant de terminer.",
       "LABOR_REQUIRED": "Saisissez le temps passé avant de terminer.",
       "RESTART_TIME_REQUIRED": "Indiquez l'heure de remise en marche de la machine.",
-      "COMMENT_REQUIRED": "Un commentaire est obligatoire."
-    }
+      "COMMENT_REQUIRED": "Un commentaire est obligatoire.",
+      "TASKS_INCOMPLETE": "Complétez toutes les étapes de la gamme opératoire avant de terminer."
+    },
+    "PLAN_METER_INVALID": "Le compteur doit être un compteur cumulatif du même équipement.",
+    "TASK_NOT_EDITABLE": "La gamme se remplit pendant l'exécution de l'OT (en cours ou en attente de pièce).",
+    "INVALID_ALERT_STATUS": "Cette alerte a déjà été prise en compte ou résolue.",
+    "ALERT_ALREADY_HAS_WORK_REQUEST": "Une demande d'intervention a déjà été créée depuis cette alerte."
   },
   "language": {
     "label": "Langue",
@@ -312,7 +318,8 @@
       "documents": "Documents",
       "meters": "Compteurs",
       "history": "Historique",
-      "qr": "QR code"
+      "qr": "QR code",
+      "preventive": "Préventif"
     },
     "labels": {
       "title": "Imprimer les étiquettes QR",
@@ -391,6 +398,36 @@
         "MaxLines": "plus de 5 000 relevés",
         "NotEmpty": "fichier vide",
         "Exists": "compteur introuvable pour cet équipement"
+      },
+      "chart": {
+        "show": "Courbe",
+        "title": "{{name}} ({{unit}})",
+        "range": "Période affichée",
+        "ranges": {
+          "24h": "24 h",
+          "7d": "7 jours",
+          "30d": "30 jours"
+        },
+        "empty": "Aucun relevé sur cette période.",
+        "high": "Seuil haut {{value}}",
+        "low": "Seuil bas {{value}}",
+        "average": "Moyenne",
+        "minMax": "Min – max"
+      },
+      "telemetry": {
+        "title": "Télémétrie et seuils",
+        "edit": "Télémétrie : {{name}}",
+        "hint": "Reliez le compteur à une mesure MQTT (simulateur ou capteur). Une jauge peut lever une alerte hors de ses seuils.",
+        "key": "Mesure MQTT",
+        "keyHint": "Exemples : runHours, cycles, temperature. Vide = aucune télémétrie.",
+        "keyInvalid": "Une lettre puis des lettres, chiffres ou « _ » (32 caractères au plus).",
+        "keyUsed": "Un autre compteur de cet équipement reçoit déjà cette mesure.",
+        "low": "Seuil bas",
+        "high": "Seuil haut",
+        "order": "Le seuil haut doit être supérieur au seuil bas.",
+        "saved": "Réglages de télémétrie enregistrés",
+        "linked": "Télémétrie :",
+        "thresholds": "Seuils d'alerte"
       }
     },
     "history": {
@@ -433,7 +470,9 @@
     "types": {
       "WORK_REQUEST_CREATED": "{{number}} : panne signalée sur {{equipmentCode}}",
       "WORK_REQUEST_REJECTED": "{{number}} rejetée ({{equipmentCode}})",
-      "WORK_ORDER_ASSIGNED": "{{number}} vous est affecté : {{title}}"
+      "WORK_ORDER_ASSIGNED": "{{number}} vous est affecté : {{title}}",
+      "PREVENTIVE_WORK_ORDER_GENERATED": "{{number}} généré (préventif) : {{title}}",
+      "ALERT_RAISED": "Alerte {{equipmentCode}} : {{meterName}} à {{value}} {{unit}} (seuil {{threshold}})"
     }
   },
   "portal": {
@@ -632,7 +671,9 @@
       "workRequest": "Demande d'origine",
       "createdBy": "Créé par",
       "closedBy": "Clôturé par",
-      "externalCost": "Coût externe (MAD)"
+      "externalCost": "Coût externe (MAD)",
+      "preventivePlan": "Plan préventif",
+      "meterValueAtCompletion": "Compteur à la fin"
     },
     "kanban": {
       "label": "Tableau Kanban des ordres de travail",
@@ -675,7 +716,8 @@
       "labor": "Temps",
       "photos": "Photos et signature",
       "lockout": "Consignation",
-      "history": "Historique"
+      "history": "Historique",
+      "routine": "Gamme"
     },
     "downtime": {
       "title": "Temps d'arrêt machine",
@@ -752,6 +794,29 @@
       "label": "Historique des statuts",
       "to": "vers",
       "system": "Système"
+    },
+    "generatedBySystem": "Généré automatiquement",
+    "routine": {
+      "title": "Gamme opératoire",
+      "progress": "{{done}} / {{total}} étapes",
+      "outOfRangeCount_one": "{{count}} mesure hors seuil",
+      "outOfRangeCount_other": "{{count}} mesures hors seuil",
+      "notEditable": "La gamme se remplit quand l'OT est en cours (ou en attente de pièce).",
+      "readOnly": "Lecture seule : seul un technicien affecté ou le responsable remplit la gamme.",
+      "signalTitle": "Signaler : {{label}}",
+      "signalHint": "Crée une demande d'intervention sur l'équipement, reliée à cette étape.",
+      "signalCreated": "{{number}} créée",
+      "expected": "attendu",
+      "doneBy": "fait par {{name}} le {{date}}",
+      "done": "Fait",
+      "outOfRange": "Hors seuil",
+      "addPhoto": "Ajouter la photo",
+      "replacePhoto": "Remplacer la photo",
+      "addComment": "Commenter",
+      "editComment": "Modifier le commentaire",
+      "requestLink": "Demande",
+      "signal": "Créer une DI",
+      "comment": "Commentaire de l'étape « {{label}} »"
     }
   },
   "planning": {
@@ -809,5 +874,238 @@
     "add": "Ajouter une étape",
     "saved": "Modèle de consignation enregistré",
     "copyHint": "Le modèle est copié sur chaque nouvel OT d'un équipement critique : le modifier ne change pas les OT existants."
+  },
+  "preventive": {
+    "title": "Maintenance préventive",
+    "subtitle": "Plans, échéances et retards : chaque plan génère ses OT automatiquement.",
+    "create": "Nouveau plan",
+    "createTitle": "Nouveau plan préventif",
+    "editTitle": "Modifier le plan préventif",
+    "searchPlaceholder": "Rechercher un plan ou un équipement",
+    "empty": "Aucun plan ne correspond à ces filtres.",
+    "emptyEquipment": "Aucun plan préventif pour cet équipement.",
+    "saved": "Plan enregistré",
+    "created": "Plan créé",
+    "deleted": "Plan supprimé",
+    "deleteTitle": "Supprimer le plan ?",
+    "deleteConfirm": "Le plan « {{name}} » ne générera plus d'OT. Les OT déjà réalisés restent dans l'historique.",
+    "generate": "Générer l'OT maintenant",
+    "generateHint": "Crée l'OT préventif sans attendre l'échéance (jamais deux OT ouverts pour un plan).",
+    "generated": "{{number}} généré",
+    "alreadyOpen": "{{number}} est déjà ouvert pour ce plan",
+    "taskCount_one": "{{count}} étape",
+    "taskCount_other": "{{count}} étapes",
+    "every": {
+      "DAY_one": "Tous les jours",
+      "DAY_other": "Tous les {{count}} jours",
+      "WEEK_one": "Toutes les semaines",
+      "WEEK_other": "Toutes les {{count}} semaines",
+      "MONTH_one": "Tous les mois",
+      "MONTH_other": "Tous les {{count}} mois"
+    },
+    "everyMeter": "Toutes les {{value}} {{unit}}",
+    "firstReached": "{{calendar}} ou {{meter}}, le premier atteint",
+    "overdueDays_one": "en retard de {{count}} jour",
+    "overdueDays_other": "en retard de {{count}} jours",
+    "overdueMeter": "en retard de {{value}} {{unit}}",
+    "due": {
+      "overdue": "En retard",
+      "due": "À réaliser",
+      "soon": "Bientôt",
+      "ok": "À jour",
+      "inactive": "Inactif"
+    },
+    "reason": {
+      "CALENDAR": "Échéance calendaire",
+      "METER": "Échéance compteur"
+    },
+    "trigger": {
+      "CALENDAR": "Calendrier",
+      "METER": "Compteur",
+      "MIXED": "Mixte"
+    },
+    "triggerHint": {
+      "CALENDAR": "Tous les N jours, semaines ou mois",
+      "METER": "Toutes les N heures, cycles ou km",
+      "MIXED": "Le premier des deux atteint"
+    },
+    "unit": {
+      "DAY": "Jours",
+      "WEEK": "Semaines",
+      "MONTH": "Mois"
+    },
+    "taskType": {
+      "CHECK": "Contrôle",
+      "MEASURE": "Mesure",
+      "PHOTO": "Photo"
+    },
+    "filters": {
+      "allTriggers": "Tous les déclenchements",
+      "activity": "Activité",
+      "active": "Actifs",
+      "inactive": "Inactifs",
+      "all": "Tous",
+      "overdueOnly": "En retard seulement"
+    },
+    "fields": {
+      "name": "Plan",
+      "equipment": "Équipement",
+      "interval": "Périodicité",
+      "nextDue": "Prochaine échéance",
+      "state": "État",
+      "openWorkOrder": "OT ouvert",
+      "priority": "Priorité",
+      "trigger": "Déclenchement",
+      "meter": "Compteur",
+      "leadTime": "Anticipation (jours)",
+      "estimatedMinutes": "Durée estimée (min)",
+      "defaultTechnician": "Technicien par défaut",
+      "skills": "Compétences requises",
+      "startDate": "Date de départ",
+      "meterStartValue": "Valeur de départ du compteur",
+      "active": "Actif",
+      "reason": "Déclencheur",
+      "nextDueDate": "Échéance calendaire",
+      "nextDueMeter": "Échéance compteur",
+      "currentMeter": "Valeur actuelle",
+      "projected": "Date projetée (compteur)",
+      "rate": "Rythme d'usage",
+      "lastDone": "Dernière réalisation",
+      "lastDoneMeter": "Compteur à la dernière réalisation",
+      "lastGenerated": "Dernière génération",
+      "meterAtCompletion": "Compteur à la fin",
+      "description": "Description",
+      "intervalValue": "Tous les",
+      "intervalUnit": "Unité",
+      "meterInterval": "Intervalle compteur"
+    },
+    "leadTimeDays_one": "{{count}} jour avant",
+    "leadTimeDays_other": "{{count}} jours avant",
+    "ratePerDay": "{{value}} {{unit}} par jour (30 derniers jours)",
+    "yes": "Oui",
+    "no": "Non",
+    "sections": {
+      "general": "Informations",
+      "rule": "Règle de déclenchement",
+      "schedule": "Échéance",
+      "routine": "Gamme opératoire",
+      "history": "OT générés"
+    },
+    "routine": {
+      "empty": "Aucune étape. Ajoutez des contrôles, des mesures ou des photos.",
+      "hint": "Glissez les étapes pour changer leur ordre (ou Espace puis flèches au clavier). Une mesure hors seuil s'affiche en rouge sur l'OT.",
+      "dragInstructions": "Appuyez sur Espace pour saisir l'étape, flèches pour la déplacer, Espace pour la déposer, Échap pour annuler.",
+      "dragStart": "Étape {{position}} saisie.",
+      "dragOver": "Position {{position}}.",
+      "dragEnd": "Étape déposée en position {{position}}.",
+      "dragCancel": "Déplacement annulé.",
+      "add": {
+        "CHECK": "Contrôle",
+        "MEASURE": "Mesure",
+        "PHOTO": "Photo"
+      },
+      "drag": "Déplacer l'étape {{position}}",
+      "type": "Type de l'étape {{position}}",
+      "label": "Libellé de l'étape {{position}}",
+      "placeholder": {
+        "CHECK": "Ex. : vérifier le serrage des colliers",
+        "MEASURE": "Ex. : température du palier",
+        "PHOTO": "Ex. : photo du filtre déposé"
+      },
+      "minValue": "Minimum de l'étape {{position}}",
+      "maxValue": "Maximum de l'étape {{position}}",
+      "minValueShort": "Min",
+      "maxValueShort": "Max",
+      "unit": "Unité de l'étape {{position}}",
+      "unitShort": "Unité",
+      "moveUp": "Monter l'étape {{position}}",
+      "moveDown": "Descendre l'étape {{position}}",
+      "remove": "Supprimer l'étape {{position}}"
+    },
+    "noWorkOrders": "Aucun OT généré pour ce plan.",
+    "noTechnician": "Aucun (affectation par le responsable)",
+    "skillsHint": "Séparées par des virgules : électricité, hydraulique…",
+    "activeLabel": "Plan actif (génère des OT)",
+    "noCounter": "Cet équipement n'a aucun compteur cumulatif.",
+    "chooseMeter": "Choisir un compteur",
+    "meterStartHint": "Valeur de référence tant qu'aucune réalisation n'est enregistrée.",
+    "startDateHint": "Référence de la première échéance calendaire.",
+    "leadTimeHint": "L'OT est généré ce nombre de jours avant l'échéance.",
+    "errors": {
+      "required": "Champ obligatoire",
+      "positive": "Nombre entier positif attendu",
+      "meterRequired": "Choisissez un compteur",
+      "number": "Nombre invalide",
+      "leadTime": "Entre 0 et 365 jours",
+      "range": "Le minimum doit être inférieur ou égal au maximum"
+    },
+    "forecast": {
+      "title": "Calendrier de charge",
+      "subtitle": "Interventions préventives prévues sur 3 mois, avec la durée estimée par jour.",
+      "previous": "Mois précédent",
+      "next": "Mois suivant",
+      "today": "Aujourd'hui",
+      "site": "Site",
+      "allSites": "Tous les sites",
+      "total_one": "{{count}} intervention · {{duration}}",
+      "total_other": "{{count}} interventions · {{duration}}",
+      "dayLoad_one": "{{count}} intervention, {{duration}}",
+      "dayLoad_other": "{{count}} interventions, {{duration}}",
+      "nothing": "Aucune intervention prévue",
+      "late": "En retard",
+      "legend": "Charge du jour :",
+      "level1": "moins de 4 h",
+      "level2": "4 à 8 h",
+      "level3": "8 h et plus",
+      "dayTitle": "Interventions du {{date}}",
+      "pickDay": "Choisissez un jour",
+      "projected": "Prévision"
+    },
+    "atMeter": "à"
+  },
+  "alerts": {
+    "badge_one": "Alertes ({{count}} nouvelle)",
+    "badge_other": "Alertes ({{count}} nouvelles)",
+    "title": "Alertes de seuil",
+    "subtitle": "Mesures IoT sorties des seuils : prenez-les en compte ou créez une demande d'intervention.",
+    "acknowledged": "Alerte prise en compte",
+    "acknowledgedResolved": "Alerte prise en compte : la mesure est déjà revenue dans les seuils",
+    "fields": {
+      "equipment": "Équipement",
+      "measure": "Mesure",
+      "values": "Valeurs",
+      "status": "Statut",
+      "raisedAt": "Levée le",
+      "workRequest": "Demande"
+    },
+    "type": {
+      "THRESHOLD_HIGH": "Au-dessus du seuil",
+      "THRESHOLD_LOW": "En dessous du seuil"
+    },
+    "peak": "Pic",
+    "last": "Dernière",
+    "status": {
+      "NEW": "Nouvelle",
+      "ACKNOWLEDGED": "Prise en compte",
+      "RESOLVED": "Résolue"
+    },
+    "by": "par {{name}}",
+    "resolvedAt": "Résolue le {{date}}",
+    "acknowledge": "Prendre en compte",
+    "createRequest": "Créer une DI",
+    "filters": {
+      "open": "À traiter",
+      "all": "Toutes"
+    },
+    "emptyOpen": "Aucune alerte à traiter.",
+    "empty": "Aucune alerte.",
+    "requestCreated": "{{number}} créée",
+    "createRequestTitle": "Demande d'intervention : {{code}}",
+    "createRequestHint": "La demande est créée avec la source « IoT » et reliée à l'alerte."
+  },
+  "signalRequest": {
+    "descriptionHint": "Facultatif : sans texte, la mesure et le seuil sont repris.",
+    "machineStopped": "La machine est à l'arrêt",
+    "submit": "Créer la demande"
   }
 }

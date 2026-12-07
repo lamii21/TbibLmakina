@@ -11,7 +11,12 @@ import { UsersPage } from '@/pages/admin/UsersPage'
 import { EquipmentDetailPage } from '@/pages/equipment/EquipmentDetailPage'
 import { EquipmentFormPage } from '@/pages/equipment/EquipmentFormPage'
 import { EquipmentListPage } from '@/pages/equipment/EquipmentListPage'
+import { AlertsPage } from '@/pages/alerts/AlertsPage'
 import { PortalHomePage, QrPortalPage } from '@/pages/portal/PortalPages'
+import { ForecastPage } from '@/pages/preventive/ForecastPage'
+import { PlanDetailPage } from '@/pages/preventive/PlanDetailPage'
+import { PlanFormPage } from '@/pages/preventive/PlanFormPage'
+import { PreventivePlansPage } from '@/pages/preventive/PreventivePlansPage'
 import { PlanningPage } from '@/pages/work-orders/PlanningPage'
 import { WorkOrderDetailPage } from '@/pages/work-orders/WorkOrderDetailPage'
 import { WorkOrdersPage } from '@/pages/work-orders/WorkOrdersPage'
@@ -57,6 +62,12 @@ export function App() {
         <Route path="work-orders" element={<AnyOf permissions={['WORK_ORDER_READ_ALL', 'WORK_ORDER_READ_ASSIGNED']}><WorkOrdersPage /></AnyOf>} />
         <Route path="work-orders/:id" element={<AnyOf permissions={['WORK_ORDER_READ_ALL', 'WORK_ORDER_READ_ASSIGNED']}><WorkOrderDetailPage /></AnyOf>} />
         <Route path="planning" element={guard('WORK_ORDER_READ_ALL', <PlanningPage />)} />
+        <Route path="preventive" element={guard('PREVENTIVE_READ', <PreventivePlansPage />)} />
+        <Route path="preventive/forecast" element={guard('PREVENTIVE_READ', <ForecastPage />)} />
+        <Route path="preventive/new" element={guard('PREVENTIVE_WRITE', <PlanFormPage />)} />
+        <Route path="preventive/:id" element={guard('PREVENTIVE_READ', <PlanDetailPage />)} />
+        <Route path="preventive/:id/edit" element={guard('PREVENTIVE_WRITE', <PlanFormPage />)} />
+        <Route path="alerts" element={guard('WORK_REQUEST_READ_ALL', <AlertsPage />)} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

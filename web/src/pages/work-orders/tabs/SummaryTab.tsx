@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { techniciansApi, workOrdersApi } from '@/lib/endpoints'
-import { formatDateTime, fromDateTimeLocalValue, toDateTimeLocalValue } from '@/lib/format'
+import { formatDateTime, formatNumber, fromDateTimeLocalValue, toDateTimeLocalValue } from '@/lib/format'
 import { formatMinutes } from '@/lib/interventions'
 import type { WorkOrderDetail } from '@/lib/types'
 import { TechnicianPicker } from '../../work-requests/TechnicianPicker'
@@ -60,6 +60,9 @@ export function SummaryTab({ detail, rights }: { detail: WorkOrderDetail; rights
             ))}
             {row(t('equipment.fields.area'), order.equipment.areaName)}
             {row(t('workOrders.fields.type'), t(`workOrders.type.${order.type}`))}
+            {detail.preventivePlan && row(t('workOrders.fields.preventivePlan'), (
+              <Link to={`/preventive/${detail.preventivePlan.id}`} className="underline">{detail.preventivePlan.name}</Link>
+            ))}
             {row(t('workOrders.fields.priority'), <PriorityBadge priority={order.priority} />)}
             {row(t('workOrders.fields.plannedStart'), formatDateTime(order.plannedStart, lang))}
             {row(t('workOrders.fields.dueAt'), formatDateTime(order.dueAt, lang))}
@@ -71,7 +74,10 @@ export function SummaryTab({ detail, rights }: { detail: WorkOrderDetail; rights
                 {detail.workRequestNumber}
               </Link>
             ))}
-            {row(t('workOrders.fields.createdBy'), detail.createdBy?.name)}
+            {row(t('workOrders.fields.createdBy'), detail.createdBy?.name
+              ?? (detail.preventivePlan ? t('workOrders.generatedBySystem') : null))}
+            {detail.meterValueAtCompletion !== null && row(t('workOrders.fields.meterValueAtCompletion'),
+              <bdi dir="ltr">{formatNumber(detail.meterValueAtCompletion, lang)}</bdi>)}
             {detail.closedAt && row(t('workOrders.fields.closedBy'),
               `${detail.closedBy?.name ?? ''} · ${formatDateTime(detail.closedAt, lang)}`)}
             {detail.externalCost !== null && row(t('workOrders.fields.externalCost'), String(detail.externalCost))}

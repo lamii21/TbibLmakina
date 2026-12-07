@@ -21,6 +21,9 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    // Les tests d'interaction (userEvent) dépassent 5 s quand tous les fichiers tournent en parallèle
+    // sur un poste chargé (pile Docker, CI) : 15 s laissent la marge sans masquer un vrai blocage.
+    testTimeout: 15_000,
     // Les specs Playwright (e2e/) visent la pile Docker : `npm run e2e`, pas Vitest.
     exclude: [...configDefaults.exclude, 'e2e/**'],
   },

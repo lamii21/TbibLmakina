@@ -1,5 +1,8 @@
 import { apiFetch, apiFetchBlob, type TokenResponse } from './http'
 import type {
+  Alert,
+  AlertStatus,
+  AlertSummary,
   AppNotification,
   Area,
   Attachment,
@@ -14,23 +17,32 @@ import type {
   EquipmentTreeNode,
   FailureCode,
   FailureCodeType,
+  Forecast,
+  IntervalUnit,
   Lockout,
   LockoutChecklistItem,
   Me,
   Meter,
   MeterKind,
   MeterReading,
+  MeterSeries,
   PageResponse,
+  PlanDetail,
+  PlanSummary,
+  PlanWorkOrderRef,
   Priority,
   Role,
   RoleCode,
   Site,
   Supplier,
+  TaskType,
   Technician,
+  TriggerType,
   User,
   WorkOrderDetail,
   WorkOrderStatus,
   WorkOrderSummary,
+  WorkOrderTask,
   WorkOrderType,
   Workload,
   WorkRequest,
@@ -435,4 +447,156 @@ export const lockoutChecklistApi = {
   list: () => apiFetch<LockoutChecklistItem[]>('/api/admin/lockout-checklist'),
   replace: (items: LockoutItemPayload[]) =>
     apiFetch<LockoutChecklistItem[]>('/api/admin/lockout-checklist', { method: 'PUT', json: { items } }),
+}
+
+// --- Compteurs : télémétrie et courbe (ADR 0011, 0012) ---
+
+export interface MeterTelemetryPayload {
+  telemetryKey: string | null
+  alertLow: number | null
+  alertHigh: number | null
+  version: number
+}
+
+export const meterTelemetryApi = {
+  update: (id: string, payload: MeterTelemetryPayload) =>
+    apiFetch<Meter>(`/api/meters/${id}/telemetry`, { method: 'PUT', json: payload }),
+  series: (id: string, from: string, to: string, bucketMinutes?: number) =>
+    apiFetch<MeterSeries>(`/api/meters/${id}/readings/series`, { query: { from, to, bucketMinutes } }),
+}
+
+// --- Préventif (EF-20 à EF-24) ---
+
+export interface PlanSearch {
+  equipmentId?: string
+  triggerType?: TriggerType | ''
+  active?: boolean | null
+  overdue?: boolean | null
+  q?: string
+  page: number
+  size: number
+  sort: string
+}
+
+export interface PlanTaskPayload {
+  id?: string
+  type: TaskType
+  label: string
+  unit?: string | null
+  minValue?: number | null
+  maxValue?: number | null
+}
+
+export interface PlanPayload {
+  id?: string
+  equipmentId: string
+  name: string
+  description?: string | null
+  triggerType: TriggerType
+  intervalValue?: number | null
+  intervalUnit?: IntervalUnit | null
+  meterId?: string | null
+  meterInterval?: number | null
+  leadTimeDays: number
+  priority: Priority
+  estimatedMinutes?: number | null
+  requiredSkills: string[]
+  defaultTechnicianId?: string | null
+  startDate?: string | null
+  meterStartValue?: number | null
+  active: boolean
+  tasks: PlanTaskPayload[]
+  version?: number
+}
+
+export const preventiveApi = {
+  search: (params: PlanSearch) =>
+    apiFetch<PageResponse<PlanSummary>>('/api/preventive-plans', {
+      query: {
+        equipmentId: params.equipmentId,
+        triggerType: params.triggerType || undefined,
+        active: params.active ?? undefined,
+        overdue: params.overdue ?? undefined,
+        q: params.q,
+        page: params.page,
+        size: params.size,
+        sort: params.sort,
+      },
+    }),
+  forEquipment: (equipmentId: string) => apiFetch<PlanSummary[]>(`/api/equipment/${equipmentId}/preventive-plans`),
+  get: (id: string) => apiFetch<PlanDetail>(`/api/preventive-plans/${id}`),
+  workOrders: (id: string) => apiFetch<PlanWorkOrderRef[]>(`/api/preventive-plans/${id}/work-orders`),
+  create: (payload: PlanPayload) => apiFetch<PlanDetail>('/api/preventive-plans', { method: 'POST', json: payload }),
+  update: (id: string, payload: PlanPayload) =>
+    apiFetch<PlanDetail>(`/api/preventive-plans/${id}`, { method: 'PUT', json: payload }),
+  remove: (id: string) => apiFetch<void>(`/api/preventive-plans/${id}`, { method: 'DELETE' }),
+  generate: (id: string) =>
+    apiFetch<{ created: boolean; workOrder: PlanWorkOrderRef }>(`/api/preventive-plans/${id}/generate`, {
+      method: 'POST',
+    }),
+  forecast: (from: string, to: string, siteId?: string) =>
+    apiFetch<Forecast>('/api/preventive/forecast', { query: { from, to, siteId } }),
+}
+
+// --- Gamme opératoire d'un OT (EF-23) ---
+
+export interface TaskUpdatePayload {
+  checked?: boolean | null
+  measuredValue?: number | null
+  comment?: string | null
+  version: number
+}
+
+export interface SignalWorkRequestPayload {
+  id?: string
+  description?: string | null
+  urgency: Priority
+  equipmentStopped: boolean
+  source?: 'WEB' | 'MOBILE'
+}
+
+export const workOrderTasksApi = {
+  list: (workOrderId: string) => apiFetch<WorkOrderTask[]>(`/api/work-orders/${workOrderId}/tasks`),
+  update: (workOrderId: string, taskId: string, payload: TaskUpdatePayload) =>
+    apiFetch<WorkOrderTask>(`/api/work-orders/${workOrderId}/tasks/${taskId}`, { method: 'PUT', json: payload }),
+  photo: (workOrderId: string, taskId: string, file: Blob) =>
+    apiFetch<WorkOrderTask>(`/api/work-orders/${workOrderId}/tasks/${taskId}/photo`, {
+      method: 'POST',
+      form: uploadForm(file),
+    }),
+  workRequest: (workOrderId: string, taskId: string, payload: SignalWorkRequestPayload) =>
+    apiFetch<WorkRequest>(`/api/work-orders/${workOrderId}/tasks/${taskId}/work-request`, {
+      method: 'POST',
+      json: { ...payload, source: 'WEB' },
+    }),
+}
+
+// --- Alertes de seuil (EI-15, ADR 0011) ---
+
+export interface AlertSearch {
+  status?: AlertStatus[]
+  equipmentId?: string
+  siteId?: string
+  page: number
+  size: number
+  sort: string
+}
+
+export const alertsApi = {
+  search: (params: AlertSearch) =>
+    apiFetch<PageResponse<Alert>>('/api/alerts', {
+      query: {
+        status: params.status?.join(','),
+        equipmentId: params.equipmentId,
+        siteId: params.siteId,
+        page: params.page,
+        size: params.size,
+        sort: params.sort,
+      },
+    }),
+  summary: () => apiFetch<AlertSummary>('/api/alerts/summary'),
+  get: (id: string) => apiFetch<Alert>(`/api/alerts/${id}`),
+  acknowledge: (id: string) => apiFetch<Alert>(`/api/alerts/${id}/acknowledge`, { method: 'POST' }),
+  workRequest: (id: string, payload: Omit<SignalWorkRequestPayload, 'source'>) =>
+    apiFetch<WorkRequest>(`/api/alerts/${id}/work-request`, { method: 'POST', json: payload }),
 }

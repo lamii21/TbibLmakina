@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next'
 import type { StatusTone } from '@/components/StatusBadge'
 import type {
+  AlertStatus,
   AppNotification,
   FailureCodeRef,
   Priority,
@@ -21,6 +22,13 @@ export const WORK_REQUEST_STATUS_TONES: Record<WorkRequestStatus, StatusTone> = 
   ACCEPTED: 'info',
   REJECTED: 'neutral',
   CONVERTED: 'success',
+}
+
+/** Alertes de seuil (ADR 0011) : nouvelle en rouge, prise en compte en orange, résolue en vert. */
+export const ALERT_STATUS_TONES: Record<AlertStatus, StatusTone> = {
+  NEW: 'danger',
+  ACKNOWLEDGED: 'warning',
+  RESOLVED: 'success',
 }
 
 export const WORK_ORDER_STATUS_TONES: Record<WorkOrderStatus, StatusTone> = {
@@ -95,6 +103,7 @@ export const NOTIFICATION_POLL_MS = 30_000
 /** Page ouverte par un clic sur la notification. */
 export function notificationTarget(notification: AppNotification, operatorPortal: boolean): string {
   if (notification.entityType === 'WorkOrder') return `/work-orders/${notification.entityId}`
+  if (notification.entityType === 'Alert') return `/alerts?open=${notification.entityId}`
   if (operatorPortal) return '/portal'
   return `/work-requests?open=${notification.entityId}`
 }
