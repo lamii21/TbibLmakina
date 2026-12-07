@@ -77,6 +77,12 @@ public class SecurityConfig {
                         .hasAuthority(Permission.STOCK_VALIDATE.name())
                         .requestMatchers(HttpMethod.POST, "/api/work-orders/*/parts/issues", "/api/work-orders/*/parts/returns")
                         .hasAuthority(Permission.STOCK_ISSUE.name())
+                        // Demandes d'achat (EF-32) : brouillon STOCK_WRITE, envoi / réception / annulation STOCK_VALIDATE.
+                        .requestMatchers(HttpMethod.POST, "/api/purchase-requests/*/send", "/api/purchase-requests/*/receive",
+                                "/api/purchase-requests/*/cancel")
+                        .hasAuthority(Permission.STOCK_VALIDATE.name())
+                        .requestMatchers(HttpMethod.POST, "/api/purchase-requests").hasAuthority(Permission.STOCK_WRITE.name())
+                        .requestMatchers(HttpMethod.PUT, "/api/purchase-requests/**").hasAuthority(Permission.STOCK_WRITE.name())
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))

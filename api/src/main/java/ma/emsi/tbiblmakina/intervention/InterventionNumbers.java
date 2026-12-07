@@ -9,7 +9,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 /**
- * Numéros lisibles attribués par le serveur : DI-AAAA-NNNNNN et OT-AAAA-NNNNNN. L'année est celle
+ * Numéros lisibles attribués par le serveur : DI-AAAA-NNNNNN, OT-AAAA-NNNNNN et DA-AAAA-NNNNNN. L'année est celle
  * du fuseau de l'organisation ; le compteur (séquence PostgreSQL) est global, il ne repart pas à
  * zéro chaque année, ce qui garantit l'unicité même autour du 1er janvier.
  */
@@ -29,6 +29,11 @@ public class InterventionNumbers {
 
     public String nextWorkOrderNumber() {
         return format("OT", "work_order_number_seq");
+    }
+
+    /** Demande d'achat du module Stock (EF-32) : DA-AAAA-NNNNNN. */
+    public String nextPurchaseRequestNumber() {
+        return format("DA", "purchase_request_number_seq");
     }
 
     /** Fuseau de l'organisation (dates locales : numérotation, planning, charge). */
