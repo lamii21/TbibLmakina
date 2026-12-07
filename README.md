@@ -137,7 +137,10 @@ Au premier démarrage, le profil `demo` (actif par défaut) crée une PME **fict
 - 6 lignes de production ;
 - 40 équipements : presses, tours et centres CNC, compresseurs, convoyeurs, robots de soudure, four, groupe électrogène… ;
 - les 12 comptes ci-dessous ;
-- 7 demandes d'intervention et 8 ordres de travail couvrant tous les statuts, dont 2 OT planifiés sur des machines critiques (consignation à faire) et 12 codes de panne.
+- 7 demandes d'intervention et 8 ordres de travail couvrant tous les statuts, dont 2 OT planifiés sur des machines critiques (consignation à faire) et 14 codes de panne ;
+- 8 plans préventifs ;
+- un **historique de référence** de 12 mois : environ 50 OT clôturés (60 % de correctifs avec temps d'arrêt, 40 % de préventifs), générés à partir d'une graine fixe. Trois machines « à problème » (CAS-PRS-02, TNG-CNV-02, CAS-TRN-03) concentrent les pannes ;
+- 6 fournisseurs, 40 pièces détachées rattachées aux équipements et 12 mois de mouvements de stock. Trois pièces sont sous le seuil : le filtre séparateur attendu par l'OT en attente de pièce, avec une demande d'achat envoyée, et deux pièces avec un brouillon automatique.
 
 **Mot de passe commun à tous les comptes : `Demo@2026!`**
 
@@ -197,6 +200,7 @@ La CI GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) exé
 | 3b | Interventions (web) | EF-10 à EF-18, EI-07 | Portail opérateur `/q/<jeton>` (pavé PIN, DI en 3 écrans, mes demandes), boîte de réception des DI, liste et Kanban des OT (colonnes interdites grisées), planning semaine × technicien par glisser-déposer, fiche OT (rapport, temps, photos, signature, consignation, réouverture, historique), cloche de notifications, administration des codes de panne, du modèle de consignation et des PIN — en français et en arabe |
 | 4a | Préventif et IoT (API, simulateur) | EF-20 à EF-24, EI-15 | Plans préventifs (calendrier, compteur, mixte) et gammes (case à cocher, mesure avec seuils, photo), génération automatique des OT toutes les 15 min sans doublon, échéances et retards, charge prévisionnelle sur 3 mois, télémétrie MQTT (un relevé par minute, rétention 90 jours), alertes de température avec DI, simulateur de 10 machines (dérive, arrêt, mode accéléré) |
 | 4b | Préventif et IoT (web) | EF-20 à EF-24, EI-15 | Liste des plans (retards en rouge, OT ouvert), fiche (échéance calculée, rythme du compteur, OT générés, « générer maintenant »), formulaire avec éditeur de gamme par glisser-déposer (souris, tactile, clavier), calendrier de charge sur 3 mois, onglet Préventif de l'équipement, courbe des compteurs (bande min-max, seuils d'alerte) et réglages de télémétrie, page des alertes (prise en compte, DI depuis l'alerte) et pastille d'en-tête, gamme à remplir sur l'OT (mesure hors seuil en rouge, DI en un clic) — en français et en arabe |
+| 5a | Stock (API) | EF-30 à EF-34, EI-14 | Catalogue de pièces (catégorie, emplacement magasin/allée/casier, criticité, photo, fournisseurs avec délai et prix, équipements compatibles), journal des mouvements (entrée, sortie sur OT, retour, inventaire) avec stock jamais négatif sous accès concurrent, PMP recalculé à chaque entrée, réservations sur les OT et transfert d'urgence, coût des pièces imputé à l'OT et à l'équipement, alerte de seuil au magasinier et demande d'achat automatique unique (brouillon → envoyée → reçue), point de commande dynamique avec sa formule, valorisation et classes ABC |
 
 **Simulateur IoT** (profil Compose `iot`, activé par `COMPOSE_PROFILES=iot` dans `.env.example`) : 10 machines publient toutes les 5 s. Pilotage pendant une démo :
 
