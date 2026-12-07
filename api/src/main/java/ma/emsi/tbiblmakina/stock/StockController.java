@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Vues transverses du stock : alertes sous le seuil (EF-32). */
+/** Vues transverses du stock : alertes sous le seuil (EF-32), valorisation et classement ABC (EF-34). */
 @RestController
 @RequestMapping("/api/stock")
 @RequiredArgsConstructor
@@ -24,6 +24,21 @@ import org.springframework.web.bind.annotation.RestController;
 public class StockController {
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final StockAnalyticsService analytics;
+
+    @GetMapping("/valuation")
+    @PreAuthorize("hasAnyAuthority('KPI_READ_STOCK', 'KPI_READ_ALL')")
+    @Operation(summary = "Valorisation du stock au PMP, en MAD, par catégorie et par magasin (EF-34)")
+    public StockAnalyticsService.ValuationResponse valuation() {
+        return analytics.valuation();
+    }
+
+    @GetMapping("/abc")
+    @PreAuthorize("hasAnyAuthority('KPI_READ_STOCK', 'KPI_READ_ALL')")
+    @Operation(summary = "Classement ABC sur la valeur consommée des 12 derniers mois (80 % / 15 % / 5 %, EF-34)")
+    public StockAnalyticsService.AbcResponse abc() {
+        return analytics.abc();
+    }
 
     /** Pièce sous son seuil minimum, avec sa demande d'achat ouverte s'il y en a une. */
     public record StockAlert(UUID partId, String reference, String name, String unit, PartCategory category,

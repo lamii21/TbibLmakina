@@ -117,6 +117,9 @@ app:
     inbox-retention: 1h
     sweep-grace: 10s
     zone: Africa/Casablanca
+  # Stock (EF-30 à EF-34, ADR 0013) : classement ABC recalculé chaque nuit.
+  stock:
+    abc-cron: ${STOCK_ABC_CRON:0 30 2 * * *}
   demo:
     # Mot de passe commun des comptes de démo (profil "demo"), documenté dans le README.
     password: ${DEMO_PASSWORD:Demo@2026!}
