@@ -71,6 +71,12 @@ public class SecurityConfig {
                         .hasAuthority(Permission.STOCK_WRITE.name())
                         .requestMatchers(HttpMethod.DELETE, "/api/parts/**", "/api/suppliers/**")
                         .hasAuthority(Permission.STOCK_WRITE.name())
+                        // Mouvements (EF-31) : entrée STOCK_WRITE, inventaire STOCK_VALIDATE, sortie et retour STOCK_ISSUE.
+                        .requestMatchers(HttpMethod.POST, "/api/stock/receipts").hasAuthority(Permission.STOCK_WRITE.name())
+                        .requestMatchers(HttpMethod.POST, "/api/stock/adjustments")
+                        .hasAuthority(Permission.STOCK_VALIDATE.name())
+                        .requestMatchers(HttpMethod.POST, "/api/work-orders/*/parts/issues", "/api/work-orders/*/parts/returns")
+                        .hasAuthority(Permission.STOCK_ISSUE.name())
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))

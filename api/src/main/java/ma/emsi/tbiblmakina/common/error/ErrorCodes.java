@@ -66,6 +66,14 @@ public final class ErrorCodes {
     public static final String INVALID_ALERT_STATUS = "INVALID_ALERT_STATUS";
     public static final String ALERT_ALREADY_HAS_WORK_REQUEST = "ALERT_ALREADY_HAS_WORK_REQUEST";
 
+    // Stock (phase 5, ADR 0013)
+    public static final String INSUFFICIENT_STOCK = "INSUFFICIENT_STOCK";
+    public static final String RETURN_EXCEEDS_ISSUED = "RETURN_EXCEEDS_ISSUED";
+    public static final String WORK_ORDER_NOT_OPEN = "WORK_ORDER_NOT_OPEN";
+    public static final String INSUFFICIENT_RESERVATION = "INSUFFICIENT_RESERVATION";
+    public static final String PURCHASE_REQUEST_ALREADY_OPEN = "PURCHASE_REQUEST_ALREADY_OPEN";
+    public static final String INVALID_PURCHASE_REQUEST_TRANSITION = "INVALID_PURCHASE_REQUEST_TRANSITION";
+
     private ErrorCodes() {
     }
 }

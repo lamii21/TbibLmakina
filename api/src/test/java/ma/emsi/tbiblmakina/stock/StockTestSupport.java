@@ -15,6 +15,7 @@ import ma.emsi.tbiblmakina.user.User;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.ResultActions;
 
 /** Fixtures des tests d'intégration du module Stock (phase 5). */
 public abstract class StockTestSupport extends InterventionTestSupport {
@@ -51,6 +52,38 @@ public abstract class StockTestSupport extends InterventionTestSupport {
     protected JsonNode partState(User user, UUID partId) throws Exception {
         return json(mvc.perform(get("/api/parts/" + partId).header("Authorization", bearer(user)))
                 .andExpect(status().isOk()).andReturn());
+    }
+
+    protected ResultActions receive(User storekeeper, UUID partId, String quantity, String unitCost) throws Exception {
+        Map<String, Object> body = new HashMap<>();
+        body.put("partId", partId);
+        body.put("quantity", new BigDecimal(quantity));
+        body.put("unitCost", new BigDecimal(unitCost));
+        return mvc.perform(post("/api/stock/receipts").header("Authorization", bearer(storekeeper))
+                .contentType(MediaType.APPLICATION_JSON).content(toJson(body)));
+    }
+
+    protected ResultActions issue(User user, UUID workOrderId, UUID partId, String quantity, UUID id) throws Exception {
+        return workOrderMovement(user, workOrderId, "issues", partId, quantity, id);
+    }
+
+    protected ResultActions giveBack(User user, UUID workOrderId, UUID partId, String quantity) throws Exception {
+        return workOrderMovement(user, workOrderId, "returns", partId, quantity, null);
+    }
+
+    private ResultActions workOrderMovement(User user, UUID workOrderId, String kind, UUID partId, String quantity,
+            UUID id) throws Exception {
+        Map<String, Object> body = new HashMap<>();
+        body.put("id", id);
+        body.put("partId", partId);
+        body.put("quantity", new BigDecimal(quantity));
+        return mvc.perform(post("/api/work-orders/" + workOrderId + "/parts/" + kind)
+                .header("Authorization", bearer(user)).contentType(MediaType.APPLICATION_JSON).content(toJson(body)));
+    }
+
+    /** OT planifié affecté au technicien, sur un équipement neuf. */
+    protected UUID plannedWorkOrderFor(User manager, User technician) throws Exception {
+        return plannedWorkOrder(manager, equipment(manager, "B"), null, technician);
     }
 
     /** Somme signée des mouvements, recalculée en SQL (vérité de référence du stock). */
