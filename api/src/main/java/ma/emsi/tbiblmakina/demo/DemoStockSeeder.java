@@ -221,14 +221,16 @@ class DemoStockSeeder {
         insertPurchaseRequests();
         insertMovements();
         workOrderLines(consumptions);
-        jdbc.update("""
+        // Caches recalculés à partir du journal, pour les seules pièces de la démo (base partagée en test).
+        partIds.values().forEach(id -> jdbc.update("""
                 UPDATE parts p SET quantity_on_hand = COALESCE((
                     SELECT sum(CASE WHEN m.type = 'ISSUE' THEN -m.quantity ELSE m.quantity END)
                     FROM stock_movements m WHERE m.part_id = p.id AND m.deleted_at IS NULL), 0),
                     quantity_reserved = COALESCE((
                     SELECT sum(l.quantity_reserved) FROM work_order_parts l JOIN work_orders wo ON wo.id = l.work_order_id
                     WHERE l.part_id = p.id AND l.deleted_at IS NULL AND wo.status NOT IN ('CLOSED', 'CANCELLED')), 0)
-                """);
+                WHERE p.id = ?
+                """, id));
         finalAverage.forEach((reference, average) -> jdbc.update(
                 "UPDATE parts SET average_unit_cost = ? WHERE id = ?", average, partIds.get(reference)));
         notifications(crossings);
