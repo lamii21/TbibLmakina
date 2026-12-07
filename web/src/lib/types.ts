@@ -196,6 +196,30 @@ export interface Meter {
   currentValue: number | null
   lastReadingAt: string | null
   version: number
+  /** Mesure MQTT reliée (runHours, cycles, temperature), ADR 0012. */
+  telemetryKey: string | null
+  /** Seuils d'alerte d'une jauge (ADR 0011). */
+  alertLow: number | null
+  alertHigh: number | null
+}
+
+export interface MeterSeriesPoint {
+  t: string
+  /** Moyenne du pas (jauge) ou dernière valeur (compteur). */
+  value: number
+  min: number
+  max: number
+  count: number
+}
+
+export interface MeterSeries {
+  meterId: string
+  kind: MeterKind
+  unit: string
+  from: string
+  to: string
+  bucketMinutes: number
+  points: MeterSeriesPoint[]
 }
 
 export interface MeterReading {
@@ -206,6 +230,8 @@ export interface MeterReading {
   source: 'MANUAL' | 'CSV' | 'IOT'
   recordedBy: string | null
   createdAt: string
+  /** Maximum de la minute (relevé IoT agrégé d'une jauge). */
+  maxValue: number | null
 }
 
 export interface HistoryEvent {
@@ -254,9 +280,22 @@ export const MANUAL_WORK_ORDER_TYPES = ['CORRECTIVE', 'IMPROVEMENT', 'INSPECTION
 export const FAILURE_CODE_TYPES = ['SYMPTOM', 'CAUSE', 'REMEDY'] as const
 export type FailureCodeType = (typeof FAILURE_CODE_TYPES)[number]
 
-export type AttachmentKind = 'PHOTO_BEFORE' | 'PHOTO_AFTER' | 'PHOTO' | 'SIGNATURE' | 'LOTO_PROOF' | 'VIDEO' | 'DOCUMENT'
+export type AttachmentKind =
+  | 'PHOTO_BEFORE'
+  | 'PHOTO_AFTER'
+  | 'PHOTO'
+  | 'SIGNATURE'
+  | 'LOTO_PROOF'
+  | 'TASK_PHOTO'
+  | 'VIDEO'
+  | 'DOCUMENT'
 
-export type NotificationType = 'WORK_REQUEST_CREATED' | 'WORK_REQUEST_REJECTED' | 'WORK_ORDER_ASSIGNED'
+export type NotificationType =
+  | 'WORK_REQUEST_CREATED'
+  | 'WORK_REQUEST_REJECTED'
+  | 'WORK_ORDER_ASSIGNED'
+  | 'PREVENTIVE_WORK_ORDER_GENERATED'
+  | 'ALERT_RAISED'
 
 export interface PersonRef {
   id: string
@@ -405,6 +444,11 @@ export interface WorkOrderDetail {
   totalLaborMinutes: number
   attachments: Attachment[]
   statusHistory: StatusChange[]
+  /** OT préventif : plan d'origine. */
+  preventivePlan: { id: string; name: string } | null
+  /** Avancement de la gamme opératoire (total 0 sans gamme). */
+  tasks: { total: number; done: number; outOfRange: number }
+  meterValueAtCompletion: number | null
 }
 
 export interface Technician {
@@ -444,4 +488,170 @@ export interface LockoutChecklistItem {
   equipmentFamily: EquipmentFamily | null
   active: boolean
   updatedAt: string
+}
+
+// --- Préventif (EF-20 à EF-24) ---
+
+export const TRIGGER_TYPES = ['CALENDAR', 'METER', 'MIXED'] as const
+export type TriggerType = (typeof TRIGGER_TYPES)[number]
+
+export const INTERVAL_UNITS = ['DAY', 'WEEK', 'MONTH'] as const
+export type IntervalUnit = (typeof INTERVAL_UNITS)[number]
+
+export const TASK_TYPES = ['CHECK', 'MEASURE', 'PHOTO'] as const
+export type TaskType = (typeof TASK_TYPES)[number]
+
+export type DueReason = 'CALENDAR' | 'METER'
+
+export interface PlanEquipmentRef {
+  id: string
+  code: string
+  name: string
+  siteId: string | null
+  siteCode: string | null
+}
+
+export interface PlanMeterRef {
+  id: string
+  name: string
+  unit: string
+  currentValue: number | null
+  lastReadingAt: string | null
+}
+
+export interface PlanWorkOrderRef {
+  id: string
+  number: string
+  status: WorkOrderStatus
+  plannedStart: string | null
+  dueAt: string | null
+  actualEnd: string | null
+  meterValueAtCompletion: number | null
+  closedAt: string | null
+}
+
+export interface PlanSchedule {
+  lastDoneDate: string | null
+  lastDoneMeterValue: number | null
+  nextDueDate: string | null
+  nextDueMeterValue: number | null
+  projectedMeterDueDate: string | null
+  effectiveDueDate: string | null
+  meterRatePerDay: number | null
+  overdueDays: number
+  overdueMeterUnits: number | null
+  overdue: boolean
+  dueNow: boolean
+  reason: DueReason | null
+}
+
+export interface PlanSummary {
+  id: string
+  equipment: PlanEquipmentRef
+  name: string
+  triggerType: TriggerType
+  intervalValue: number | null
+  intervalUnit: IntervalUnit | null
+  meter: PlanMeterRef | null
+  meterInterval: number | null
+  leadTimeDays: number
+  priority: Priority
+  estimatedMinutes: number | null
+  defaultTechnician: PersonRef | null
+  active: boolean
+  taskCount: number
+  schedule: PlanSchedule
+  openWorkOrder: PlanWorkOrderRef | null
+  lastGeneratedAt: string | null
+  version: number
+}
+
+export interface PlanTask {
+  id: string
+  position: number
+  type: TaskType
+  label: string
+  unit: string | null
+  minValue: number | null
+  maxValue: number | null
+}
+
+export interface PlanDetail {
+  summary: PlanSummary
+  description: string | null
+  requiredSkills: string[]
+  startDate: string
+  meterStartValue: number | null
+  tasks: PlanTask[]
+  createdAt: string
+  updatedAt: string
+}
+
+export interface ForecastItem {
+  planId: string
+  planName: string
+  equipment: PlanEquipmentRef
+  date: string
+  reason: DueReason | null
+  overdue: boolean
+  estimatedMinutes: number | null
+  workOrder: PlanWorkOrderRef | null
+}
+
+export interface Forecast {
+  from: string
+  to: string
+  zone: string
+  items: ForecastItem[]
+  days: { date: string; occurrences: number; plannedMinutes: number }[]
+}
+
+/** Étape de gamme d'un OT (EF-23). */
+export interface WorkOrderTask {
+  id: string
+  position: number
+  type: TaskType
+  label: string
+  unit: string | null
+  minValue: number | null
+  maxValue: number | null
+  measuredValue: number | null
+  outOfRange: boolean
+  done: boolean
+  doneBy: PersonRef | null
+  doneAt: string | null
+  comment: string | null
+  photo: Attachment | null
+  workRequest: { id: string; number: string } | null
+  version: number
+}
+
+// --- Alertes de seuil (EI-15, ADR 0011) ---
+
+export const ALERT_STATUSES = ['NEW', 'ACKNOWLEDGED', 'RESOLVED'] as const
+export type AlertStatus = (typeof ALERT_STATUSES)[number]
+export type AlertType = 'THRESHOLD_HIGH' | 'THRESHOLD_LOW'
+
+export interface Alert {
+  id: string
+  equipment: { id: string; code: string; name: string; siteId: string | null }
+  meter: { id: string; name: string; unit: string }
+  type: AlertType
+  status: AlertStatus
+  threshold: number
+  triggerValue: number
+  peakValue: number
+  lastValue: number
+  raisedAt: string
+  lastValueAt: string
+  acknowledgedBy: PersonRef | null
+  acknowledgedAt: string | null
+  resolvedAt: string | null
+  workRequest: { id: string; number: string; status: WorkRequestStatus } | null
+  version: number
+}
+
+export interface AlertSummary {
+  newCount: number
+  acknowledgedCount: number
 }

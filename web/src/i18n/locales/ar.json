@@ -44,7 +44,8 @@
     "comingSoon": "قريبًا",
     "planning": "التخطيط",
     "failureCodes": "رموز الأعطال",
-    "lockoutChecklist": "الإقفال"
+    "lockoutChecklist": "الإقفال",
+    "alerts": "التنبيهات"
   },
   "roles": {
     "ADMIN": "مسؤول النظام",
@@ -210,8 +211,13 @@
       "LABOR_RUNNING": "أوقف المؤقتات الجارية قبل الإنهاء.",
       "LABOR_REQUIRED": "أدخل الوقت المستغرق قبل الإنهاء.",
       "RESTART_TIME_REQUIRED": "حدّد وقت إعادة تشغيل الآلة.",
-      "COMMENT_REQUIRED": "التعليق إلزامي."
-    }
+      "COMMENT_REQUIRED": "التعليق إلزامي.",
+      "TASKS_INCOMPLETE": "أكمل جميع خطوات قائمة العمليات قبل الإنهاء."
+    },
+    "PLAN_METER_INVALID": "يجب أن يكون العدّاد عدّادًا تراكميًا لنفس التجهيز.",
+    "TASK_NOT_EDITABLE": "تُملأ قائمة العمليات أثناء تنفيذ أمر العمل (قيد التنفيذ أو في انتظار قطعة).",
+    "INVALID_ALERT_STATUS": "تم أخذ هذا التنبيه بعين الاعتبار أو حُلّ بالفعل.",
+    "ALERT_ALREADY_HAS_WORK_REQUEST": "تم إنشاء طلب تدخل من هذا التنبيه بالفعل."
   },
   "language": {
     "label": "اللغة",
@@ -320,7 +326,8 @@
       "documents": "الوثائق",
       "meters": "العدادات",
       "history": "السجل",
-      "qr": "رمز QR"
+      "qr": "رمز QR",
+      "preventive": "الوقائية"
     },
     "labels": {
       "title": "طباعة ملصقات QR",
@@ -415,6 +422,36 @@
         "MaxLines": "أكثر من 5000 قراءة",
         "NotEmpty": "ملف فارغ",
         "Exists": "العداد غير موجود لهذا التجهيز"
+      },
+      "chart": {
+        "show": "المنحنى",
+        "title": "{{name}} ({{unit}})",
+        "range": "الفترة المعروضة",
+        "ranges": {
+          "24h": "24 س",
+          "7d": "7 أيام",
+          "30d": "30 يومًا"
+        },
+        "empty": "لا توجد قراءات في هذه الفترة.",
+        "high": "العتبة العليا {{value}}",
+        "low": "العتبة الدنيا {{value}}",
+        "average": "المتوسط",
+        "minMax": "الأدنى – الأقصى"
+      },
+      "telemetry": {
+        "title": "القياس عن بعد والعتبات",
+        "edit": "القياس عن بعد: {{name}}",
+        "hint": "اربط العدّاد بقياس MQTT (المحاكي أو مستشعر). يمكن للمقياس اللحظي إطلاق تنبيه خارج عتباته.",
+        "key": "قياس MQTT",
+        "keyHint": "أمثلة: runHours، cycles، temperature. فارغ = بدون قياس عن بعد.",
+        "keyInvalid": "حرف لاتيني ثم حروف أو أرقام أو « _ » (32 حرفًا كحد أقصى).",
+        "keyUsed": "عدّاد آخر لهذا التجهيز يستقبل هذا القياس بالفعل.",
+        "low": "العتبة الدنيا",
+        "high": "العتبة العليا",
+        "order": "يجب أن تكون العتبة العليا أكبر من العتبة الدنيا.",
+        "saved": "تم حفظ إعدادات القياس عن بعد",
+        "linked": "القياس عن بعد:",
+        "thresholds": "عتبات التنبيه"
       }
     },
     "history": {
@@ -461,7 +498,9 @@
     "types": {
       "WORK_REQUEST_CREATED": "{{number}}: عطل مُبلَّغ عنه في {{equipmentCode}}",
       "WORK_REQUEST_REJECTED": "تم رفض {{number}} ({{equipmentCode}})",
-      "WORK_ORDER_ASSIGNED": "تم إسناد {{number}} إليك: {{title}}"
+      "WORK_ORDER_ASSIGNED": "تم إسناد {{number}} إليك: {{title}}",
+      "PREVENTIVE_WORK_ORDER_GENERATED": "تم إنشاء {{number}} (وقائي): {{title}}",
+      "ALERT_RAISED": "تنبيه {{equipmentCode}}: {{meterName}} = {{value}} {{unit}} (العتبة {{threshold}})"
     }
   },
   "portal": {
@@ -672,7 +711,9 @@
       "workRequest": "الطلب الأصلي",
       "createdBy": "أنشأه",
       "closedBy": "أغلقه",
-      "externalCost": "التكلفة الخارجية (درهم)"
+      "externalCost": "التكلفة الخارجية (درهم)",
+      "preventivePlan": "الخطة الوقائية",
+      "meterValueAtCompletion": "العدّاد عند النهاية"
     },
     "kanban": {
       "label": "لوحة كانبان لأوامر العمل",
@@ -715,7 +756,8 @@
       "labor": "الأوقات",
       "photos": "الصور والتوقيع",
       "lockout": "الإقفال",
-      "history": "السجل"
+      "history": "السجل",
+      "routine": "قائمة العمليات"
     },
     "downtime": {
       "title": "مدة توقف الآلة",
@@ -792,6 +834,33 @@
       "label": "سجل الحالات",
       "to": "إلى",
       "system": "النظام"
+    },
+    "generatedBySystem": "أُنشئ تلقائيًا",
+    "routine": {
+      "title": "قائمة العمليات",
+      "progress": "{{done}} / {{total}} خطوات",
+      "outOfRangeCount_zero": "لا قياس خارج العتبة",
+      "outOfRangeCount_one": "قياس واحد خارج العتبة",
+      "outOfRangeCount_two": "قياسان خارج العتبة",
+      "outOfRangeCount_few": "{{count}} قياسات خارج العتبة",
+      "outOfRangeCount_many": "{{count}} قياسًا خارج العتبة",
+      "outOfRangeCount_other": "{{count}} قياس خارج العتبة",
+      "notEditable": "تُملأ قائمة العمليات عندما يكون أمر العمل قيد التنفيذ (أو في انتظار قطعة).",
+      "readOnly": "للقراءة فقط: يملأ القائمة التقني المُسنَد أو المسؤول.",
+      "signalTitle": "إبلاغ: {{label}}",
+      "signalHint": "يُنشئ طلب تدخل على التجهيز، مرتبطًا بهذه الخطوة.",
+      "signalCreated": "تم إنشاء {{number}}",
+      "expected": "المتوقع",
+      "doneBy": "أنجزها {{name}} في {{date}}",
+      "done": "منجزة",
+      "outOfRange": "خارج العتبة",
+      "addPhoto": "إضافة الصورة",
+      "replacePhoto": "استبدال الصورة",
+      "addComment": "تعليق",
+      "editComment": "تعديل التعليق",
+      "requestLink": "الطلب",
+      "signal": "إنشاء طلب تدخل",
+      "comment": "تعليق الخطوة « {{label}} »"
     }
   },
   "planning": {
@@ -849,5 +918,274 @@
     "add": "إضافة خطوة",
     "saved": "تم حفظ نموذج الإقفال",
     "copyHint": "يُنسخ النموذج في كل أمر عمل جديد لتجهيز حرج: تعديله لا يغيّر أوامر العمل الموجودة."
+  },
+  "preventive": {
+    "title": "الصيانة الوقائية",
+    "subtitle": "الخطط والآجال والتأخيرات: كل خطة تُنشئ أوامر عملها تلقائيًا.",
+    "create": "خطة جديدة",
+    "createTitle": "خطة وقائية جديدة",
+    "editTitle": "تعديل الخطة الوقائية",
+    "searchPlaceholder": "ابحث عن خطة أو تجهيز",
+    "empty": "لا توجد خطة مطابقة لهذه المرشحات.",
+    "emptyEquipment": "لا توجد خطة وقائية لهذا التجهيز.",
+    "saved": "تم حفظ الخطة",
+    "created": "تم إنشاء الخطة",
+    "deleted": "تم حذف الخطة",
+    "deleteTitle": "حذف الخطة؟",
+    "deleteConfirm": "لن تُنشئ الخطة « {{name}} » أوامر عمل بعد الآن. تبقى الأوامر المنجزة في السجل.",
+    "generate": "إنشاء أمر العمل الآن",
+    "generateHint": "يُنشئ أمر العمل الوقائي دون انتظار الأجل (لا يوجد أبدًا أمران مفتوحان لخطة واحدة).",
+    "generated": "تم إنشاء {{number}}",
+    "alreadyOpen": "{{number}} مفتوح بالفعل لهذه الخطة",
+    "taskCount_zero": "بدون خطوات",
+    "taskCount_one": "خطوة واحدة",
+    "taskCount_two": "خطوتان",
+    "taskCount_few": "{{count}} خطوات",
+    "taskCount_many": "{{count}} خطوة",
+    "taskCount_other": "{{count}} خطوة",
+    "every": {
+      "DAY_zero": "كل أيام",
+      "DAY_one": "كل يوم",
+      "DAY_two": "كل يومين",
+      "DAY_few": "كل {{count}} أيام",
+      "DAY_many": "كل {{count}} يوم",
+      "DAY_other": "كل {{count}} يوم",
+      "WEEK_zero": "كل أسابيع",
+      "WEEK_one": "كل أسبوع",
+      "WEEK_two": "كل أسبوعين",
+      "WEEK_few": "كل {{count}} أسابيع",
+      "WEEK_many": "كل {{count}} أسبوع",
+      "WEEK_other": "كل {{count}} أسبوع",
+      "MONTH_zero": "كل أشهر",
+      "MONTH_one": "كل شهر",
+      "MONTH_two": "كل شهرين",
+      "MONTH_few": "كل {{count}} أشهر",
+      "MONTH_many": "كل {{count}} شهر",
+      "MONTH_other": "كل {{count}} شهر"
+    },
+    "everyMeter": "كل {{value}} {{unit}}",
+    "firstReached": "{{calendar}} أو {{meter}}، أيهما أسبق",
+    "overdueDays_zero": "متأخر",
+    "overdueDays_one": "متأخر بيوم واحد",
+    "overdueDays_two": "متأخر بيومين",
+    "overdueDays_few": "متأخر بـ {{count}} أيام",
+    "overdueDays_many": "متأخر بـ {{count}} يومًا",
+    "overdueDays_other": "متأخر بـ {{count}} يوم",
+    "overdueMeter": "متأخر بـ {{value}} {{unit}}",
+    "due": {
+      "overdue": "متأخر",
+      "due": "للإنجاز",
+      "soon": "قريبًا",
+      "ok": "محدَّث",
+      "inactive": "غير نشط"
+    },
+    "reason": {
+      "CALENDAR": "أجل زمني",
+      "METER": "أجل العدّاد"
+    },
+    "trigger": {
+      "CALENDAR": "زمني",
+      "METER": "بالعدّاد",
+      "MIXED": "مختلط"
+    },
+    "triggerHint": {
+      "CALENDAR": "كل N أيام أو أسابيع أو أشهر",
+      "METER": "كل N ساعات أو دورات أو كلم",
+      "MIXED": "أيهما أسبق"
+    },
+    "unit": {
+      "DAY": "أيام",
+      "WEEK": "أسابيع",
+      "MONTH": "أشهر"
+    },
+    "taskType": {
+      "CHECK": "فحص",
+      "MEASURE": "قياس",
+      "PHOTO": "صورة"
+    },
+    "filters": {
+      "allTriggers": "جميع أنواع التشغيل",
+      "activity": "النشاط",
+      "active": "النشطة",
+      "inactive": "غير النشطة",
+      "all": "الكل",
+      "overdueOnly": "المتأخرة فقط"
+    },
+    "fields": {
+      "name": "الخطة",
+      "equipment": "التجهيز",
+      "interval": "الدورية",
+      "nextDue": "الأجل القادم",
+      "state": "الحالة",
+      "openWorkOrder": "أمر العمل المفتوح",
+      "priority": "الأولوية",
+      "trigger": "نوع التشغيل",
+      "meter": "العدّاد",
+      "leadTime": "الاستباق (أيام)",
+      "estimatedMinutes": "المدة التقديرية (د)",
+      "defaultTechnician": "التقني الافتراضي",
+      "skills": "الكفاءات المطلوبة",
+      "startDate": "تاريخ البدء",
+      "meterStartValue": "قيمة بدء العدّاد",
+      "active": "نشطة",
+      "reason": "سبب التشغيل",
+      "nextDueDate": "الأجل الزمني",
+      "nextDueMeter": "أجل العدّاد",
+      "currentMeter": "القيمة الحالية",
+      "projected": "التاريخ المتوقع (العدّاد)",
+      "rate": "وتيرة الاستعمال",
+      "lastDone": "آخر إنجاز",
+      "lastDoneMeter": "العدّاد عند آخر إنجاز",
+      "lastGenerated": "آخر إنشاء",
+      "meterAtCompletion": "العدّاد عند النهاية",
+      "description": "الوصف",
+      "intervalValue": "كل",
+      "intervalUnit": "الوحدة",
+      "meterInterval": "فاصل العدّاد"
+    },
+    "leadTimeDays_zero": "في يوم الأجل",
+    "leadTimeDays_one": "قبل يوم واحد",
+    "leadTimeDays_two": "قبل يومين",
+    "leadTimeDays_few": "قبل {{count}} أيام",
+    "leadTimeDays_many": "قبل {{count}} يومًا",
+    "leadTimeDays_other": "قبل {{count}} يوم",
+    "ratePerDay": "{{value}} {{unit}} يوميًا (آخر 30 يومًا)",
+    "yes": "نعم",
+    "no": "لا",
+    "sections": {
+      "general": "المعلومات",
+      "rule": "قاعدة التشغيل",
+      "schedule": "الأجل",
+      "routine": "قائمة العمليات",
+      "history": "أوامر العمل المُنشأة"
+    },
+    "routine": {
+      "empty": "لا توجد خطوات. أضف فحوصًا أو قياسات أو صورًا.",
+      "hint": "اسحب الخطوات لتغيير ترتيبها (أو المسافة ثم الأسهم بلوحة المفاتيح). يظهر القياس خارج العتبة بالأحمر في أمر العمل.",
+      "dragInstructions": "اضغط المسافة لالتقاط الخطوة، والأسهم لتحريكها، والمسافة لإفلاتها، و Échap للإلغاء.",
+      "dragStart": "تم التقاط الخطوة {{position}}.",
+      "dragOver": "الموضع {{position}}.",
+      "dragEnd": "تم وضع الخطوة في الموضع {{position}}.",
+      "dragCancel": "تم إلغاء النقل.",
+      "add": {
+        "CHECK": "فحص",
+        "MEASURE": "قياس",
+        "PHOTO": "صورة"
+      },
+      "drag": "نقل الخطوة {{position}}",
+      "type": "نوع الخطوة {{position}}",
+      "label": "عنوان الخطوة {{position}}",
+      "placeholder": {
+        "CHECK": "مثال: التحقق من شد المشابك",
+        "MEASURE": "مثال: حرارة المحمل",
+        "PHOTO": "مثال: صورة المرشح المنزوع"
+      },
+      "minValue": "الحد الأدنى للخطوة {{position}}",
+      "maxValue": "الحد الأقصى للخطوة {{position}}",
+      "minValueShort": "الأدنى",
+      "maxValueShort": "الأقصى",
+      "unit": "وحدة الخطوة {{position}}",
+      "unitShort": "الوحدة",
+      "moveUp": "رفع الخطوة {{position}}",
+      "moveDown": "إنزال الخطوة {{position}}",
+      "remove": "حذف الخطوة {{position}}"
+    },
+    "noWorkOrders": "لم يُنشأ أي أمر عمل لهذه الخطة.",
+    "noTechnician": "لا أحد (الإسناد من طرف المسؤول)",
+    "skillsHint": "مفصولة بفواصل: كهرباء، هيدروليك…",
+    "activeLabel": "خطة نشطة (تُنشئ أوامر عمل)",
+    "noCounter": "لا يملك هذا التجهيز أي عدّاد تراكمي.",
+    "chooseMeter": "اختر عدّادًا",
+    "meterStartHint": "القيمة المرجعية ما دام لم يُسجَّل أي إنجاز.",
+    "startDateHint": "مرجع الأجل الزمني الأول.",
+    "leadTimeHint": "يُنشأ أمر العمل قبل الأجل بهذا العدد من الأيام.",
+    "errors": {
+      "required": "حقل إلزامي",
+      "positive": "يُنتظر عدد صحيح موجب",
+      "meterRequired": "اختر عدّادًا",
+      "number": "رقم غير صالح",
+      "leadTime": "بين 0 و 365 يومًا",
+      "range": "يجب أن يكون الحد الأدنى أصغر من الحد الأقصى أو مساويًا له"
+    },
+    "forecast": {
+      "title": "جدول عبء العمل",
+      "subtitle": "التدخلات الوقائية المتوقعة على 3 أشهر، مع المدة التقديرية لكل يوم.",
+      "previous": "الشهر السابق",
+      "next": "الشهر التالي",
+      "today": "اليوم",
+      "site": "الموقع",
+      "allSites": "جميع المواقع",
+      "total_zero": "لا تدخل · {{duration}}",
+      "total_one": "تدخل واحد · {{duration}}",
+      "total_two": "تدخلان · {{duration}}",
+      "total_few": "{{count}} تدخلات · {{duration}}",
+      "total_many": "{{count}} تدخلًا · {{duration}}",
+      "total_other": "{{count}} تدخل · {{duration}}",
+      "dayLoad_zero": "لا تدخل",
+      "dayLoad_one": "تدخل واحد، {{duration}}",
+      "dayLoad_two": "تدخلان، {{duration}}",
+      "dayLoad_few": "{{count}} تدخلات، {{duration}}",
+      "dayLoad_many": "{{count}} تدخلًا، {{duration}}",
+      "dayLoad_other": "{{count}} تدخل، {{duration}}",
+      "nothing": "لا يوجد تدخل متوقع",
+      "late": "متأخر",
+      "legend": "عبء اليوم:",
+      "level1": "أقل من 4 س",
+      "level2": "من 4 إلى 8 س",
+      "level3": "8 س فأكثر",
+      "dayTitle": "تدخلات يوم {{date}}",
+      "pickDay": "اختر يومًا",
+      "projected": "توقع"
+    },
+    "atMeter": "عند"
+  },
+  "alerts": {
+    "badge_zero": "التنبيهات (لا جديد)",
+    "badge_one": "التنبيهات (تنبيه جديد واحد)",
+    "badge_two": "التنبيهات (تنبيهان جديدان)",
+    "badge_few": "التنبيهات ({{count}} تنبيهات جديدة)",
+    "badge_many": "التنبيهات ({{count}} تنبيهًا جديدًا)",
+    "badge_other": "التنبيهات ({{count}} تنبيه جديد)",
+    "title": "تنبيهات العتبات",
+    "subtitle": "قياسات إنترنت الأشياء الخارجة عن العتبات: خذها بعين الاعتبار أو أنشئ طلب تدخل.",
+    "acknowledged": "تم أخذ التنبيه بعين الاعتبار",
+    "acknowledgedResolved": "تم أخذ التنبيه بعين الاعتبار: عاد القياس إلى العتبات",
+    "fields": {
+      "equipment": "التجهيز",
+      "measure": "القياس",
+      "values": "القيم",
+      "status": "الحالة",
+      "raisedAt": "تاريخ الإطلاق",
+      "workRequest": "الطلب"
+    },
+    "type": {
+      "THRESHOLD_HIGH": "فوق العتبة",
+      "THRESHOLD_LOW": "تحت العتبة"
+    },
+    "peak": "الذروة",
+    "last": "الأخيرة",
+    "status": {
+      "NEW": "جديد",
+      "ACKNOWLEDGED": "مأخوذ بعين الاعتبار",
+      "RESOLVED": "محلول"
+    },
+    "by": "بواسطة {{name}}",
+    "resolvedAt": "حُلّ في {{date}}",
+    "acknowledge": "أخذ بعين الاعتبار",
+    "createRequest": "إنشاء طلب تدخل",
+    "filters": {
+      "open": "للمعالجة",
+      "all": "الكل"
+    },
+    "emptyOpen": "لا توجد تنبيهات للمعالجة.",
+    "empty": "لا توجد تنبيهات.",
+    "requestCreated": "تم إنشاء {{number}}",
+    "createRequestTitle": "طلب تدخل: {{code}}",
+    "createRequestHint": "يُنشأ الطلب بالمصدر « إنترنت الأشياء » ويُربط بالتنبيه."
+  },
+  "signalRequest": {
+    "descriptionHint": "اختياري: بدون نص، يُستعمل القياس والعتبة.",
+    "machineStopped": "الآلة متوقفة",
+    "submit": "إنشاء الطلب"
   }
 }
