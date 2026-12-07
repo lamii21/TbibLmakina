@@ -10,5 +10,9 @@ public enum NotificationType {
     /** Aux responsables du site : un OT préventif a été généré sans technicien par défaut (EF-22). */
     PREVENTIVE_WORK_ORDER_GENERATED,
     /** Aux responsables du site : une mesure a franchi un seuil d'alerte (EI-15, ADR 0011). */
-    ALERT_RAISED
+    ALERT_RAISED,
+    /** Aux magasiniers : le disponible d'une pièce est passé sous son seuil minimum (EF-32). */
+    STOCK_BELOW_MINIMUM,
+    /** Aux responsables du site : le magasinier a transféré une réservation de l'OT vers un autre (EF-33). */
+    WORK_ORDER_RESERVATION_TRANSFERRED
 }

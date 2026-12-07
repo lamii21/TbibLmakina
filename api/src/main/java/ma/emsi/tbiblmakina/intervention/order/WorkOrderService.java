@@ -366,6 +366,7 @@ public class WorkOrderService {
         auditService.record("WorkOrder", id, AuditAction.STATUS_CHANGE,
                 auditMap("from", from, "to", transition.to(), "comment", blankToNull(r.comment())));
         workOrderRepository.flush();
+        events.publishEvent(new WorkOrderStatusChanged(wo.getId(), from, transition.to()));
         if (wo.getPreventivePlanId() != null) {
             events.publishEvent(new PreventiveWorkOrderTransitioned(wo.getId(), wo.getPreventivePlanId(), from,
                     transition.to()));

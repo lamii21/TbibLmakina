@@ -2,6 +2,7 @@ package ma.emsi.tbiblmakina.stock;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -79,6 +80,23 @@ public abstract class StockTestSupport extends InterventionTestSupport {
         body.put("quantity", new BigDecimal(quantity));
         return mvc.perform(post("/api/work-orders/" + workOrderId + "/parts/" + kind)
                 .header("Authorization", bearer(user)).contentType(MediaType.APPLICATION_JSON).content(toJson(body)));
+    }
+
+    protected ResultActions reserve(User user, UUID workOrderId, UUID partId, String quantity) throws Exception {
+        return mvc.perform(put("/api/work-orders/" + workOrderId + "/parts/" + partId + "/reservation")
+                .header("Authorization", bearer(user)).contentType(MediaType.APPLICATION_JSON)
+                .content(toJson(Map.of("quantity", new BigDecimal(quantity)))));
+    }
+
+    /** Mène un OT planifié (équipement de criticité B, sans arrêt) jusqu'à la clôture. */
+    protected void runToClosed(User manager, User technician, UUID workOrderId) throws Exception {
+        transition(technician, workOrderId, "IN_PROGRESS").andExpect(status().isOk());
+        report(technician, workOrderId, failureCode(ma.emsi.tbiblmakina.failurecode.FailureCodeType.CAUSE),
+                failureCode(ma.emsi.tbiblmakina.failurecode.FailureCodeType.REMEDY));
+        labor(technician, workOrderId, java.time.Instant.now().minusSeconds(3600), java.time.Instant.now().minusSeconds(600))
+                .andExpect(status().is2xxSuccessful());
+        transition(technician, workOrderId, "DONE").andExpect(status().isOk());
+        transition(manager, workOrderId, "CLOSED").andExpect(status().isOk());
     }
 
     /** OT planifié affecté au technicien, sur un équipement neuf. */
