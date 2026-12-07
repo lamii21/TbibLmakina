@@ -15,3 +15,6 @@ modifiée : on la remplace par une nouvelle ADR qui la marque « Remplacée ».
 | 0007 | [Politique de versions et Dependabot](0007-politique-de-versions-dependabot.md) | Acceptée |
 | 0008 | [Connexion des opérateurs par matricule et PIN](0008-connexion-operateur-par-pin.md) | Acceptée |
 | 0009 | [Cycle de vie des OT, temps d'arrêt et consignation](0009-cycle-de-vie-ot-temps-arret-consignation.md) | Acceptée |
+| 0010 | [Génération des OT préventifs et acteur « système »](0010-generation-preventive-et-acteur-systeme.md) | Acceptée |
+| 0011 | [Alertes de seuil : un signalement émis par la machine](0011-alertes-de-seuil.md) | Acceptée |
+| 0012 | [Télémétrie MQTT : contrat, agrégation à la minute et rétention](0012-telemetrie-mqtt.md) | Acceptée |

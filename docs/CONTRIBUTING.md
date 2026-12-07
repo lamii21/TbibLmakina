@@ -30,8 +30,8 @@ On change une de ces versions volontairement, dans une PR dédiée, en mettant �
 ## Commandes
 
 ```bash
-# Pile complète (Postgres, API, web, IA, Mosquitto, MinIO)
-cp .env.example .env            # facultatif : des valeurs par défaut existent
+# Pile complète (Postgres, API, web, IA, Mosquitto, MinIO ; simulateur IoT avec le profil iot)
+cp .env.example .env            # facultatif : des valeurs par défaut existent (.env.example active COMPOSE_PROFILES=iot)
 ./scripts/detect-ip.sh          # ou .\scripts\detect-ip.ps1 : PUBLIC_HOST = IP Wi-Fi
 docker compose up --build -d
 curl http://localhost:8080/api/health
@@ -52,7 +52,9 @@ cd web && npm run e2e                     # Playwright sur la pile Docker (:3000
 cd ai && python -m venv .venv && .venv/Scripts/activate && pip install -r requirements-dev.txt   # bin/activate sous Linux/macOS
 cd ai && pytest && ruff check .
 cd ai && uvicorn app.main:app --reload    # http://localhost:8000/docs
-cd simulator && pytest && python -m simulator.main
+cd simulator && pytest && ruff check . && python -m simulator.main
+docker compose exec simulator python -m simulator.ctl drift CAS-PRS-01 --rate 3   # pilotage pendant une démo
+./scripts/e2e-iot.sh                      # bout en bout phase 4 (profil iot, démo fraîche), en local
 
 # Mobile
 cd mobile && flutter pub get && flutter analyze && flutter test
@@ -125,6 +127,20 @@ Flyway s'exécute au démarrage de l'API. Nouvelle migration = nouveau fichier `
 - Temps d'arrêt, consignation LOTO et réouverture : [ADR 0009](adr/0009-cycle-de-vie-ot-temps-arret-consignation.md).
 - Notifications écrites dans la transaction métier ; l'acteur n'est jamais notifié.
 - Web : les colonnes Kanban autorisées viennent **uniquement** de `allowedTransitions` renvoyé par l'API, jamais d'une copie de la machine à états côté web. `@radix-ui/react-direction` est épinglé à la version exacte qu'utilise `@radix-ui/react-tabs` (sinon les onglets restent en LTR). Texte mixte français/arabe : isoler codes et matricules dans `<bdi dir="ltr">`.
+
+### Préventif (EF-20 à EF-24)
+
+- Échéance calculée par la classe pure `PreventiveSchedule` (calendrier, compteur projeté au rythme moyen des 30 derniers jours, mixte « le premier atteint ») ; la référence est la dernière réalisation (`actual_end`, `meter_value_at_completion` figé au passage DONE), sinon `start_date` / `meter_start_value`.
+- Génération ([ADR 0010](adr/0010-generation-preventive-et-acteur-systeme.md)) : tâche toutes les 15 min (1 min en profil demo) sous verrou consultatif PostgreSQL, puis verrou du plan ; au plus un OT préventif ouvert par plan (index unique partiel, idempotence testée en concurrence). L'acteur système est un `created_by` / `changed_by` NULL. La gamme (`plan_tasks`) est copiée dans `work_order_tasks` ; DONE exige toutes les étapes faites (`TASKS_INCOMPLETE`).
+- Les tâches planifiées sont coupées dans les tests (`app.scheduling.enabled=false`) : les tests appellent directement `PreventiveGenerator`, `TelemetryPipeline` et `TelemetryRetentionService`.
+- Charge prévisionnelle : `GET /api/preventive/forecast` (92 jours au plus), un OT ouvert remplace la première occurrence de son plan.
+
+### Télémétrie et alertes (EI-15)
+
+- Contrat MQTT, idempotence, agrégation et rétention : [ADR 0012](adr/0012-telemetrie-mqtt.md). Compteurs en **incréments** appliqués sous le verrou du compteur ; valeur courante mise à jour à chaque message ; **un relevé persisté par minute et par compteur** (≈ 43 000 relevés par jour pour 10 machines × 3 mesures) ; relevés IoT de plus de 90 jours supprimés physiquement (exception assumée à l'ADR 0003), sauf ceux liés à un OT ou à une alerte.
+- `MinuteAggregator` et le reliquat sous le millième des heures de marche sont en mémoire : **une seule instance** de l'API, comme `PinLoginThrottle`.
+- Alertes ([ADR 0011](adr/0011-alertes-de-seuil.md)) : droits des DI, aucune nouvelle permission ; au plus une alerte ouverte par compteur et par sens ; résolution automatique d'une alerte prise en compte avec une hystérésis de 2 unités.
+- Mosquitto refuse l'anonyme : comptes `api` (lecture) et `simulator` (publication + pilotage) générés par `infra/mosquitto/entrypoint.sh`. Ports 1883 et 9001 sur 127.0.0.1.
 
 ### Synchronisation hors ligne (§7.1)
 

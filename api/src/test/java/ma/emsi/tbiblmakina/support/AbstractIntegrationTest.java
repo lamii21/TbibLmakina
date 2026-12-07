@@ -33,7 +33,10 @@ import org.testcontainers.utility.DockerImageName;
  *
  * <p>La base est partagée : chaque test crée ses propres données avec des valeurs uniques.
  */
-@SpringBootTest
+@SpringBootTest(properties = {
+        // Les tâches planifiées et l'abonnement MQTT sont appelés directement par les tests.
+        "app.scheduling.enabled=false",
+        "app.telemetry.mqtt.enabled=false"})
 @Import(TestStorageConfig.class)
 @AutoConfigureMockMvc
 @ExtendWith(DockerRequiredInCi.class)
@@ -84,7 +87,8 @@ public abstract class AbstractIntegrationTest {
     }
 
     protected JsonNode json(MvcResult result) throws Exception {
-        return objectMapper.readTree(result.getResponse().getContentAsString());
+        // Octets lus directement : JSON est en UTF-8 (RFC 8259), quel que soit le charset annoncé.
+        return objectMapper.readTree(result.getResponse().getContentAsByteArray());
     }
 
     protected String toJson(Object value) throws Exception {

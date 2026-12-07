@@ -17,6 +17,8 @@ import org.springframework.http.HttpStatus;
  *   <li>Compteur cumulatif (COUNTER) : la valeur doit être ≥ au relevé précédent dans le temps
  *       et ≤ au relevé suivant (saisie antidatée, par exemple synchronisée après une période
  *       hors ligne). Une jauge (GAUGE) n'est pas soumise à cette règle.</li>
+ *   <li>Un relevé COUNTER au moins aussi récent que la valeur courante ne peut pas lui être
+ *       inférieur (valeur avancée par la télémétrie, ADR 0012).</li>
  * </ul>
  */
 public final class MeterReadingRule {
@@ -28,6 +30,16 @@ public final class MeterReadingRule {
 
     public static void check(MeterKind kind, BigDecimal value, Instant readAt, Instant now,
             MeterReading previous, MeterReading next) {
+        check(kind, value, readAt, now, previous, next, null, null);
+    }
+
+    /**
+     * Variante qui tient compte de la valeur courante du compteur : la télémétrie la fait avancer
+     * entre deux relevés persistés (ADR 0012), et un relevé plus récent ne peut pas descendre en
+     * dessous.
+     */
+    public static void check(MeterKind kind, BigDecimal value, Instant readAt, Instant now,
+            MeterReading previous, MeterReading next, BigDecimal currentValue, Instant currentAt) {
         if (readAt.isAfter(now.plus(CLOCK_SKEW_TOLERANCE))) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, ErrorCodes.METER_READING_IN_FUTURE,
                     "A reading cannot be dated in the future");
@@ -44,6 +56,12 @@ public final class MeterReadingRule {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, ErrorCodes.METER_READING_DECREASING,
                     "A back-dated counter reading cannot be higher than the following one",
                     Map.of("nextValue", next.getValue(), "nextReadAt", next.getReadAt()));
+        }
+        if (currentValue != null && currentAt != null && !readAt.isBefore(currentAt)
+                && value.compareTo(currentValue) < 0) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, ErrorCodes.METER_READING_DECREASING,
+                    "A counter reading cannot be lower than the current value",
+                    Map.of("previousValue", currentValue, "previousReadAt", currentAt));
         }
     }
 }

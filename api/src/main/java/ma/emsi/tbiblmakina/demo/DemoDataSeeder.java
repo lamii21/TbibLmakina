@@ -65,6 +65,7 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final JdbcTemplate jdbc;
 
     private final DemoInterventionsSeeder interventionsSeeder;
+    private final DemoPreventiveSeeder preventiveSeeder;
     private final Clock clock;
 
     @Value("${app.demo.password}")
@@ -109,9 +110,10 @@ public class DemoDataSeeder implements ApplicationRunner {
         int userCount = insertUsers(casa, tanger);
         userRepository.flush();
         int workOrderCount = interventionsSeeder.seed();
+        int planCount = preventiveSeeder.seed();
 
-        log.info("Données de démo insérées : 2 sites, 4 ateliers, {} lignes, {} équipements, {} utilisateurs, {} OT.",
-                lines.size(), equipmentCount, userCount, workOrderCount);
+        log.info("Données de démo insérées : 2 sites, 4 ateliers, {} lignes, {} équipements, {} utilisateurs, {} OT, "
+                + "{} plans préventifs.", lines.size(), equipmentCount, userCount, workOrderCount, planCount);
     }
 
     private Area workshop(Site site, String code, String name) {

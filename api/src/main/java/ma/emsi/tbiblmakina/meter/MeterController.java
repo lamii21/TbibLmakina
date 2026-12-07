@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.io.IOException;
 import java.net.URI;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -15,9 +16,11 @@ import ma.emsi.tbiblmakina.meter.dto.MeterReadingRequest;
 import ma.emsi.tbiblmakina.meter.dto.MeterReadingResponse;
 import ma.emsi.tbiblmakina.meter.dto.MeterRequest;
 import ma.emsi.tbiblmakina.meter.dto.MeterResponse;
+import ma.emsi.tbiblmakina.meter.dto.MeterTelemetryRequest;
 import ma.emsi.tbiblmakina.meter.dto.ReadingImportResponse;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -28,6 +31,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
@@ -69,6 +73,25 @@ public class MeterController {
     @PreAuthorize("hasAuthority('EQUIPMENT_WRITE')")
     public MeterResponse update(@PathVariable UUID id, @Valid @RequestBody MeterRequest request) {
         return meterService.update(id, request);
+    }
+
+    @PutMapping("/api/meters/{id}/telemetry")
+    @PreAuthorize("hasAuthority('EQUIPMENT_WRITE')")
+    @Operation(summary = "Mesure MQTT reliée (runHours, cycles, temperature) et seuils d'alerte d'une jauge",
+            description = "Corps complet avec la version lue (ADR 0011, 0012).")
+    public MeterResponse updateTelemetry(@PathVariable UUID id, @Valid @RequestBody MeterTelemetryRequest request) {
+        return meterService.updateTelemetry(id, request);
+    }
+
+    @GetMapping("/api/meters/{id}/readings/series")
+    @PreAuthorize("hasAuthority('EQUIPMENT_READ')")
+    @Operation(summary = "Courbe agrégée des relevés (défaut : 7 derniers jours, 500 points au plus)",
+            description = "Jauge : moyenne, min et max par pas ; compteur : dernière valeur du pas.")
+    public MeterService.SeriesResponse series(@PathVariable UUID id,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to,
+            @RequestParam(required = false) Integer bucketMinutes) {
+        return meterService.series(id, from, to, bucketMinutes);
     }
 
     @DeleteMapping("/api/meters/{id}")

@@ -13,10 +13,12 @@ public record MeterReadingResponse(
         Instant readAt,
         ReadingSource source,
         UUID recordedBy,
-        Instant createdAt) {
+        Instant createdAt,
+        /** Maximum de la minute (relevé IoT agrégé d'une jauge), nul sinon. */
+        BigDecimal maxValue) {
 
     public static MeterReadingResponse from(MeterReading r) {
         return new MeterReadingResponse(r.getId(), r.getMeterId(), r.getValue(), r.getReadAt(), r.getSource(),
-                r.getRecordedBy(), r.getCreatedAt());
+                r.getRecordedBy(), r.getCreatedAt(), r.getMaxValue());
     }
 }

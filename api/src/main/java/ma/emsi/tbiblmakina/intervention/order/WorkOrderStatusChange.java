@@ -32,7 +32,8 @@ public class WorkOrderStatusChange extends BaseEntity {
     @Column(name = "to_status", nullable = false, length = 15, updatable = false)
     private WorkOrderStatus toStatus;
 
-    @Column(name = "changed_by", nullable = false, updatable = false)
+    /** Nul pour un changement fait par le système (génération préventive, ADR 0010). */
+    @Column(name = "changed_by", updatable = false)
     private UUID changedBy;
 
     @Column(name = "changed_at", nullable = false, updatable = false)

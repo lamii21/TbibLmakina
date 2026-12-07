@@ -28,6 +28,7 @@
         <awssdk.version>2.59.15</awssdk.version>
         <zxing.version>3.5.4</zxing.version>
         <pdfbox.version>3.0.8</pdfbox.version>
+        <paho-mqttv5.version>1.2.5</paho-mqttv5.version>
     </properties>
 
     <dependencyManagement>
@@ -126,6 +127,12 @@
             <groupId>org.apache.pdfbox</groupId>
             <artifactId>pdfbox</artifactId>
             <version>${pdfbox.version}</version>
+        </dependency>
+        <!-- Télémétrie IoT (EI-15, ADR 0012) : client MQTT 5. -->
+        <dependency>
+            <groupId>org.eclipse.paho</groupId>
+            <artifactId>org.eclipse.paho.mqttv5.client</artifactId>
+            <version>${paho-mqttv5.version}</version>
         </dependency>
         <dependency>
             <groupId>org.projectlombok</groupId>

@@ -28,7 +28,7 @@ public class Notification extends BaseEntity {
     private UUID recipientId;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 30, updatable = false)
+    @Column(nullable = false, length = 40, updatable = false)
     private NotificationType type;
 
     @Column(name = "entity_type", nullable = false, length = 30, updatable = false)

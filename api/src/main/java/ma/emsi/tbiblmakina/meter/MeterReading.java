@@ -38,11 +38,21 @@ public class MeterReading extends BaseEntity {
     @Column(name = "recorded_by", updatable = false)
     private UUID recordedBy;
 
+    /** Maximum de la minute pour un relevé IoT agrégé de jauge (ADR 0012) ; nul sinon. */
+    @Column(name = "max_value", precision = 14, scale = 3, updatable = false)
+    private BigDecimal maxValue;
+
     public MeterReading(UUID meterId, BigDecimal value, Instant readAt, ReadingSource source, UUID recordedBy) {
         this.meterId = meterId;
         this.value = value;
         this.readAt = readAt;
         this.source = source;
         this.recordedBy = recordedBy;
+    }
+
+    public MeterReading(UUID meterId, BigDecimal value, BigDecimal maxValue, Instant readAt, ReadingSource source,
+            UUID recordedBy) {
+        this(meterId, value, readAt, source, recordedBy);
+        this.maxValue = maxValue;
     }
 }

@@ -48,6 +48,17 @@ public class Meter extends BaseEntity {
     @Column(name = "last_reading_at")
     private Instant lastReadingAt;
 
+    /** Mesure MQTT reliée à ce compteur (runHours, cycles, temperature), ADR 0012. */
+    @Column(name = "telemetry_key", length = 32)
+    private String telemetryKey;
+
+    /** Seuils d'alerte d'une jauge (ADR 0011). */
+    @Column(name = "alert_low", precision = 14, scale = 3)
+    private BigDecimal alertLow;
+
+    @Column(name = "alert_high", precision = 14, scale = 3)
+    private BigDecimal alertHigh;
+
     public Meter(UUID equipmentId, String name, MeterKind kind, String unit) {
         this.equipmentId = equipmentId;
         this.name = name;
@@ -60,6 +71,21 @@ public class Meter extends BaseEntity {
         if (lastReadingAt == null || !readAt.isBefore(lastReadingAt)) {
             this.currentValue = value;
             this.lastReadingAt = readAt;
+        }
+    }
+
+    /**
+     * Valeur reçue par télémétrie, sans relevé persisté (ADR 0012) : un incrément de COUNTER
+     * s'applique toujours (même arrivé en retard), une valeur de jauge seulement si elle est la plus
+     * récente ; l'heure du dernier relevé n'avance jamais à rebours.
+     */
+    public void applyTelemetry(BigDecimal value, Instant at) {
+        boolean latest = lastReadingAt == null || !at.isBefore(lastReadingAt);
+        if (kind == MeterKind.COUNTER || latest) {
+            this.currentValue = value;
+        }
+        if (latest) {
+            this.lastReadingAt = at;
         }
     }
 }
