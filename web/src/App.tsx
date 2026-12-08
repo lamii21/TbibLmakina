@@ -12,6 +12,11 @@ import { EquipmentDetailPage } from '@/pages/equipment/EquipmentDetailPage'
 import { EquipmentFormPage } from '@/pages/equipment/EquipmentFormPage'
 import { EquipmentListPage } from '@/pages/equipment/EquipmentListPage'
 import { AlertsPage } from '@/pages/alerts/AlertsPage'
+import { PartDetailPage } from '@/pages/stock/PartDetailPage'
+import { PartsPage } from '@/pages/stock/PartsPage'
+import { PurchaseRequestsPage } from '@/pages/stock/PurchaseRequestsPage'
+import { ReceiptPage } from '@/pages/stock/ReceiptPage'
+import { StockAlertsPage } from '@/pages/stock/StockAlertsPage'
 import { PortalHomePage, QrPortalPage } from '@/pages/portal/PortalPages'
 import { ForecastPage } from '@/pages/preventive/ForecastPage'
 import { PlanDetailPage } from '@/pages/preventive/PlanDetailPage'
@@ -68,6 +73,11 @@ export function App() {
         <Route path="preventive/:id" element={guard('PREVENTIVE_READ', <PlanDetailPage />)} />
         <Route path="preventive/:id/edit" element={guard('PREVENTIVE_WRITE', <PlanFormPage />)} />
         <Route path="alerts" element={guard('WORK_REQUEST_READ_ALL', <AlertsPage />)} />
+        <Route path="stock" element={guard('STOCK_READ', <PartsPage />)} />
+        <Route path="stock/parts/:id" element={guard('STOCK_READ', <PartDetailPage />)} />
+        <Route path="stock/receipts" element={guard('STOCK_WRITE', <ReceiptPage />)} />
+        <Route path="stock/purchase-requests" element={guard('STOCK_READ', <PurchaseRequestsPage />)} />
+        <Route path="stock/alerts" element={guard('STOCK_READ', <StockAlertsPage />)} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

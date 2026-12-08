@@ -104,6 +104,7 @@ export const NOTIFICATION_POLL_MS = 30_000
 export function notificationTarget(notification: AppNotification, operatorPortal: boolean): string {
   if (notification.entityType === 'WorkOrder') return `/work-orders/${notification.entityId}`
   if (notification.entityType === 'Alert') return `/alerts?open=${notification.entityId}`
+  if (notification.entityType === 'Part') return `/stock/parts/${notification.entityId}`
   if (operatorPortal) return '/portal'
   return `/work-requests?open=${notification.entityId}`
 }
