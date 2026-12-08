@@ -118,6 +118,11 @@ app:
     sweep-grace: 10s
     zone: Africa/Casablanca
   # Stock (EF-30 à EF-34, ADR 0013) : classement ABC recalculé chaque nuit.
+  push:
+    fcm:
+      # Compte de service Firebase (JSON) pour les notifications push du mobile (EF-45, ADR 0014).
+      # Vide par défaut : aucun push, l'API fonctionne normalement.
+      credentials-file: ${FIREBASE_CREDENTIALS_FILE:}
   stock:
     abc-cron: ${STOCK_ABC_CRON:0 30 2 * * *}
     # Point de commande dynamique (EI-14) : fenêtre de consommation, délai par défaut si le

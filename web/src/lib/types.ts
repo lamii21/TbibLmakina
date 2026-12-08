@@ -298,6 +298,7 @@ export type NotificationType =
   | 'ALERT_RAISED'
   | 'STOCK_BELOW_MINIMUM'
   | 'WORK_ORDER_RESERVATION_TRANSFERRED'
+  | 'STOCK_DISCREPANCY'
 
 export interface PersonRef {
   id: string

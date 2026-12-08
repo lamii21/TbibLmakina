@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -17,6 +18,7 @@ import ma.emsi.tbiblmakina.attachment.AttachmentRepository;
 import ma.emsi.tbiblmakina.attachment.AttachmentUploadService;
 import ma.emsi.tbiblmakina.attachment.AttachmentUploadService.AttachmentResponse;
 import ma.emsi.tbiblmakina.attachment.AttachmentUploadService.SignedUrl;
+import ma.emsi.tbiblmakina.attachment.AttachmentUploadService.Upload;
 import ma.emsi.tbiblmakina.audit.AuditAction;
 import ma.emsi.tbiblmakina.audit.AuditService;
 import ma.emsi.tbiblmakina.common.error.ApiException;
@@ -176,8 +178,13 @@ public class WorkRequestService {
     // ---- Photos (EF-10) ----
 
     @Transactional
-    public AttachmentResponse addPhoto(UUID id, MultipartFile file) {
+    public Upload addPhoto(UUID id, MultipartFile file, UUID clientId) {
         WorkRequest request = readable(id);
+        // Rejeu de la file du mobile (ADR 0014) : avant la limite de photos et le contrôle de statut.
+        Optional<Attachment> replayed = uploadService.replay(clientId, file, AttachmentKind.PHOTO, id, null);
+        if (replayed.isPresent()) {
+            return new Upload(AttachmentResponse.from(replayed.get()), true);
+        }
         boolean requester = request.getRequestedBy().equals(CurrentUser.requireId());
         if (!(requester && request.getStatus() == WorkRequestStatus.NEW)
                 && !CurrentUser.has(Permission.WORK_REQUEST_UPDATE)) {
@@ -187,9 +194,9 @@ public class WorkRequestService {
         if (attachmentRepository.countByWorkRequestId(id) >= MAX_PHOTOS) {
             throw ApiException.badRequest(ErrorCodes.VALIDATION_FAILED, "At most " + MAX_PHOTOS + " photos");
         }
-        Attachment attachment = uploadService.storeForWorkRequest(id, file, AttachmentKind.PHOTO);
+        Attachment attachment = uploadService.storeForWorkRequest(id, file, AttachmentKind.PHOTO, clientId);
         auditService.record("WorkRequest", id, AuditAction.UPDATE, Map.of("photo", attachment.getId()));
-        return AttachmentResponse.from(attachment);
+        return new Upload(AttachmentResponse.from(attachment), false);
     }
 
     @Transactional(readOnly = true)

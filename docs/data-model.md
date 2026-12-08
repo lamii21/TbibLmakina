@@ -17,6 +17,10 @@
 > - `work_order_parts` : une ligne par pièce et par OT, `unit_cost` supprimé (le coût est celui des mouvements) ;
 > - notifications `STOCK_BELOW_MINIMUM` et `WORK_ORDER_RESERVATION_TRANSFERRED`.
 
+> **V14 et V15 (phase 6, application mobile, ADR 0014)** :
+> - V14 : notification `STOCK_DISCREPANCY` (sortie saisie hors ligne refusée au retour du réseau, à régulariser par inventaire) ;
+> - V15 : table `push_devices` (jeton FCM unique parmi les appareils actifs, plateforme `ANDROID` / `IOS`, `last_seen_at`), pour les notifications push (EF-45).
+
 Conventions communes (non répétées dans les diagrammes) : sauf exceptions signalées, chaque table porte aussi
 `created_at timestamptz`, `updated_at timestamptz`, `version bigint` et `deleted_at timestamptz`.
 

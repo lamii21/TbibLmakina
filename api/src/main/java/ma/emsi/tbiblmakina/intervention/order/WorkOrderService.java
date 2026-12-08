@@ -33,6 +33,7 @@ import ma.emsi.tbiblmakina.intervention.order.WorkOrderDtos.WorkOrderDetail;
 import ma.emsi.tbiblmakina.intervention.order.WorkOrderDtos.WorkOrderSummary;
 import ma.emsi.tbiblmakina.intervention.order.WorkOrderDtos.WorkOrderUpdateRequest;
 import ma.emsi.tbiblmakina.intervention.order.WorkOrderStateMachine.Actor;
+import ma.emsi.tbiblmakina.intervention.order.WorkOrderStateMachine.Precondition;
 import ma.emsi.tbiblmakina.intervention.order.WorkOrderStateMachine.Transition;
 import ma.emsi.tbiblmakina.lockout.LockoutChecklistItem;
 import ma.emsi.tbiblmakina.lockout.LockoutChecklistService;
@@ -390,10 +391,10 @@ public class WorkOrderService {
 
     private void requirePlannable(WorkOrder wo) {
         if (assignmentRepository.findByWorkOrderId(wo.getId()).isEmpty()) {
-            throw precondition("ASSIGNEE_REQUIRED", "Assign at least one technician before planning");
+            throw precondition(Precondition.ASSIGNEE_REQUIRED, "Assign at least one technician before planning");
         }
         if (wo.getPlannedStart() == null) {
-            throw precondition("PLANNED_START_REQUIRED", "Set the planned start before planning");
+            throw precondition(Precondition.PLANNED_START_REQUIRED, "Set the planned start before planning");
         }
     }
 
@@ -424,27 +425,27 @@ public class WorkOrderService {
      */
     private void finish(WorkOrder wo, Instant restartedAt, Instant now) {
         if (wo.getActionReport() == null || wo.getActionReport().isBlank()) {
-            throw precondition("REPORT_INCOMPLETE", "Describe the action performed before finishing");
+            throw precondition(Precondition.REPORT_INCOMPLETE, "Describe the action performed before finishing");
         }
         if (wo.getType() == WorkOrderType.CORRECTIVE && (wo.getCauseCodeId() == null || wo.getRemedyCodeId() == null)) {
-            throw precondition("REPORT_INCOMPLETE", "Cause and remedy codes are required for a corrective work order");
+            throw precondition(Precondition.REPORT_INCOMPLETE, "Cause and remedy codes are required for a corrective work order");
         }
         long incompleteTasks = taskRepository.countByWorkOrderIdAndDoneFalse(wo.getId());
         if (incompleteTasks > 0) {
             // EF-23 : toutes les étapes de la gamme (cases, valeurs, photos) avant de terminer.
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, ErrorCodes.TRANSITION_PRECONDITION_FAILED,
                     "Complete every step of the routine before finishing",
-                    Map.of("reason", "TASKS_INCOMPLETE", "incompleteTasks", incompleteTasks));
+                    Map.of("reason", Precondition.TASKS_INCOMPLETE.name(), "incompleteTasks", incompleteTasks));
         }
         if (laborRepository.existsByWorkOrderIdAndFinishedAtIsNull(wo.getId())) {
-            throw precondition("LABOR_RUNNING", "Stop the running timers before finishing");
+            throw precondition(Precondition.LABOR_RUNNING, "Stop the running timers before finishing");
         }
         if (!laborRepository.existsByWorkOrderIdAndFinishedAtIsNotNull(wo.getId())) {
-            throw precondition("LABOR_REQUIRED", "Record the time spent before finishing");
+            throw precondition(Precondition.LABOR_REQUIRED, "Record the time spent before finishing");
         }
         if (wo.hasOpenDowntime()) {
             if (restartedAt == null) {
-                throw precondition("RESTART_TIME_REQUIRED", "Give the time the machine was restarted");
+                throw precondition(Precondition.RESTART_TIME_REQUIRED, "Give the time the machine was restarted");
             }
             if (restartedAt.isBefore(wo.getDowntimeStart()) || restartedAt.isAfter(now.plus(CLOCK_SKEW))) {
                 throw invalidTime("machineRestartedAt must be between the downtime start and now");
@@ -463,7 +464,7 @@ public class WorkOrderService {
     private void reopen(WorkOrder wo, boolean machineStoppedAgain, Instant now) {
         if (wo.getPreventivePlanId() != null
                 && workOrderRepository.existsOtherOpenPreventive(wo.getPreventivePlanId(), wo.getId())) {
-            throw precondition("PREVENTIVE_SUPERSEDED",
+            throw precondition(Precondition.PREVENTIVE_SUPERSEDED,
                     "A newer preventive work order of the same plan is already open");
         }
         wo.setActualEnd(null);
@@ -546,9 +547,9 @@ public class WorkOrderService {
         return p;
     }
 
-    static ApiException precondition(String reason, String message) {
+    static ApiException precondition(Precondition precondition, String message) {
         return new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, ErrorCodes.TRANSITION_PRECONDITION_FAILED, message,
-                Map.of("reason", reason));
+                Map.of("reason", precondition.name()));
     }
 
     static ApiException invalidTime(String message) {

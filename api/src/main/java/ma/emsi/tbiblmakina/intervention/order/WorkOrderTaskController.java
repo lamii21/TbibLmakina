@@ -53,10 +53,11 @@ public class WorkOrderTaskController {
 
     @PostMapping(value = "/{taskId}/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize(EXECUTE)
-    @Operation(summary = "Photo d'une étape PHOTO (PNG, JPEG ou WebP, 20 Mo au plus)")
+    @Operation(summary = "Photo d'une étape PHOTO (PNG, JPEG ou WebP, 20 Mo au plus)",
+            description = "id (UUID v7) facultatif : un renvoi du même fichier ne crée pas de seconde photo.")
     public TaskResponse photo(@PathVariable UUID id, @PathVariable UUID taskId,
-            @RequestParam("file") MultipartFile file) {
-        return service.photo(id, taskId, file);
+            @RequestParam("file") MultipartFile file, @RequestParam(name = "id", required = false) UUID clientId) {
+        return service.photo(id, taskId, file, clientId);
     }
 
     @PostMapping("/{taskId}/work-request")

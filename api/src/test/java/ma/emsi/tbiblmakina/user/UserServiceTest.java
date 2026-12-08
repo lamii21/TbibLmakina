@@ -15,6 +15,7 @@ import java.util.UUID;
 import ma.emsi.tbiblmakina.audit.AuditService;
 import ma.emsi.tbiblmakina.auth.RefreshTokenService;
 import ma.emsi.tbiblmakina.common.error.ApiException;
+import ma.emsi.tbiblmakina.push.PushDeviceService;
 import ma.emsi.tbiblmakina.security.RoleCode;
 import ma.emsi.tbiblmakina.site.SiteRepository;
 import ma.emsi.tbiblmakina.user.dto.UserUpdateRequest;
@@ -28,7 +29,8 @@ class UserServiceTest {
     private final UserRepository userRepository = mock(UserRepository.class);
     private final RoleRepository roleRepository = mock(RoleRepository.class);
     private final UserService service = new UserService(userRepository, roleRepository, mock(SiteRepository.class),
-            mock(PasswordEncoder.class), mock(RefreshTokenService.class), mock(AuditService.class),
+            mock(PasswordEncoder.class), mock(RefreshTokenService.class), mock(PushDeviceService.class),
+            mock(AuditService.class),
             Clock.fixed(Instant.parse("2026-11-29T10:00:00Z"), ZoneOffset.UTC));
 
     @Test
