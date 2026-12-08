@@ -7,7 +7,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.3.13</version>
+        <version>3.5.16</version>
         <relativePath/>
     </parent>
 
@@ -19,13 +19,13 @@
 
     <properties>
         <java.version>21</java.version>
-        <springdoc.version>2.6.0</springdoc.version>
-        <bouncycastle.version>1.80</bouncycastle.version>
-        <java-uuid-generator.version>5.1.0</java-uuid-generator.version>
+        <springdoc.version>2.10.1</springdoc.version>
+        <bouncycastle.version>1.87</bouncycastle.version>
+        <java-uuid-generator.version>5.2.0</java-uuid-generator.version>
         <!-- Boot 3.3 gère 1.19.8, qui négocie l'API Docker 1.32 : refusée par les moteurs Docker
              récents (minimum 1.40, ex. runners GitHub ubuntu-26.04). 1.21.4 corrige ce point. -->
         <testcontainers.version>1.21.4</testcontainers.version>
-        <awssdk.version>2.59.15</awssdk.version>
+        <awssdk.version>2.60.0</awssdk.version>
         <google-auth.version>1.59.0</google-auth.version>
         <zxing.version>3.5.4</zxing.version>
         <pdfbox.version>3.0.8</pdfbox.version>
