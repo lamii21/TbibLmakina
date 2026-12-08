@@ -16,10 +16,11 @@ import { DocumentsTab } from './tabs/DocumentsTab'
 import { HistoryTab } from './tabs/HistoryTab'
 import { InfoTab } from './tabs/InfoTab'
 import { MetersTab } from './tabs/MetersTab'
+import { PartsTab } from './tabs/PartsTab'
 import { PreventiveTab } from './tabs/PreventiveTab'
 import { QrTab } from './tabs/QrTab'
 
-const TABS = ['info', 'documents', 'meters', 'preventive', 'history', 'qr'] as const
+const TABS = ['info', 'documents', 'meters', 'preventive', 'parts', 'history', 'qr'] as const
 type TabId = (typeof TABS)[number]
 
 /** Fiche équipement (« dossier médical ») : onglets synchronisés avec ?tab= pour partager un lien. */
@@ -108,7 +109,7 @@ export function EquipmentDetailPage() {
         onValueChange={(value) => setSearchParams(value === 'info' ? {} : { tab: value }, { replace: true })}
       >
         <TabsList aria-label={t('equipment.tabs.label')}>
-          {TABS.filter((id) => id !== 'preventive' || hasPermission('PREVENTIVE_READ')).map((id) => (
+          {TABS.filter((id) => (id !== 'preventive' || hasPermission('PREVENTIVE_READ')) && (id !== 'parts' || hasPermission('STOCK_READ'))).map((id) => (
             <TabsTrigger key={id} value={id}>
               {t(`equipment.tabs.${id}`)}
             </TabsTrigger>
@@ -126,6 +127,13 @@ export function EquipmentDetailPage() {
         <TabsContent value="preventive">
           {hasPermission('PREVENTIVE_READ') ? (
             <PreventiveTab equipmentId={equipment.id} />
+          ) : (
+            <p className="text-muted-foreground">{t('errors.ACCESS_DENIED')}</p>
+          )}
+        </TabsContent>
+        <TabsContent value="parts">
+          {hasPermission('STOCK_READ') ? (
+            <PartsTab equipmentId={equipment.id} />
           ) : (
             <p className="text-muted-foreground">{t('errors.ACCESS_DENIED')}</p>
           )}
