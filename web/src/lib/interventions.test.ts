@@ -63,7 +63,9 @@ describe('notificationTarget', () => {
   })
 })
 
-it('formate une durée avec des unités traduites', () => {
+it('formate une durée avec des unités traduites', async () => {
+  // L'arabe est un morceau chargé à la demande : getFixedT ne le charge pas tout seul.
+  await i18n.loadLanguages('ar')
   const fr = i18n.getFixedT('fr')
   const ar = i18n.getFixedT('ar')
   expect(formatMinutes(45, fr)).toBe('45 min')

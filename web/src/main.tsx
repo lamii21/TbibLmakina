@@ -7,7 +7,7 @@ import { App } from './App'
 import { AuthProvider } from './auth/AuthProvider'
 import { AppDirection } from './components/AppDirection'
 import { ApiError } from './lib/http'
-import './i18n'
+import { i18nReady } from './i18n'
 // Polices auto-hébergées (aucun appel à un CDN : fonctionne sur un réseau d'usine fermé).
 import '@fontsource-variable/inter'
 import '@fontsource/noto-sans-arabic/400.css'
@@ -25,17 +25,21 @@ const queryClient = new QueryClient({
   },
 })
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <AppDirection>
-          <AuthProvider>
-            <App />
-            <Toaster richColors position="top-center" />
-          </AuthProvider>
-        </AppDirection>
-      </BrowserRouter>
-    </QueryClientProvider>
-  </StrictMode>,
+// Premier rendu une fois la langue détectée chargée (l'arabe est un morceau à part) : pas de
+// clés brutes ni de texte français affiché un instant à un utilisateur arabophone.
+void i18nReady.then(() =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <AppDirection>
+            <AuthProvider>
+              <App />
+              <Toaster richColors position="top-center" />
+            </AuthProvider>
+          </AppDirection>
+        </BrowserRouter>
+      </QueryClientProvider>
+    </StrictMode>,
+  ),
 )
