@@ -155,6 +155,16 @@ Flyway s'exécute au démarrage de l'API. Nouvelle migration = nouveau fichier `
 - Le générateur de données de l'IA (phase 9) **étend** cet historique, avec la même graine et les mêmes équipements. Il ne crée pas d'historique concurrent. Ne changez pas la graine : modifier l'historique se fait dans une PR dédiée qui met à jour `DemoDataIT`.
 - Les machines à problème (CAS-PRS-02, TNG-CNV-02, CAS-TRN-03) doivent rester en tête du Pareto (`DemoDataIT.seedsTheReferenceHistory`).
 
+### Application mobile du technicien (EF-40 à EF-45, ADR 0014)
+
+- L'interface ne parle **jamais** à l'API : elle lit et écrit la base locale drift (SQLCipher) par des repositories. Chaque saisie écrit la donnée locale **et** son opération dans `pending_operations`, dans la même transaction. Seul `SyncService` appelle l'API.
+- Toute opération de la file doit être **rejouable sans doublon** : `id` client (UUID v7) sur les créations, y compris les photos (`?id=` sur les envois de fichiers), corps complet sur les `PUT`, transition déjà appliquée traitée comme un succès. Le chronomètre tourne sur le téléphone et part par `POST …/labor` (jamais `labor/start|stop`).
+- Une erreur d'authentification ne vide **jamais** la base locale ni la file ; un autre technicien ne peut pas se connecter tant que des opérations du précédent attendent.
+- Les sorties et retours de pièces ont leur propre groupe dans la file (un par pièce) : un refus `INSUFFICIENT_STOCK` ne bloque pas l'OT, et l'API prévient les magasiniers (`STOCK_DISCREPANCY`).
+- Les horodatages saisis sur le téléphone sont corrigés de l'écart d'horloge mesuré sur l'en-tête `Date` de l'API.
+- Le mobile copie seulement les transitions d'exécution de la machine à états. **Après une modification de `WorkOrderStateMachine`**, régénérer le contrat et le committer : `cd api && ./mvnw test -Dtest=WorkOrderTransitionsContractTest -Dcontract.update=true` (fichier `docs/contracts/work-order-transitions.json`, lu par les tests du mobile).
+- Notifications push : Firebase facultatif des deux côtés (`FIREBASE_CREDENTIALS_FILE`, voir [infra/firebase/README.md](../infra/firebase/README.md)).
+
 ### Synchronisation hors ligne (§7.1)
 
 - Champs simples : fusion champ par champ.
