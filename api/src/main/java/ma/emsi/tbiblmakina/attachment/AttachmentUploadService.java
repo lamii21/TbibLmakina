@@ -8,6 +8,8 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.HexFormat;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import ma.emsi.tbiblmakina.common.domain.UuidV7;
@@ -50,19 +52,48 @@ public class AttachmentUploadService {
     public record SignedUrl(String url, Instant expiresAt) {
     }
 
-    /** Image rattachée à une DI. */
-    public Attachment storeForWorkRequest(UUID workRequestId, MultipartFile file, AttachmentKind kind) {
-        return store("work-requests/" + workRequestId, file, kind, workRequestId, null);
+    /** Résultat d'un envoi : {@code replayed} vrai si l'id client désignait déjà cette pièce jointe (200). */
+    public record Upload(AttachmentResponse attachment, boolean replayed) {
     }
 
-    /** Image rattachée à un OT. */
-    public Attachment storeForWorkOrder(UUID workOrderId, MultipartFile file, AttachmentKind kind) {
-        return store("work-orders/" + workOrderId, file, kind, null, workOrderId);
+    /**
+     * Envoi rejoué par la file hors ligne du mobile (ADR 0014) : si {@code clientId} désigne déjà une pièce
+     * jointe du même OT ou de la même DI, du même type et du même contenu (SHA-256), elle est renvoyée telle
+     * quelle ; un même id avec un autre contenu ou une autre cible est refusé (409
+     * {@code DATA_INTEGRITY_VIOLATION}). Vide si l'id est nul ou inconnu : l'appelant enregistre alors le fichier.
+     */
+    public Optional<Attachment> replay(UUID clientId, MultipartFile file, AttachmentKind kind, UUID workRequestId,
+            UUID workOrderId) {
+        if (clientId == null) {
+            return Optional.empty();
+        }
+        return repository.findById(clientId).map(existing -> {
+            boolean same = existing.getKind() == kind
+                    && Objects.equals(existing.getWorkRequestId(), workRequestId)
+                    && Objects.equals(existing.getWorkOrderId(), workOrderId)
+                    && file != null && !file.isEmpty()
+                    && existing.getChecksumSha256().equals(sha256(read(file)));
+            if (!same) {
+                throw ApiException.conflict(ErrorCodes.DATA_INTEGRITY_VIOLATION, "Attachment id already used");
+            }
+            return existing;
+        });
+    }
+
+    /** Image rattachée à une DI ; {@code clientId} (UUID v7) facultatif, fourni par le mobile. */
+    public Attachment storeForWorkRequest(UUID workRequestId, MultipartFile file, AttachmentKind kind,
+            UUID clientId) {
+        return store("work-requests/" + workRequestId, file, kind, workRequestId, null, clientId);
+    }
+
+    /** Image rattachée à un OT ; {@code clientId} (UUID v7) facultatif, fourni par le mobile. */
+    public Attachment storeForWorkOrder(UUID workOrderId, MultipartFile file, AttachmentKind kind, UUID clientId) {
+        return store("work-orders/" + workOrderId, file, kind, null, workOrderId, clientId);
     }
 
     /** Photo d'une pièce du catalogue (EF-30) : rattachée par {@code parts.photo_attachment_id}. */
     public Attachment storeForPart(UUID partId, MultipartFile file) {
-        return store("parts/" + partId, file, AttachmentKind.PHOTO, null, null);
+        return store("parts/" + partId, file, AttachmentKind.PHOTO, null, null, null);
     }
 
     public SignedUrl signedUrl(Attachment attachment) {
@@ -72,7 +103,7 @@ public class AttachmentUploadService {
     }
 
     private Attachment store(String prefix, MultipartFile file, AttachmentKind kind, UUID workRequestId,
-            UUID workOrderId) {
+            UUID workOrderId, UUID clientId) {
         if (file == null || file.isEmpty()) {
             throw ApiException.badRequest(ErrorCodes.VALIDATION_FAILED, "The file is empty");
         }
@@ -85,7 +116,7 @@ public class AttachmentUploadService {
                 .filter(t -> t != FileType.PDF)
                 .orElseThrow(() -> new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, ErrorCodes.FILE_TYPE_NOT_ALLOWED,
                         "Only PNG, JPEG and WebP images are accepted"));
-        UUID id = UuidV7.generate();
+        UUID id = clientId != null ? clientId : UuidV7.generate();
         String key = prefix + "/" + id + "." + type.extension;
         fileStorage.put(key, content, type.contentType);
         String fileName = kind.name().toLowerCase() + "-" + id + "." + type.extension;

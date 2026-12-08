@@ -148,6 +148,27 @@ class WorkOrderTasksIT extends PreventiveTestSupport {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void aStepPhotoReplayedByTheMobileQueueIsStoredOnce() throws Exception {
+        UUID photo = id(2);
+        UUID photoId = ma.emsi.tbiblmakina.common.domain.UuidV7.generate();
+        transition(technician, workOrderId, "IN_PROGRESS").andExpect(status().isOk());
+
+        for (int i = 0; i < 2; i++) {
+            mvc.perform(multipart("/api/work-orders/" + workOrderId + "/tasks/" + photo + "/photo")
+                            .file(new MockMultipartFile("file", "filtre.png", "image/png", PNG))
+                            .param("id", photoId.toString())
+                            .header("Authorization", bearer(technician)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.done").value(true))
+                    .andExpect(jsonPath("$.photo.id").value(photoId.toString()));
+        }
+        JsonNode attachments = json(mvc.perform(get("/api/work-orders/" + workOrderId + "/attachments")
+                        .header("Authorization", bearer(technician)))
+                .andExpect(status().isOk()).andReturn());
+        assertThat(attachments.size()).isEqualTo(1);
+    }
+
     private UUID id(int position) {
         return UUID.fromString(tasks.get(position).get("id").asText());
     }

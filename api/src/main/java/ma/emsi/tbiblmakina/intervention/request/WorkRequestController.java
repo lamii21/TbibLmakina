@@ -10,6 +10,7 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import ma.emsi.tbiblmakina.attachment.AttachmentUploadService.AttachmentResponse;
 import ma.emsi.tbiblmakina.attachment.AttachmentUploadService.SignedUrl;
+import ma.emsi.tbiblmakina.attachment.AttachmentUploadService.Upload;
 import ma.emsi.tbiblmakina.common.web.PageResponse;
 import ma.emsi.tbiblmakina.intervention.Priority;
 import ma.emsi.tbiblmakina.intervention.request.WorkRequestDtos.ConvertRequest;
@@ -76,10 +77,16 @@ public class WorkRequestController {
 
     @PostMapping(value = "/{id}/photos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAnyAuthority('WORK_REQUEST_CREATE', 'WORK_REQUEST_UPDATE')")
-    @Operation(summary = "Photo de la panne (PNG, JPEG, WebP ; 20 Mo ; 5 max)")
-    public ResponseEntity<AttachmentResponse> addPhoto(@PathVariable UUID id, @RequestPart("file") MultipartFile file) {
-        AttachmentResponse created = service.addPhoto(id, file);
-        return ResponseEntity.created(URI.create("/api/work-requests/" + id + "/photos/" + created.id())).body(created);
+    @Operation(summary = "Photo de la panne (PNG, JPEG, WebP ; 20 Mo ; 5 max)",
+            description = "id (UUID v7) facultatif : un renvoi du même fichier répond 200 avec la photo existante.")
+    public ResponseEntity<AttachmentResponse> addPhoto(@PathVariable UUID id, @RequestPart("file") MultipartFile file,
+            @RequestParam(name = "id", required = false) UUID clientId) {
+        Upload upload = service.addPhoto(id, file, clientId);
+        if (upload.replayed()) {
+            return ResponseEntity.ok(upload.attachment());
+        }
+        return ResponseEntity.created(URI.create("/api/work-requests/" + id + "/photos/" + upload.attachment().id()))
+                .body(upload.attachment());
     }
 
     @GetMapping("/{id}/photos")
