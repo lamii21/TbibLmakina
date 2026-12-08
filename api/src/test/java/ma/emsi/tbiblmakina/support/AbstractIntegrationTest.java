@@ -37,7 +37,7 @@ import org.testcontainers.utility.DockerImageName;
         // Les tâches planifiées et l'abonnement MQTT sont appelés directement par les tests.
         "app.scheduling.enabled=false",
         "app.telemetry.mqtt.enabled=false"})
-@Import(TestStorageConfig.class)
+@Import({TestStorageConfig.class, TestPushConfig.class})
 @AutoConfigureMockMvc
 @ExtendWith(DockerRequiredInCi.class)
 public abstract class AbstractIntegrationTest {
