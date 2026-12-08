@@ -20,6 +20,11 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
 
     Optional<Notification> findByIdAndRecipientId(UUID id, UUID recipientId);
 
+    /** Une notification de ce type porte déjà ce {@code movementId} (rejeu de la file du mobile). */
+    @Query(value = "SELECT EXISTS (SELECT 1 FROM notifications WHERE type = :type "
+            + "AND payload ->> 'movementId' = :movementId)", nativeQuery = true)
+    boolean existsByTypeAndMovementId(@Param("type") String type, @Param("movementId") String movementId);
+
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("""
             update Notification n set n.readAt = :now, n.updatedAt = :now, n.version = n.version + 1
