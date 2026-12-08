@@ -3,6 +3,7 @@ package ma.emsi.tbiblmakina.notification;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -11,6 +12,7 @@ import ma.emsi.tbiblmakina.common.error.ApiException;
 import ma.emsi.tbiblmakina.common.web.PageResponse;
 import ma.emsi.tbiblmakina.common.web.Pagination;
 import ma.emsi.tbiblmakina.security.CurrentUser;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -29,6 +31,7 @@ public class NotificationService {
 
     private final NotificationRepository repository;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
 
     public record NotificationResponse(UUID id, NotificationType type, String entityType, UUID entityId,
             Map<String, Object> payload, Instant createdAt, Instant readAt) {
@@ -43,8 +46,11 @@ public class NotificationService {
     public void notify(Collection<UUID> recipients, NotificationType type, String entityType, UUID entityId,
             Map<String, Object> payload) {
         UUID actor = CurrentUser.id().orElse(null);
-        recipients.stream().distinct().filter(r -> !r.equals(actor))
-                .forEach(r -> repository.save(new Notification(r, type, entityType, entityId, payload)));
+        List<UUID> notified = recipients.stream().distinct().filter(r -> !r.equals(actor)).toList();
+        notified.forEach(r -> repository.save(new Notification(r, type, entityType, entityId, payload)));
+        if (!notified.isEmpty()) {
+            events.publishEvent(new NotificationsCreated(notified, type, entityType, entityId, payload));
+        }
     }
 
     @Transactional(readOnly = true)

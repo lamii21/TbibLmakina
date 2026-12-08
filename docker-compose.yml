@@ -68,6 +68,10 @@ services:
       # partir de PUBLIC_HOST, l'IP du PC sur le Wi-Fi (scripts/detect-ip). Voir ADR 0006.
       PORTAL_BASE_URL: http://${PUBLIC_HOST:-localhost}:${WEB_PORT:-3000}
       MINIO_PUBLIC_ENDPOINT: http://${PUBLIC_HOST:-localhost}:${MINIO_API_PORT:-9000}
+      # Notifications push du mobile (EF-45), facultatives : voir infra/firebase/README.md.
+      FIREBASE_CREDENTIALS_FILE: ${FIREBASE_CREDENTIALS_FILE:-}
+    volumes:
+      - ./infra/firebase:/run/secrets/firebase:ro
     ports:
       - "127.0.0.1:${API_PORT:-8080}:8080"
 

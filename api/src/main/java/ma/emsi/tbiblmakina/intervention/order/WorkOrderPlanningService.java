@@ -71,7 +71,7 @@ public class WorkOrderPlanningService {
         ApiException.checkVersion(r.version(), wo.getVersion());
         WorkOrderService.requireEditable(wo);
         if (r.technicianIds().isEmpty() && wo.getStatus() != WorkOrderStatus.NEW) {
-            throw WorkOrderService.precondition("ASSIGNEE_REQUIRED", "A planned work order keeps at least one technician");
+            throw WorkOrderService.precondition(WorkOrderStateMachine.Precondition.ASSIGNEE_REQUIRED, "A planned work order keeps at least one technician");
         }
         workOrderService.replaceAssignments(wo, r.technicianIds(), r.leadTechnicianId());
         touch(wo);
@@ -96,7 +96,7 @@ public class WorkOrderPlanningService {
         wo.setPlannedStart(r.plannedStart());
         if (r.technicianIds() != null) {
             if (r.technicianIds().isEmpty() && wo.getStatus() != WorkOrderStatus.NEW) {
-                throw WorkOrderService.precondition("ASSIGNEE_REQUIRED",
+                throw WorkOrderService.precondition(WorkOrderStateMachine.Precondition.ASSIGNEE_REQUIRED,
                         "A planned work order keeps at least one technician");
             }
             workOrderService.replaceAssignments(wo, r.technicianIds(), null);

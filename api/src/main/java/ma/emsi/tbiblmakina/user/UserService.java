@@ -10,6 +10,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import ma.emsi.tbiblmakina.push.PushDeviceService;
 import ma.emsi.tbiblmakina.audit.AuditAction;
 import ma.emsi.tbiblmakina.audit.AuditService;
 import ma.emsi.tbiblmakina.auth.RefreshToken.RevokedReason;
@@ -47,6 +48,7 @@ public class UserService {
     private final SiteRepository siteRepository;
     private final PasswordEncoder passwordEncoder;
     private final RefreshTokenService refreshTokenService;
+    private final PushDeviceService pushDeviceService;
     private final AuditService auditService;
     private final Clock clock;
 
@@ -161,6 +163,7 @@ public class UserService {
         user.markDeleted(clock.instant());
         user.setActive(false);
         refreshTokenService.revokeAll(id, RevokedReason.USER_DISABLED);
+        pushDeviceService.removeAll(id);
         auditService.record("User", id, AuditAction.DELETE, Map.of("email", user.getEmail()));
     }
 
@@ -169,7 +172,9 @@ public class UserService {
     public int revokeSessions(UUID id) {
         find(id);
         int revoked = refreshTokenService.revokeAll(id, RevokedReason.ADMIN_REVOKED);
-        auditService.record("User", id, AuditAction.SESSIONS_REVOKED, Map.of("count", revoked));
+        // Téléphone perdu : il ne reçoit plus de notifications push (EF-45).
+        int devices = pushDeviceService.removeAll(id);
+        auditService.record("User", id, AuditAction.SESSIONS_REVOKED, Map.of("count", revoked, "pushDevices", devices));
         return revoked;
     }
 

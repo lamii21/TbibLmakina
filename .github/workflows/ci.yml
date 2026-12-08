@@ -25,11 +25,11 @@ jobs:
         id: filter
         with:
           filters: |
-            api: ['api/**', '.github/workflows/ci.yml']
+            api: ['api/**', 'docs/contracts/**', '.github/workflows/ci.yml']
             web: ['web/**', '.github/workflows/ci.yml']
             ai: ['ai/**', '.github/workflows/ci.yml']
             simulator: ['simulator/**', '.github/workflows/ci.yml']
-            mobile: ['mobile/**', '.github/workflows/ci.yml']
+            mobile: ['mobile/**', 'docs/contracts/**', '.github/workflows/ci.yml']
 
   api:
     name: API (Spring Boot)

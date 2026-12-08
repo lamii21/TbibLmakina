@@ -8,6 +8,7 @@ import static ma.emsi.tbiblmakina.intervention.order.WorkOrderStatus.NEW;
 import static ma.emsi.tbiblmakina.intervention.order.WorkOrderStatus.PLANNED;
 import static ma.emsi.tbiblmakina.intervention.order.WorkOrderStatus.WAITING_PARTS;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -43,11 +44,73 @@ import org.springframework.http.HttpStatus;
  */
 public final class WorkOrderStateMachine {
 
-    /** Droit exigé par une transition. */
-    public enum Right { MANAGE, EXECUTE, VALIDATE }
+    /** Droit exigé par une transition, et les permissions qui le donnent (voir {@code WorkOrderAccess}). */
+    public enum Right {
+        MANAGE("WORK_ORDER_UPDATE_ALL"),
+        EXECUTE("WORK_ORDER_UPDATE_ALL, or WORK_ORDER_UPDATE_ASSIGNED on a work order assigned to the user"),
+        VALIDATE("WORK_ORDER_VALIDATE");
 
-    /** Transition autorisée : droit exigé et commentaire obligatoire ou non. */
-    public record Transition(WorkOrderStatus from, WorkOrderStatus to, Right right, boolean commentRequired) {
+        private final String grantedBy;
+
+        Right(String grantedBy) {
+            this.grantedBy = grantedBy;
+        }
+
+        public String grantedBy() {
+            return grantedBy;
+        }
+    }
+
+    /**
+     * Condition métier d'une transition, vérifiée par {@code WorkOrderService} (ADR 0009, ADR 0010). Le nom
+     * est le {@code reason} de la 422 {@code TRANSITION_PRECONDITION_FAILED}, sauf {@link #LOCKOUT_REQUIRED}
+     * qui a son propre code d'erreur. Le tableau est publié par {@code GET /api/meta/work-order-transitions}
+     * pour le mobile hors ligne (ADR 0014).
+     */
+    public enum Precondition {
+        COMMENT_REQUIRED("A non-blank comment is given"),
+        ASSIGNEE_REQUIRED("At least one technician is assigned"),
+        PLANNED_START_REQUIRED("A planned start is set"),
+        LOCKOUT_REQUIRED("Equipment of criticality A: every lockout step is checked, a LOTO_PROOF photo is "
+                + "attached and the lockout is completed", ErrorCodes.LOCKOUT_REQUIRED),
+        REPORT_INCOMPLETE("The action report is filled; a CORRECTIVE work order also has cause and remedy codes"),
+        TASKS_INCOMPLETE("Every routine step is done"),
+        LABOR_RUNNING("No timer is running"),
+        LABOR_REQUIRED("At least one finished time entry is recorded"),
+        RESTART_TIME_REQUIRED("If a downtime is open, machineRestartedAt is given, between the downtime start "
+                + "and now (5 min tolerance)"),
+        PREVENTIVE_SUPERSEDED("Preventive work order: no newer open work order of the same plan");
+
+        private final String description;
+        private final String errorCode;
+
+        Precondition(String description) {
+            this(description, ErrorCodes.TRANSITION_PRECONDITION_FAILED);
+        }
+
+        Precondition(String description, String errorCode) {
+            this.description = description;
+            this.errorCode = errorCode;
+        }
+
+        public String description() {
+            return description;
+        }
+
+        /** Code de l'erreur 422 renvoyée si la condition n'est pas remplie. */
+        public String errorCode() {
+            return errorCode;
+        }
+
+        /** {@code reason} de l'erreur, ou null quand l'erreur a son propre code. */
+        public String reason() {
+            return ErrorCodes.TRANSITION_PRECONDITION_FAILED.equals(errorCode) ? name() : null;
+        }
+    }
+
+    /** Transition autorisée : droit exigé, commentaire obligatoire ou non, conditions métier. */
+    public record Transition(WorkOrderStatus from, WorkOrderStatus to, Right right, boolean commentRequired,
+            List<Precondition> preconditions) {
     }
 
     /** Droits de l'utilisateur courant sur un OT donné. */
@@ -75,22 +138,30 @@ public final class WorkOrderStateMachine {
             NEW, 0, PLANNED, 1, CANCELLED, 2, IN_PROGRESS, 3, WAITING_PARTS, 3, DONE, 4, CLOSED, 5));
 
     static {
-        add(NEW, PLANNED, Right.MANAGE, false);
+        add(NEW, PLANNED, Right.MANAGE, false, Precondition.ASSIGNEE_REQUIRED, Precondition.PLANNED_START_REQUIRED);
         add(NEW, CANCELLED, Right.MANAGE, true);
         add(PLANNED, CANCELLED, Right.MANAGE, true);
-        add(PLANNED, IN_PROGRESS, Right.EXECUTE, false);
+        add(PLANNED, IN_PROGRESS, Right.EXECUTE, false, Precondition.LOCKOUT_REQUIRED);
         add(IN_PROGRESS, WAITING_PARTS, Right.EXECUTE, false);
         add(WAITING_PARTS, IN_PROGRESS, Right.EXECUTE, false);
-        add(IN_PROGRESS, DONE, Right.EXECUTE, false);
+        add(IN_PROGRESS, DONE, Right.EXECUTE, false, Precondition.REPORT_INCOMPLETE, Precondition.TASKS_INCOMPLETE,
+                Precondition.LABOR_RUNNING, Precondition.LABOR_REQUIRED, Precondition.RESTART_TIME_REQUIRED);
         add(DONE, CLOSED, Right.VALIDATE, false);
-        add(DONE, IN_PROGRESS, Right.VALIDATE, true); // réouverture
+        add(DONE, IN_PROGRESS, Right.VALIDATE, true, Precondition.PREVENTIVE_SUPERSEDED); // réouverture
     }
 
     private WorkOrderStateMachine() {
     }
 
-    private static void add(WorkOrderStatus from, WorkOrderStatus to, Right right, boolean commentRequired) {
-        TRANSITIONS.computeIfAbsent(from, k -> new LinkedHashMap<>()).put(to, new Transition(from, to, right, commentRequired));
+    private static void add(WorkOrderStatus from, WorkOrderStatus to, Right right, boolean commentRequired,
+            Precondition... preconditions) {
+        List<Precondition> all = new ArrayList<>();
+        if (commentRequired) {
+            all.add(Precondition.COMMENT_REQUIRED);
+        }
+        all.addAll(List.of(preconditions));
+        TRANSITIONS.computeIfAbsent(from, k -> new LinkedHashMap<>())
+                .put(to, new Transition(from, to, right, commentRequired, List.copyOf(all)));
     }
 
     /** Toutes les transitions définies (documentation, tests). */
@@ -139,7 +210,7 @@ public final class WorkOrderStateMachine {
         }
         if (transition.commentRequired() && (comment == null || comment.isBlank())) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, ErrorCodes.TRANSITION_PRECONDITION_FAILED,
-                    "A comment is required for this transition", Map.of("reason", "COMMENT_REQUIRED"));
+                    "A comment is required for this transition", Map.of("reason", Precondition.COMMENT_REQUIRED.name()));
         }
         return transition;
     }

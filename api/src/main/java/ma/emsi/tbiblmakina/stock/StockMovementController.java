@@ -5,6 +5,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import ma.emsi.tbiblmakina.auth.ClientType;
+import ma.emsi.tbiblmakina.common.error.ApiException;
+import ma.emsi.tbiblmakina.common.error.ErrorCodes;
 import ma.emsi.tbiblmakina.common.web.PageResponse;
 import ma.emsi.tbiblmakina.stock.MovementDtos.AdjustmentRequest;
 import ma.emsi.tbiblmakina.stock.MovementDtos.MovementResponse;
@@ -20,6 +23,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -33,6 +37,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class StockMovementController {
 
     private final StockMovementService movementService;
+    private final StockDiscrepancyNotifier discrepancyNotifier;
 
     @PostMapping("/api/stock/receipts")
     @PreAuthorize("hasAuthority('STOCK_WRITE')")
@@ -52,10 +57,20 @@ public class StockMovementController {
     @PreAuthorize("hasAuthority('STOCK_ISSUE')")
     @Operation(summary = "Sortie de pièce sur un OT (EF-31, ADR 0004)",
             description = "Limitée au disponible + la réservation de l'OT (409 INSUFFICIENT_STOCK), "
-                    + "valorisée au PMP du moment ; consomme d'abord la réservation de l'OT.")
+                    + "valorisée au PMP du moment ; consomme d'abord la réservation de l'OT. Depuis le mobile "
+                    + "(X-Client: mobile), un refus prévient les magasiniers d'un écart de stock (ADR 0014).")
     public ResponseEntity<MovementResult> issue(@PathVariable UUID workOrderId,
-            @Valid @RequestBody WorkOrderMovementRequest request) {
-        return respond(movementService.issue(workOrderId, request));
+            @Valid @RequestBody WorkOrderMovementRequest request,
+            @RequestHeader(name = ClientType.HEADER, required = false) String client) {
+        try {
+            return respond(movementService.issue(workOrderId, request));
+        } catch (ApiException e) {
+            // La transaction du mouvement est déjà annulée : la notification a la sienne.
+            if (ClientType.fromHeader(client) == ClientType.MOBILE && ErrorCodes.INSUFFICIENT_STOCK.equals(e.getCode())) {
+                discrepancyNotifier.refusedIssue(workOrderId, request, e);
+            }
+            throw e;
+        }
     }
 
     @PostMapping("/api/work-orders/{workOrderId}/parts/returns")

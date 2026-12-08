@@ -86,6 +86,55 @@ class StockMovementIT extends StockTestSupport {
     }
 
     @Test
+    void anOfflineIssueRefusedOnReplayWarnsTheStorekeepersOnce() throws Exception {
+        // ADR 0014 : la pièce a été prise hors ligne, le stock a été consommé entre-temps.
+        receive(storekeeper, part, "1", "50").andExpect(status().isCreated());
+        transition(technician, workOrder, "IN_PROGRESS").andExpect(status().isOk());
+        UUID movementId = UuidV7.generate();
+        for (int attempt = 0; attempt < 2; attempt++) {
+            mobileIssue(technician, movementId, "2").andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value("INSUFFICIENT_STOCK"));
+        }
+        // Refus d'une saisie faite au bureau : pas d'écart, l'utilisateur voit l'erreur tout de suite.
+        issue(storekeeper, workOrder, part, "5", UuidV7.generate()).andExpect(status().isConflict());
+
+        var discrepancies = notificationsOf(storekeeper, "STOCK_DISCREPANCY");
+        assertThat(discrepancies).hasSize(1);
+        var payload = discrepancies.get(0).get("payload");
+        assertThat(discrepancies.get(0).get("entityType").asText()).isEqualTo("Part");
+        assertThat(discrepancies.get(0).get("entityId").asText()).isEqualTo(part.toString());
+        assertThat(payload.get("movementId").asText()).isEqualTo(movementId.toString());
+        assertThat(payload.get("workOrderId").asText()).isEqualTo(workOrder.toString());
+        assertThat(payload.get("workOrderNumber").asText()).startsWith("OT-");
+        assertThat(payload.get("requested").decimalValue()).isEqualByComparingTo("2");
+        assertThat(payload.get("quantityAvailable").decimalValue()).isEqualByComparingTo("1");
+        // Le stock n'a pas bougé : la régularisation se fait par inventaire.
+        assertThat(ledgerSum(part)).isEqualByComparingTo("1");
+        // Une sortie mobile acceptée ne prévient personne.
+        mobileIssue(technician, UuidV7.generate(), "1").andExpect(status().isCreated());
+        assertThat(notificationsOf(storekeeper, "STOCK_DISCREPANCY")).hasSize(1);
+    }
+
+    private org.springframework.test.web.servlet.ResultActions mobileIssue(User user, UUID movementId, String quantity)
+            throws Exception {
+        return mvc.perform(post("/api/work-orders/" + workOrder + "/parts/issues")
+                .header("Authorization", bearer(user)).header("X-Client", "mobile")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(toJson(Map.of("id", movementId, "partId", part, "quantity", new BigDecimal(quantity)))));
+    }
+
+    private List<com.fasterxml.jackson.databind.JsonNode> notificationsOf(User user, String type) throws Exception {
+        List<com.fasterxml.jackson.databind.JsonNode> result = new ArrayList<>();
+        json(mvc.perform(get("/api/notifications?size=100").header("Authorization", bearer(user)))
+                .andExpect(status().isOk()).andReturn()).get("content").forEach(n -> {
+                    if (type.equals(n.get("type").asText())) {
+                        result.add(n);
+                    }
+                });
+        return result;
+    }
+
+    @Test
     void concurrentIssuesOnTheLastPartsLetExactlyTheStockThrough() throws Exception {
         receive(storekeeper, part, "3", "40").andExpect(status().isCreated());
         int threads = 6;

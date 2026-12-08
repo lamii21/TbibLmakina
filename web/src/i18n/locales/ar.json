@@ -515,7 +515,8 @@
       "PREVENTIVE_WORK_ORDER_GENERATED": "تم إنشاء {{number}} (وقائي): {{title}}",
       "ALERT_RAISED": "تنبيه {{equipmentCode}}: {{meterName}} = {{value}} {{unit}} (العتبة {{threshold}})",
       "STOCK_BELOW_MINIMUM": "{{partReference}} تحت العتبة: المتاح {{quantityAvailable}} {{unit}} (العتبة {{minStock}})",
-      "WORK_ORDER_RESERVATION_TRANSFERRED": "{{number}}: تم تحويل {{quantity}} × {{partReference}} إلى {{toNumber}} ({{reason}})"
+      "WORK_ORDER_RESERVATION_TRANSFERRED": "{{number}}: تم تحويل {{quantity}} × {{partReference}} إلى {{toNumber}} ({{reason}})",
+      "STOCK_DISCREPANCY": "فرق في المخزون: رُفض إخراج {{requested}} {{unit}} × {{partReference}} دون اتصال على {{workOrderNumber}} (المتاح {{quantityAvailable}}). يجب تسويته بالجرد."
     }
   },
   "portal": {

@@ -6,6 +6,7 @@ import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -15,6 +16,7 @@ import ma.emsi.tbiblmakina.attachment.AttachmentRepository;
 import ma.emsi.tbiblmakina.attachment.AttachmentUploadService;
 import ma.emsi.tbiblmakina.attachment.AttachmentUploadService.AttachmentResponse;
 import ma.emsi.tbiblmakina.attachment.AttachmentUploadService.SignedUrl;
+import ma.emsi.tbiblmakina.attachment.AttachmentUploadService.Upload;
 import ma.emsi.tbiblmakina.audit.AuditAction;
 import ma.emsi.tbiblmakina.audit.AuditService;
 import ma.emsi.tbiblmakina.common.error.ApiException;
@@ -147,16 +149,21 @@ public class WorkOrderExecutionService {
     // ---- Photos, signature, preuve de consignation (EF-15, EI-07) ----
 
     @Transactional
-    public AttachmentResponse upload(UUID id, MultipartFile file, AttachmentKind kind) {
+    public Upload upload(UUID id, MultipartFile file, AttachmentKind kind, UUID clientId) {
         WorkOrder wo = executable(id);
         if (!WORK_ORDER_KINDS.contains(kind)) {
             throw ApiException.badRequest(ErrorCodes.VALIDATION_FAILED, "Allowed kinds: " + WORK_ORDER_KINDS);
         }
+        // Rejeu de la file du mobile : répondu avant le contrôle de statut (l'OT a pu être terminé depuis).
+        Optional<Attachment> replayed = uploadService.replay(clientId, file, kind, null, id);
+        if (replayed.isPresent()) {
+            return new Upload(AttachmentResponse.from(replayed.get()), true);
+        }
         WorkOrderService.requireEditable(wo);
-        Attachment attachment = uploadService.storeForWorkOrder(id, file, kind);
+        Attachment attachment = uploadService.storeForWorkOrder(id, file, kind, clientId);
         auditService.record("WorkOrder", id, AuditAction.UPDATE,
                 Map.of("attachment", attachment.getId(), "kind", kind));
-        return AttachmentResponse.from(attachment);
+        return new Upload(AttachmentResponse.from(attachment), false);
     }
 
     @Transactional(readOnly = true)

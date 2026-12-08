@@ -10,6 +10,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -125,12 +126,22 @@ public class WorkOrderTaskService {
 
     /** Photo d'une étape PHOTO (ajout seul : une nouvelle photo remplace la référence, l'ancienne reste). */
     @Transactional
-    public TaskResponse photo(UUID workOrderId, UUID taskId, MultipartFile file) {
+    public TaskResponse photo(UUID workOrderId, UUID taskId, MultipartFile file, UUID clientId) {
+        // Rejeu de la file du mobile (ADR 0014) : la photo est déjà rattachée à l'étape, rien ne change.
+        access.readable(workOrderId);
+        Optional<Attachment> replayed = uploadService.replay(clientId, file, AttachmentKind.TASK_PHOTO, null,
+                workOrderId);
+        if (replayed.isPresent()) {
+            WorkOrderTask task = taskRepository.findByIdAndWorkOrderId(taskId, workOrderId)
+                    .orElseThrow(() -> ApiException.notFound("WorkOrderTask", taskId));
+            return responses(List.of(task)).get(0);
+        }
         WorkOrderTask task = editableTask(workOrderId, taskId);
         if (task.getTaskType() != TaskType.PHOTO) {
             throw ApiException.badRequest(ErrorCodes.VALIDATION_FAILED, "Only a PHOTO step takes a photo");
         }
-        Attachment attachment = uploadService.storeForWorkOrder(workOrderId, file, AttachmentKind.TASK_PHOTO);
+        Attachment attachment = uploadService.storeForWorkOrder(workOrderId, file, AttachmentKind.TASK_PHOTO,
+                clientId);
         task.attachPhoto(attachment.getId(), CurrentUser.requireId(), clock.instant());
         taskRepository.flush();
         auditService.record("WorkOrder", workOrderId, AuditAction.UPDATE, Map.of("task", taskId,

@@ -14,5 +14,10 @@ public enum NotificationType {
     /** Aux magasiniers : le disponible d'une pièce est passé sous son seuil minimum (EF-32). */
     STOCK_BELOW_MINIMUM,
     /** Aux responsables du site : le magasinier a transféré une réservation de l'OT vers un autre (EF-33). */
-    WORK_ORDER_RESERVATION_TRANSFERRED
+    WORK_ORDER_RESERVATION_TRANSFERRED,
+    /**
+     * Aux magasiniers : une sortie saisie sur le mobile hors ligne a été refusée au retour du réseau
+     * (stock insuffisant) ; écart à régulariser par un ajustement d'inventaire (ADR 0014).
+     */
+    STOCK_DISCREPANCY
 }

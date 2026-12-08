@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import ma.emsi.tbiblmakina.attachment.AttachmentKind;
 import ma.emsi.tbiblmakina.attachment.AttachmentUploadService.AttachmentResponse;
 import ma.emsi.tbiblmakina.attachment.AttachmentUploadService.SignedUrl;
+import ma.emsi.tbiblmakina.attachment.AttachmentUploadService.Upload;
 import ma.emsi.tbiblmakina.intervention.order.WorkOrderDtos.DowntimeRequest;
 import ma.emsi.tbiblmakina.intervention.order.WorkOrderDtos.LaborEntryRequest;
 import ma.emsi.tbiblmakina.intervention.order.WorkOrderDtos.LaborStartRequest;
@@ -72,12 +73,17 @@ public class WorkOrderExecutionController {
 
     @PostMapping(value = "/attachments", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize(EXECUTE)
-    @Operation(summary = "Photo avant/après, signature ou preuve de consignation (PNG, JPEG, WebP ; 20 Mo)")
+    @Operation(summary = "Photo avant/après, signature ou preuve de consignation (PNG, JPEG, WebP ; 20 Mo)",
+            description = "id (UUID v7) facultatif, fourni par le mobile : un renvoi du même fichier répond 200 avec "
+                    + "la pièce jointe existante ; le même id avec un autre fichier répond 409 DATA_INTEGRITY_VIOLATION.")
     public ResponseEntity<AttachmentResponse> upload(@PathVariable UUID id, @RequestPart("file") MultipartFile file,
-            @RequestParam AttachmentKind kind) {
-        AttachmentResponse created = service.upload(id, file, kind);
-        return ResponseEntity.created(URI.create("/api/work-orders/" + id + "/attachments/" + created.id()))
-                .body(created);
+            @RequestParam AttachmentKind kind, @RequestParam(name = "id", required = false) UUID clientId) {
+        Upload upload = service.upload(id, file, kind, clientId);
+        if (upload.replayed()) {
+            return ResponseEntity.ok(upload.attachment());
+        }
+        return ResponseEntity.created(URI.create("/api/work-orders/" + id + "/attachments/" + upload.attachment().id()))
+                .body(upload.attachment());
     }
 
     @GetMapping("/attachments")

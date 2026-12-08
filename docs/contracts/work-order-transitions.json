@@ -1,0 +1,129 @@
+{
+  "contractVersion" : 1,
+  "statuses" : [ "NEW", "PLANNED", "IN_PROGRESS", "WAITING_PARTS", "DONE", "CLOSED", "CANCELLED" ],
+  "ranks" : {
+    "NEW" : 0,
+    "PLANNED" : 1,
+    "IN_PROGRESS" : 3,
+    "WAITING_PARTS" : 3,
+    "DONE" : 4,
+    "CLOSED" : 5,
+    "CANCELLED" : 2
+  },
+  "rights" : [ {
+    "code" : "MANAGE",
+    "grantedBy" : "WORK_ORDER_UPDATE_ALL"
+  }, {
+    "code" : "EXECUTE",
+    "grantedBy" : "WORK_ORDER_UPDATE_ALL, or WORK_ORDER_UPDATE_ASSIGNED on a work order assigned to the user"
+  }, {
+    "code" : "VALIDATE",
+    "grantedBy" : "WORK_ORDER_VALIDATE"
+  } ],
+  "preconditions" : [ {
+    "code" : "COMMENT_REQUIRED",
+    "errorCode" : "TRANSITION_PRECONDITION_FAILED",
+    "reason" : "COMMENT_REQUIRED",
+    "description" : "A non-blank comment is given"
+  }, {
+    "code" : "ASSIGNEE_REQUIRED",
+    "errorCode" : "TRANSITION_PRECONDITION_FAILED",
+    "reason" : "ASSIGNEE_REQUIRED",
+    "description" : "At least one technician is assigned"
+  }, {
+    "code" : "PLANNED_START_REQUIRED",
+    "errorCode" : "TRANSITION_PRECONDITION_FAILED",
+    "reason" : "PLANNED_START_REQUIRED",
+    "description" : "A planned start is set"
+  }, {
+    "code" : "LOCKOUT_REQUIRED",
+    "errorCode" : "LOCKOUT_REQUIRED",
+    "reason" : null,
+    "description" : "Equipment of criticality A: every lockout step is checked, a LOTO_PROOF photo is attached and the lockout is completed"
+  }, {
+    "code" : "REPORT_INCOMPLETE",
+    "errorCode" : "TRANSITION_PRECONDITION_FAILED",
+    "reason" : "REPORT_INCOMPLETE",
+    "description" : "The action report is filled; a CORRECTIVE work order also has cause and remedy codes"
+  }, {
+    "code" : "TASKS_INCOMPLETE",
+    "errorCode" : "TRANSITION_PRECONDITION_FAILED",
+    "reason" : "TASKS_INCOMPLETE",
+    "description" : "Every routine step is done"
+  }, {
+    "code" : "LABOR_RUNNING",
+    "errorCode" : "TRANSITION_PRECONDITION_FAILED",
+    "reason" : "LABOR_RUNNING",
+    "description" : "No timer is running"
+  }, {
+    "code" : "LABOR_REQUIRED",
+    "errorCode" : "TRANSITION_PRECONDITION_FAILED",
+    "reason" : "LABOR_REQUIRED",
+    "description" : "At least one finished time entry is recorded"
+  }, {
+    "code" : "RESTART_TIME_REQUIRED",
+    "errorCode" : "TRANSITION_PRECONDITION_FAILED",
+    "reason" : "RESTART_TIME_REQUIRED",
+    "description" : "If a downtime is open, machineRestartedAt is given, between the downtime start and now (5 min tolerance)"
+  }, {
+    "code" : "PREVENTIVE_SUPERSEDED",
+    "errorCode" : "TRANSITION_PRECONDITION_FAILED",
+    "reason" : "PREVENTIVE_SUPERSEDED",
+    "description" : "Preventive work order: no newer open work order of the same plan"
+  } ],
+  "transitions" : [ {
+    "from" : "NEW",
+    "to" : "PLANNED",
+    "right" : "MANAGE",
+    "commentRequired" : false,
+    "preconditions" : [ "ASSIGNEE_REQUIRED", "PLANNED_START_REQUIRED" ]
+  }, {
+    "from" : "NEW",
+    "to" : "CANCELLED",
+    "right" : "MANAGE",
+    "commentRequired" : true,
+    "preconditions" : [ "COMMENT_REQUIRED" ]
+  }, {
+    "from" : "PLANNED",
+    "to" : "CANCELLED",
+    "right" : "MANAGE",
+    "commentRequired" : true,
+    "preconditions" : [ "COMMENT_REQUIRED" ]
+  }, {
+    "from" : "PLANNED",
+    "to" : "IN_PROGRESS",
+    "right" : "EXECUTE",
+    "commentRequired" : false,
+    "preconditions" : [ "LOCKOUT_REQUIRED" ]
+  }, {
+    "from" : "IN_PROGRESS",
+    "to" : "WAITING_PARTS",
+    "right" : "EXECUTE",
+    "commentRequired" : false,
+    "preconditions" : [ ]
+  }, {
+    "from" : "IN_PROGRESS",
+    "to" : "DONE",
+    "right" : "EXECUTE",
+    "commentRequired" : false,
+    "preconditions" : [ "REPORT_INCOMPLETE", "TASKS_INCOMPLETE", "LABOR_RUNNING", "LABOR_REQUIRED", "RESTART_TIME_REQUIRED" ]
+  }, {
+    "from" : "WAITING_PARTS",
+    "to" : "IN_PROGRESS",
+    "right" : "EXECUTE",
+    "commentRequired" : false,
+    "preconditions" : [ ]
+  }, {
+    "from" : "DONE",
+    "to" : "CLOSED",
+    "right" : "VALIDATE",
+    "commentRequired" : false,
+    "preconditions" : [ ]
+  }, {
+    "from" : "DONE",
+    "to" : "IN_PROGRESS",
+    "right" : "VALIDATE",
+    "commentRequired" : true,
+    "preconditions" : [ "COMMENT_REQUIRED", "PREVENTIVE_SUPERSEDED" ]
+  } ]
+}

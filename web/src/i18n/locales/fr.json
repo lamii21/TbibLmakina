@@ -487,7 +487,8 @@
       "PREVENTIVE_WORK_ORDER_GENERATED": "{{number}} généré (préventif) : {{title}}",
       "ALERT_RAISED": "Alerte {{equipmentCode}} : {{meterName}} à {{value}} {{unit}} (seuil {{threshold}})",
       "STOCK_BELOW_MINIMUM": "{{partReference}} sous le seuil : {{quantityAvailable}} {{unit}} disponibles (seuil {{minStock}})",
-      "WORK_ORDER_RESERVATION_TRANSFERRED": "{{number}} : {{quantity}} × {{partReference}} transférés vers {{toNumber}} ({{reason}})"
+      "WORK_ORDER_RESERVATION_TRANSFERRED": "{{number}} : {{quantity}} × {{partReference}} transférés vers {{toNumber}} ({{reason}})",
+      "STOCK_DISCREPANCY": "Écart de stock : sortie hors ligne de {{requested}} {{unit}} × {{partReference}} refusée sur {{workOrderNumber}} ({{quantityAvailable}} disponibles). À régulariser par inventaire."
     }
   },
   "portal": {
