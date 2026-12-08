@@ -4,6 +4,7 @@ import i18n from '@/i18n'
 import {
   ADMIN_PERMISSIONS,
   OPERATOR_PERMISSIONS,
+  STOREKEEPER_PERMISSIONS,
   TECHNICIAN_PERMISSIONS,
   fakeUser,
   renderWithProviders,
@@ -42,6 +43,19 @@ describe('Sidebar', () => {
 
     expect(screen.getByRole('link', { name: 'Préventif' })).toHaveAttribute('href', '/preventive')
     expect(screen.getByRole('link', { name: 'Alertes' })).toHaveAttribute('href', '/alerts')
+  })
+
+  it('ouvre le module Stock (phase 5) : réceptions pour le magasinier seulement', () => {
+    const { unmount } = renderWithProviders(<Sidebar />, { user: fakeUser(['STOREKEEPER'], STOREKEEPER_PERMISSIONS) })
+    expect(screen.getByRole('link', { name: 'Pièces détachées' })).toHaveAttribute('href', '/stock')
+    expect(screen.getByRole('link', { name: 'Réceptions' })).toHaveAttribute('href', '/stock/receipts')
+    expect(screen.getByRole('link', { name: "Demandes d'achat" })).toHaveAttribute('href', '/stock/purchase-requests')
+    expect(screen.getByRole('link', { name: 'Alertes de stock' })).toHaveAttribute('href', '/stock/alerts')
+    unmount()
+
+    renderWithProviders(<Sidebar />, { user: fakeUser(['TECHNICIAN'], TECHNICIAN_PERMISSIONS) })
+    expect(screen.getByRole('link', { name: 'Pièces détachées' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Réceptions' })).not.toBeInTheDocument()
   })
 
   it("réduit le menu de l'opérateur à ses demandes d'intervention", () => {

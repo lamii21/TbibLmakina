@@ -132,6 +132,13 @@ public class PartController {
         return ResponseEntity.noContent().build();
     }
 
+    @GetMapping("/api/parts/{id}/reservations")
+    @PreAuthorize("hasAuthority('STOCK_READ') and hasAuthority('WORK_ORDER_READ_ALL')")
+    @Operation(summary = "OT ouverts qui réservent la pièce (source d'un transfert d'urgence)")
+    public List<PartDtos.PartReservation> reservations(@PathVariable UUID id) {
+        return partService.reservations(id);
+    }
+
     @GetMapping("/api/parts/{id}/equipment")
     @PreAuthorize("hasAuthority('STOCK_READ')")
     public List<CompatibleEquipment> equipment(@PathVariable UUID id) {

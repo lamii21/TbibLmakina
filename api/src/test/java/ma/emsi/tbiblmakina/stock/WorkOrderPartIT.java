@@ -62,6 +62,25 @@ class WorkOrderPartIT extends StockTestSupport {
     }
 
     @Test
+    void theStorekeeperSeesWhichOpenWorkOrdersReserveAPart() throws Exception {
+        reserve(manager, workOrder, part, "3").andExpect(status().isOk());
+        UUID other = plannedWorkOrderFor(manager, technician);
+        reserve(manager, other, part, "2").andExpect(status().isOk());
+        reserve(manager, other, part, "0").andExpect(status().isOk()); // réservation annulée : absente
+
+        mvc.perform(get("/api/parts/" + part + "/reservations").header("Authorization", bearer(storekeeper)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].workOrderId").value(workOrder.toString()))
+                .andExpect(jsonPath("$[0].status").value("PLANNED"))
+                .andExpect(jsonPath("$[0].quantityReserved").value(3.0))
+                .andExpect(jsonPath("$[0].equipmentCode").isNotEmpty());
+        // Un technicien ne voit que ses OT : la liste des OT d'autrui lui est refusée.
+        mvc.perform(get("/api/parts/" + part + "/reservations").header("Authorization", bearer(technician)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void anIssueConsumesItsOwnReservationButNeverAnotherWorkOrders() throws Exception {
         reserve(manager, workOrder, part, "3").andExpect(status().isOk());
         UUID other = plannedWorkOrderFor(manager, technician);

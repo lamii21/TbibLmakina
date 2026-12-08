@@ -47,19 +47,19 @@ if (-not $Yes) {
     if ($answer -notin @('oui', 'o', 'yes', 'y')) { Write-Host 'Abandon.'; exit 1 }
 }
 
-Write-Host '1/4 Arrêt de l''API'
+Write-Host '1/5 Arrêt de l''API'
 Invoke-Compose stop api
 
-Write-Host '2/4 Suppression et recréation de la base'
+Write-Host '2/5 Suppression et recréation de la base'
 # Variables lues DANS le conteneur postgres (POSTGRES_USER, POSTGRES_DB) : pas de mot de passe ici.
 Invoke-Compose exec -T postgres sh -c 'dropdb -U $POSTGRES_USER --force --if-exists $POSTGRES_DB && createdb -U $POSTGRES_USER -O $POSTGRES_USER $POSTGRES_DB'
 
-Write-Host '3/4 Vidage du bucket MinIO'
+Write-Host '3/5 Vidage du bucket MinIO'
 $bucket = Get-EnvValue 'MINIO_BUCKET' 'tbiblmakina'
 & docker compose run --rm --no-deps minio-init rm --recursive --force "local/$bucket" | Out-Null
 if ($LASTEXITCODE -ne 0) { Write-Host "   (bucket $bucket déjà vide ou MinIO arrêté : ignoré)" }
 
-Write-Host '4/4 Redémarrage de l''API (migrations Flyway + données de démo)'
+Write-Host '4/5 Redémarrage de l''API (migrations Flyway + données de démo)'
 Invoke-Compose up -d api
 $deadline = (Get-Date).AddMinutes(3)
 do {
@@ -77,3 +77,34 @@ Write-Host "Base de démo réinitialisée : $equipment équipements, $users util
 if ([int]$equipment -eq 0) {
     Write-Host 'Aucun équipement : le profil Spring « demo » est-il actif (SPRING_PROFILES_ACTIVE) ?' -ForegroundColor Yellow
 }
+
+# 5/5 Vérification de bout en bout, comme un navigateur : nginx (port web) → API → connexion d'un
+# compte de démo. Détecte l'API encore en démarrage, un .env incohérent (CORS_ALLOWED_ORIGINS,
+# WEB_PORT) ou des données de démo absentes, au lieu de les découvrir sur la page de connexion.
+Write-Host '5/5 Vérification de la connexion via le serveur web'
+$webPort = Get-EnvValue 'WEB_PORT' '3000'
+$webUrl = "http://localhost:$webPort"
+$demoPassword = Get-EnvValue 'DEMO_PASSWORD' 'Demo@2026!'
+$deadline = (Get-Date).AddMinutes(2)
+$ready = $false
+do {
+    try {
+        $status = (Invoke-RestMethod -Uri "$webUrl/api/health" -TimeoutSec 5).status
+        if ($status -eq 'UP') { $ready = $true } else { Start-Sleep -Seconds 2 }
+    } catch { Start-Sleep -Seconds 2 }
+} while (-not $ready -and (Get-Date) -lt $deadline)
+if (-not $ready) {
+    throw "$webUrl/api/health ne répond pas UP : le conteneur web tourne-t-il ? Voir : docker compose ps ; docker compose logs web"
+}
+$body = @{ email = 'imane.berrada@atlas-demo.test'; password = $demoPassword } | ConvertTo-Json
+try {
+    $login = Invoke-RestMethod -Method Post -Uri "$webUrl/api/auth/login" -ContentType 'application/json' `
+        -Headers @{ Origin = $webUrl } -Body $body -TimeoutSec 10
+} catch {
+    $code = $_.Exception.Response.StatusCode.value__
+    if ($code -eq 403) { throw "Connexion refusée (403) : ajoutez $webUrl à CORS_ALLOWED_ORIGINS dans .env, puis docker compose up -d api" }
+    throw "La connexion de démo a échoué (HTTP $code) : $($_.Exception.Message)"
+}
+if (-not $login.accessToken) { throw 'La connexion de démo n''a pas renvoyé de jeton.' }
+Write-Host ''
+Write-Host "Prêt : connexion de démo vérifiée sur $webUrl (imane.berrada@atlas-demo.test)." -ForegroundColor Green

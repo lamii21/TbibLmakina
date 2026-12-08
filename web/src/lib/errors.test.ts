@@ -42,4 +42,20 @@ describe('erreurs API', () => {
     const error = new ApiError(422, 'TRANSITION_PRECONDITION_FAILED', 'x', [], { reason: 'LABOR_REQUIRED' })
     expect(errorMessage(error, i18n.t)).toBe('Saisissez le temps passé avant de terminer.')
   })
+
+  it("distingue l'API qui redémarre (502 de nginx) d'un serveur injoignable", async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('<html>502 Bad Gateway</html>',
+      { status: 502, headers: { 'Content-Type': 'text/html' } }))))
+    const gateway = await apiFetch('/api/auth/login', { method: 'POST' }).catch((e: unknown) => e)
+    expect(errorMessage(gateway, i18n.t)).toBe(
+      'Le serveur redémarre ou est momentanément indisponible. Réessayez dans quelques secondes.')
+
+    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))))
+    const unreachable = await apiFetch('/api/auth/login', { method: 'POST' }).catch((e: unknown) => e)
+    expect(errorMessage(unreachable, i18n.t)).toBe('Impossible de joindre le serveur. Vérifiez votre connexion.')
+
+    // Un 503 métier au format RFC 9457 garde son propre message.
+    const storage = new ApiError(503, 'STORAGE_UNAVAILABLE', 'x')
+    expect(errorMessage(storage, i18n.t)).not.toContain('redémarre')
+  })
 })

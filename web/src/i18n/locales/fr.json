@@ -45,7 +45,11 @@
     "planning": "Planning",
     "failureCodes": "Codes de panne",
     "lockoutChecklist": "Consignation",
-    "alerts": "Alertes"
+    "alerts": "Alertes",
+    "parts": "Pièces détachées",
+    "receipts": "Réceptions",
+    "purchaseRequests": "Demandes d'achat",
+    "stockAlerts": "Alertes de stock"
   },
   "roles": {
     "ADMIN": "Administrateur",
@@ -204,12 +208,20 @@
       "LABOR_REQUIRED": "Saisissez le temps passé avant de terminer.",
       "RESTART_TIME_REQUIRED": "Indiquez l'heure de remise en marche de la machine.",
       "COMMENT_REQUIRED": "Un commentaire est obligatoire.",
-      "TASKS_INCOMPLETE": "Complétez toutes les étapes de la gamme opératoire avant de terminer."
+      "TASKS_INCOMPLETE": "Complétez toutes les étapes de la gamme opératoire avant de terminer.",
+      "SUPPLIER_REQUIRED": "Choisissez un fournisseur avant d'envoyer la demande d'achat."
     },
     "PLAN_METER_INVALID": "Le compteur doit être un compteur cumulatif du même équipement.",
     "TASK_NOT_EDITABLE": "La gamme se remplit pendant l'exécution de l'OT (en cours ou en attente de pièce).",
     "INVALID_ALERT_STATUS": "Cette alerte a déjà été prise en compte ou résolue.",
-    "ALERT_ALREADY_HAS_WORK_REQUEST": "Une demande d'intervention a déjà été créée depuis cette alerte."
+    "ALERT_ALREADY_HAS_WORK_REQUEST": "Une demande d'intervention a déjà été créée depuis cette alerte.",
+    "INSUFFICIENT_STOCK": "Stock insuffisant : la quantité dépasse le disponible et la réservation de l'OT.",
+    "RETURN_EXCEEDS_ISSUED": "On ne peut pas retourner plus que ce qui a été sorti pour cet OT.",
+    "WORK_ORDER_NOT_OPEN": "Cet OT est terminé, clôturé ou annulé : ses pièces ne bougent plus.",
+    "INSUFFICIENT_RESERVATION": "L'OT source ne réserve pas assez de cette pièce.",
+    "PURCHASE_REQUEST_ALREADY_OPEN": "Une demande d'achat est déjà ouverte pour cette pièce.",
+    "INVALID_PURCHASE_REQUEST_TRANSITION": "Cette action n'est pas possible dans l'état actuel de la demande d'achat.",
+    "SERVER_UNAVAILABLE": "Le serveur redémarre ou est momentanément indisponible. Réessayez dans quelques secondes."
   },
   "language": {
     "label": "Langue",
@@ -319,7 +331,8 @@
       "meters": "Compteurs",
       "history": "Historique",
       "qr": "QR code",
-      "preventive": "Préventif"
+      "preventive": "Préventif",
+      "parts": "Pièces"
     },
     "labels": {
       "title": "Imprimer les étiquettes QR",
@@ -472,7 +485,9 @@
       "WORK_REQUEST_REJECTED": "{{number}} rejetée ({{equipmentCode}})",
       "WORK_ORDER_ASSIGNED": "{{number}} vous est affecté : {{title}}",
       "PREVENTIVE_WORK_ORDER_GENERATED": "{{number}} généré (préventif) : {{title}}",
-      "ALERT_RAISED": "Alerte {{equipmentCode}} : {{meterName}} à {{value}} {{unit}} (seuil {{threshold}})"
+      "ALERT_RAISED": "Alerte {{equipmentCode}} : {{meterName}} à {{value}} {{unit}} (seuil {{threshold}})",
+      "STOCK_BELOW_MINIMUM": "{{partReference}} sous le seuil : {{quantityAvailable}} {{unit}} disponibles (seuil {{minStock}})",
+      "WORK_ORDER_RESERVATION_TRANSFERRED": "{{number}} : {{quantity}} × {{partReference}} transférés vers {{toNumber}} ({{reason}})"
     }
   },
   "portal": {
@@ -673,7 +688,8 @@
       "closedBy": "Clôturé par",
       "externalCost": "Coût externe (MAD)",
       "preventivePlan": "Plan préventif",
-      "meterValueAtCompletion": "Compteur à la fin"
+      "meterValueAtCompletion": "Compteur à la fin",
+      "partsCost": "Coût des pièces"
     },
     "kanban": {
       "label": "Tableau Kanban des ordres de travail",
@@ -717,7 +733,8 @@
       "photos": "Photos et signature",
       "lockout": "Consignation",
       "history": "Historique",
-      "routine": "Gamme"
+      "routine": "Gamme",
+      "parts": "Pièces"
     },
     "downtime": {
       "title": "Temps d'arrêt machine",
@@ -817,6 +834,47 @@
       "requestLink": "Demande",
       "signal": "Créer une DI",
       "comment": "Commentaire de l'étape « {{label}} »"
+    },
+    "parts": {
+      "total": "Coût des pièces sorties :",
+      "add": "Ajouter une pièce",
+      "issued": "Sorti",
+      "inStock": "Disponible en magasin",
+      "cost": "Coût",
+      "empty": "Aucune pièce réservée ni sortie pour cet OT.",
+      "movements": "Mouvements de l'OT",
+      "actionLabel": "Action",
+      "actions": {
+        "issue": "Sortir",
+        "giveBack": "Retourner",
+        "reserve": "Réserver",
+        "transfer": "Transférer"
+      },
+      "titles": {
+        "issue": "Sortie de pièce",
+        "giveBack": "Retour de pièce au magasin",
+        "reserve": "Réservation de pièce",
+        "transfer": "Transfert d'urgence d'une réservation"
+      },
+      "done": {
+        "issue": "Pièce sortie : le stock et le coût de l'OT sont à jour.",
+        "giveBack": "Pièce retournée au magasin.",
+        "reserve": "Réservation enregistrée.",
+        "transfer": "Réservation transférée ; le responsable de l'OT source est prévenu."
+      },
+      "pickHint": "Choisissez la pièce puis la quantité.",
+      "choosePart": "Choisissez une pièce.",
+      "searchPart": "Rechercher une pièce",
+      "compatibleFirst": "Sans recherche : les pièces compatibles avec l'équipement.",
+      "compatible": "compatible",
+      "noPart": "Aucune pièce.",
+      "quantity": "Quantité ({{unit}})",
+      "lineHint": "Réservé {{reserved}} · sorti {{issued}} · disponible {{available}}",
+      "note": "Commentaire",
+      "transferFrom": "OT qui cède sa réservation",
+      "chooseSource": "Choisir l'OT source",
+      "noOtherReservation": "Aucun autre OT ouvert ne réserve cette pièce.",
+      "transferReason": "Motif du transfert"
     }
   },
   "planning": {
@@ -1107,5 +1165,218 @@
     "descriptionHint": "Facultatif : sans texte, la mesure et le seuil sont repris.",
     "machineStopped": "La machine est à l'arrêt",
     "submit": "Créer la demande"
+  },
+  "stock": {
+    "systemActor": "Système",
+    "reservedOf": "{{reserved}} réservés sur {{onHand}}",
+    "category": {
+      "BEARING": "Roulements",
+      "BELT": "Courroies",
+      "FILTER": "Filtres",
+      "LUBRICANT": "Lubrifiants",
+      "SEAL": "Joints",
+      "ELECTRICAL": "Électrique",
+      "HYDRAULIC": "Hydraulique",
+      "PNEUMATIC": "Pneumatique",
+      "SENSOR": "Capteurs",
+      "FASTENER": "Visserie",
+      "CONSUMABLE": "Consommables",
+      "OTHER": "Autres"
+    },
+    "level": {
+      "OUT": "Rupture",
+      "BELOW": "Sous le seuil",
+      "LOW": "Stock bas",
+      "OK": "En stock"
+    },
+    "movementType": {
+      "RECEIPT": "Entrée",
+      "ISSUE": "Sortie",
+      "RETURN": "Retour",
+      "ADJUSTMENT": "Ajustement"
+    },
+    "fields": {
+      "reference": "Référence",
+      "name": "Désignation",
+      "description": "Description",
+      "category": "Catégorie",
+      "unit": "Unité",
+      "location": "Emplacement",
+      "warehouse": "Magasin",
+      "aisle": "Allée",
+      "bin": "Casier",
+      "onHand": "Stock physique",
+      "reserved": "Réservé",
+      "available": "Disponible",
+      "minStock": "Seuil d'alerte",
+      "safetyStock": "Stock de sécurité",
+      "safetyStockValue": "dont sécurité {{value}}",
+      "reorderQuantity": "Quantité de réappro.",
+      "level": "État",
+      "averageUnitCost": "PMP",
+      "stockValue": "Valeur du stock",
+      "abcClass": "ABC",
+      "criticality": "Criticité",
+      "preferredSupplier": "Fournisseur préféré",
+      "supplier": "Fournisseur",
+      "date": "Date",
+      "movementType": "Mouvement",
+      "quantity": "Quantité",
+      "unitCost": "Coût unitaire",
+      "origin": "Origine",
+      "performedBy": "Par",
+      "reason": "Motif"
+    },
+    "parts": {
+      "title": "Pièces détachées",
+      "subtitle": "Stock physique, réservé et disponible ; les quantités ne bougent que par des mouvements.",
+      "create": "Nouvelle pièce",
+      "searchPlaceholder": "Référence ou désignation",
+      "allCategories": "Toutes les catégories",
+      "allWarehouses": "Tous les magasins",
+      "belowMinimumOnly": "Sous le seuil seulement",
+      "empty": "Aucune pièce ne correspond aux filtres.",
+      "backToList": "Retour au catalogue",
+      "tabsLabel": "Sections de la fiche pièce"
+    },
+    "tabs": {
+      "movements": "Mouvements",
+      "reorder": "Point de commande",
+      "suppliers": "Fournisseurs",
+      "equipment": "Équipements compatibles",
+      "reservations": "Réservations"
+    },
+    "form": {
+      "createTitle": "Nouvelle pièce",
+      "editTitle": "Modifier la pièce",
+      "hint": "Les quantités et le PMP viennent des mouvements de stock : ils ne se saisissent pas ici.",
+      "unitHint": "u, L, kg, m…",
+      "reorderHint": "Vide : la quantité suggérée par le point de commande est utilisée.",
+      "noSupplier": "Aucun",
+      "referenceFormat": "1 à 64 caractères : lettres, chiffres, espace, tiret, point, barre oblique ou soulignement.",
+      "positive": "Saisissez un nombre strictement positif.",
+      "positiveOrZero": "Saisissez un nombre positif ou nul.",
+      "created": "Pièce créée",
+      "updated": "Pièce modifiée"
+    },
+    "movements": {
+      "empty": "Aucun mouvement."
+    },
+    "suppliers": {
+      "empty": "Aucun fournisseur pour cette pièce.",
+      "preferred": "préféré",
+      "reference": "Réf. fournisseur",
+      "unitPrice": "Prix unitaire"
+    },
+    "equipment": {
+      "empty": "Aucun équipement compatible déclaré.",
+      "noParts": "Aucune pièce compatible déclarée pour cet équipement."
+    },
+    "reservations": {
+      "empty": "Aucun OT ouvert ne réserve cette pièce."
+    },
+    "inventory": {
+      "action": "Inventaire",
+      "title": "Inventaire de {{reference}}",
+      "hint": "Saisissez la quantité comptée : l'écart devient un ajustement motivé dans le journal.",
+      "onHand": "Stock physique enregistré : {{quantity}}",
+      "counted": "Quantité comptée ({{unit}})",
+      "gap": "Écart : {{gap}}",
+      "noGapPreview": "Aucun écart avec le stock enregistré.",
+      "reason": "Motif de l'écart",
+      "submit": "Valider l'inventaire",
+      "saved": "Inventaire enregistré : stock ajusté.",
+      "noGap": "Inventaire conforme : aucun ajustement."
+    },
+    "receipts": {
+      "title": "Réception",
+      "action": "Réception",
+      "subtitle": "Scannez ou tapez la référence, puis la quantité reçue et le prix unitaire.",
+      "reference": "Référence de la pièce",
+      "referenceHint": "Une douchette valide automatiquement par Entrée.",
+      "find": "Rechercher",
+      "notFound": "Aucune pièce ne correspond à « {{reference}} ».",
+      "candidates": "Plusieurs pièces correspondent :",
+      "formLabel": "Réception de {{reference}}",
+      "currentStock": "stock {{quantity}}",
+      "currentPmp": "PMP {{pmp}}",
+      "quantity": "Quantité reçue ({{unit}})",
+      "unitCost": "Prix unitaire (MAD HT)",
+      "unitCostHint": "Recalcule le PMP de la pièce.",
+      "note": "Commentaire (bon de livraison…)",
+      "submit": "Enregistrer l'entrée",
+      "saved": "{{reference}} : entrée enregistrée, stock {{quantity}}",
+      "session": "Entrées de cette session",
+      "sessionEmpty": "Aucune entrée pour l'instant."
+    },
+    "reorder": {
+      "title": "Point de commande dynamique",
+      "window": "Consommation des {{days}} derniers jours ({{from}} → {{to}})",
+      "consumed": "Quantité consommée",
+      "averageDaily": "Consommation moyenne par jour",
+      "leadTime": "Délai d'approvisionnement",
+      "orderCycle": "Cycle de commande",
+      "days_one": "{{count}} jour",
+      "days_other": "{{count}} jours",
+      "reorderPoint": "Point de commande",
+      "suggested": "Quantité suggérée",
+      "reorderFormulaLegend": "conso/j × délai + sécurité",
+      "suggestedFormulaLegend": "⌈PC + conso/j × cycle − disponible⌉",
+      "belowReorderPoint": "Le disponible est sous le point de commande : commandez.",
+      "aboveReorderPoint": "Le disponible couvre le délai d'approvisionnement.",
+      "leadTimeSource": {
+        "PART_SUPPLIER": "délai du fournisseur {{supplier}} pour cette pièce",
+        "SUPPLIER": "délai habituel de {{supplier}}",
+        "DEFAULT": "délai par défaut"
+      }
+    },
+    "alerts": {
+      "title": "Alertes de stock",
+      "subtitle": "Pièces dont le disponible est passé sous le seuil d'alerte.",
+      "shortage": "Manque",
+      "purchaseRequest": "Demande d'achat",
+      "noPurchaseRequest": "Aucune",
+      "empty": "Aucune pièce sous le seuil."
+    },
+    "purchaseRequests": {
+      "title": "Demandes d'achat",
+      "subtitle": "Brouillon, envoyée, reçue : la réception crée l'entrée en stock.",
+      "status": {
+        "DRAFT": "Brouillon",
+        "SENT": "Envoyée",
+        "RECEIVED": "Reçue",
+        "CANCELLED": "Annulée"
+      },
+      "statusLabel": "Statut",
+      "allStatuses": "Tous les statuts",
+      "number": "Numéro",
+      "part": "Pièce",
+      "auto": "automatique (seuil)",
+      "estimatedTotal": "Montant estimé",
+      "createdAt": "Créée le",
+      "sentOn": "envoyée le {{date}}",
+      "receivedOn": "reçue le {{date}}",
+      "receivedOf": "{{received}} reçus sur {{ordered}}",
+      "empty": "Aucune demande d'achat.",
+      "create": "Demande d'achat",
+      "createTitle": "Demande d'achat pour {{reference}}",
+      "createHint": "Brouillon à envoyer au fournisseur ; la quantité proposée vient du point de commande.",
+      "created": "{{number}} créée",
+      "quantity": "Quantité ({{unit}})",
+      "suggested": "Suggestion du point de commande dynamique.",
+      "unitPrice": "Prix unitaire (MAD HT)",
+      "notes": "Notes",
+      "openForPart": "Demande d'achat en cours :",
+      "send": "Envoyer",
+      "sent": "{{number}} envoyée",
+      "receive": "Réceptionner",
+      "receiveTitle": "Réception de {{number}}",
+      "receiveHint": "{{reference}} — {{name}} : quantité livrée et prix facturé.",
+      "received": "{{number}} reçue : stock mis à jour",
+      "cancel": "Annuler",
+      "cancelTitle": "Annuler la demande d'achat",
+      "cancelConfirm": "Annuler {{number}} ? Elle ne pourra plus être envoyée ni reçue.",
+      "cancelled": "{{number}} annulée"
+    }
   }
 }

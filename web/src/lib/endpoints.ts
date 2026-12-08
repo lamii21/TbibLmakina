@@ -26,7 +26,21 @@ import type {
   MeterKind,
   MeterReading,
   MeterSeries,
+  MovementResult,
   PageResponse,
+  Part,
+  PartCategory,
+  PartReservation,
+  PartSupplier,
+  PurchaseRequest,
+  PurchaseRequestStatus,
+  ReorderPoint,
+  StockAlert,
+  StockMovement,
+  StockValuation,
+  WorkOrderParts,
+  CompatibleEquipment,
+  EquipmentPart,
   PlanDetail,
   PlanSummary,
   PlanWorkOrderRef,
@@ -599,4 +613,160 @@ export const alertsApi = {
   acknowledge: (id: string) => apiFetch<Alert>(`/api/alerts/${id}/acknowledge`, { method: 'POST' }),
   workRequest: (id: string, payload: Omit<SignalWorkRequestPayload, 'source'>) =>
     apiFetch<WorkRequest>(`/api/alerts/${id}/work-request`, { method: 'POST', json: payload }),
+}
+
+// --- Stock (EF-30 à EF-34, EI-14, ADR 0013) ---
+
+export interface PartSearch {
+  q?: string
+  category?: PartCategory | ''
+  warehouse?: string
+  belowMinimum?: boolean | null
+  criticality?: Criticality | ''
+  equipmentId?: string
+  page: number
+  size: number
+  sort: string
+}
+
+export interface PartPayload {
+  id?: string
+  reference: string
+  name: string
+  description: string | null
+  category: PartCategory
+  unit: string
+  warehouse: string | null
+  aisle: string | null
+  bin: string | null
+  minStock: number
+  safetyStock: number
+  reorderQuantity: number | null
+  criticality: Criticality
+  preferredSupplierId: string | null
+  version?: number
+}
+
+/** Saisie idempotente : l'id client (UUID v7) évite un doublon si la requête est renvoyée. */
+export interface ReceiptPayload {
+  id?: string
+  partId: string
+  quantity: number
+  unitCost: number
+  reason?: string | null
+}
+
+export interface AdjustmentPayload {
+  id?: string
+  partId: string
+  countedQuantity: number
+  reason: string
+}
+
+export interface WorkOrderMovementPayload {
+  id?: string
+  partId: string
+  quantity: number
+  reason?: string | null
+}
+
+export const partsApi = {
+  search: (params: PartSearch) =>
+    apiFetch<PageResponse<Part>>('/api/parts', {
+      query: {
+        q: params.q || undefined,
+        category: params.category || undefined,
+        warehouse: params.warehouse || undefined,
+        belowMinimum: params.belowMinimum ?? undefined,
+        criticality: params.criticality || undefined,
+        equipmentId: params.equipmentId,
+        page: params.page,
+        size: params.size,
+        sort: params.sort,
+      },
+    }),
+  warehouses: () => apiFetch<string[]>('/api/parts/warehouses'),
+  byReference: (reference: string) => apiFetch<Part>(`/api/parts/by-reference/${encodeURIComponent(reference)}`),
+  get: (id: string) => apiFetch<Part>(`/api/parts/${id}`),
+  create: (payload: PartPayload) => apiFetch<Part>('/api/parts', { method: 'POST', json: payload }),
+  update: (id: string, payload: PartPayload) => apiFetch<Part>(`/api/parts/${id}`, { method: 'PUT', json: payload }),
+  remove: (id: string) => apiFetch<void>(`/api/parts/${id}`, { method: 'DELETE' }),
+  suppliers: (id: string) => apiFetch<PartSupplier[]>(`/api/parts/${id}/suppliers`),
+  equipment: (id: string) => apiFetch<CompatibleEquipment[]>(`/api/parts/${id}/equipment`),
+  reservations: (id: string) => apiFetch<PartReservation[]>(`/api/parts/${id}/reservations`),
+  movements: (id: string, page = 0, size = 20) =>
+    apiFetch<PageResponse<StockMovement>>(`/api/parts/${id}/movements`, {
+      query: { page, size, sort: 'occurredAt,desc' },
+    }),
+  reorderPoint: (id: string) => apiFetch<ReorderPoint>(`/api/parts/${id}/reorder-point`),
+  photoUrl: (id: string) => apiFetch<SignedUrl>(`/api/parts/${id}/photo`),
+  uploadPhoto: (id: string, file: File) => apiFetch<Part>(`/api/parts/${id}/photo`, { method: 'POST', form: uploadForm(file) }),
+  forEquipment: (equipmentId: string) => apiFetch<EquipmentPart[]>(`/api/equipment/${equipmentId}/parts`),
+}
+
+export const stockApi = {
+  receipt: (payload: ReceiptPayload) => apiFetch<MovementResult>('/api/stock/receipts', { method: 'POST', json: payload }),
+  adjustment: (payload: AdjustmentPayload) =>
+    apiFetch<MovementResult>('/api/stock/adjustments', { method: 'POST', json: payload }),
+  alerts: () => apiFetch<StockAlert[]>('/api/stock/alerts'),
+  valuation: () => apiFetch<StockValuation>('/api/stock/valuation'),
+}
+
+export interface PurchaseRequestSearch {
+  status?: PurchaseRequestStatus | ''
+  partId?: string
+  page: number
+  size: number
+  sort: string
+}
+
+export interface PurchaseRequestPayload {
+  id?: string
+  partId: string
+  supplierId: string | null
+  quantity: number
+  unitPrice: number | null
+  notes: string | null
+}
+
+export const purchaseRequestsApi = {
+  search: (params: PurchaseRequestSearch) =>
+    apiFetch<PageResponse<PurchaseRequest>>('/api/purchase-requests', {
+      query: {
+        status: params.status || undefined,
+        partId: params.partId,
+        page: params.page,
+        size: params.size,
+        sort: params.sort,
+      },
+    }),
+  get: (id: string) => apiFetch<PurchaseRequest>(`/api/purchase-requests/${id}`),
+  create: (payload: PurchaseRequestPayload) =>
+    apiFetch<PurchaseRequest>('/api/purchase-requests', { method: 'POST', json: payload }),
+  update: (id: string, payload: Omit<PurchaseRequestPayload, 'id' | 'partId'> & { version: number }) =>
+    apiFetch<PurchaseRequest>(`/api/purchase-requests/${id}`, { method: 'PUT', json: payload }),
+  send: (id: string, version: number) =>
+    apiFetch<PurchaseRequest>(`/api/purchase-requests/${id}/send`, { method: 'POST', json: { version } }),
+  receive: (id: string, payload: { movementId?: string; quantity: number; unitCost: number; version: number }) =>
+    apiFetch<PurchaseRequest>(`/api/purchase-requests/${id}/receive`, { method: 'POST', json: payload }),
+  cancel: (id: string, version: number) =>
+    apiFetch<PurchaseRequest>(`/api/purchase-requests/${id}/cancel`, { method: 'POST', json: { version } }),
+}
+
+export const workOrderPartsApi = {
+  list: (workOrderId: string) => apiFetch<WorkOrderParts>(`/api/work-orders/${workOrderId}/parts`),
+  reserve: (workOrderId: string, partId: string, quantity: number) =>
+    apiFetch<WorkOrderParts>(`/api/work-orders/${workOrderId}/parts/${partId}/reservation`, {
+      method: 'PUT',
+      json: { quantity },
+    }),
+  transfer: (workOrderId: string, partId: string, fromWorkOrderId: string, quantity: number, reason: string) =>
+    apiFetch<WorkOrderParts>(`/api/work-orders/${workOrderId}/parts/${partId}/reservation/transfer`, {
+      method: 'POST',
+      json: { fromWorkOrderId, quantity, reason },
+    }),
+  issue: (workOrderId: string, payload: WorkOrderMovementPayload) =>
+    apiFetch<MovementResult>(`/api/work-orders/${workOrderId}/parts/issues`, { method: 'POST', json: payload }),
+  giveBack: (workOrderId: string, payload: WorkOrderMovementPayload) =>
+    apiFetch<MovementResult>(`/api/work-orders/${workOrderId}/parts/returns`, { method: 'POST', json: payload }),
 }

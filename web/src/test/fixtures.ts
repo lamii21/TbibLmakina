@@ -1,4 +1,4 @@
-import type { Equipment, WorkOrderSummary, WorkRequest } from '@/lib/types'
+import type { Equipment, Part, WorkOrderSummary, WorkRequest } from '@/lib/types'
 
 export const EQUIPMENT: Equipment = {
   id: 'e1', code: 'CAS-PRS-03', name: 'Presse Schuler 250 t', family: 'PRESS', brand: null, model: null,
@@ -30,6 +30,17 @@ export function workRequest(overrides: Partial<WorkRequest> = {}): WorkRequest {
     observedAt: '2026-12-05T07:30:00Z', source: 'QR', status: 'NEW', symptomCode: null, reviewedBy: null,
     reviewedAt: null, rejectionReason: null, workOrder: null, photoCount: 0, createdAt: '2026-12-05T07:35:00Z',
     updatedAt: '2026-12-05T07:35:00Z', version: 0,
+    ...overrides,
+  }
+}
+
+export function part(overrides: Partial<Part> = {}): Part {
+  return {
+    id: 'p1', reference: 'GRS-BRO-400', name: 'Graisse broche 400 g', description: null, category: 'LUBRICANT', unit: 'u',
+    warehouse: 'MAG-CAS', aisle: 'B', bin: '07', averageUnitCost: 85.5, minStock: 3, safetyStock: 1, reorderQuantity: null,
+    quantityOnHand: 4, quantityReserved: 0, quantityAvailable: 4, belowMinimum: false, stockValue: 342, abcClass: 'B',
+    criticality: 'B', preferredSupplier: { id: 's1', name: 'Lubrifiants du Maroc' }, hasPhoto: false, openPurchaseRequest: null,
+    createdAt: '2026-01-10T10:00:00Z', updatedAt: '2026-11-30T10:00:00Z', version: 2,
     ...overrides,
   }
 }

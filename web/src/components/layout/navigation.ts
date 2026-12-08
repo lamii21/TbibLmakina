@@ -9,6 +9,9 @@ import {
   Siren,
   Lock,
   Package,
+  PackageOpen,
+  PackagePlus,
+  ShoppingCart,
   TriangleAlert,
   Users,
   type LucideIcon,
@@ -24,6 +27,8 @@ export interface NavItem {
   anyOf: Permission[]
   /** Module pas encore développé : affiché mais désactivé. */
   comingSoon?: boolean
+  /** Actif seulement sur ce chemin exact (entrée parente d'autres entrées du menu). */
+  end?: boolean
 }
 
 export interface NavSection {
@@ -52,7 +57,6 @@ export const NAVIGATION: NavSection[] = [
       { to: '/planning', labelKey: 'nav.planning', icon: CalendarRange, anyOf: ['WORK_ORDER_READ_ALL'] },
       { to: '/preventive', labelKey: 'nav.preventive', icon: CalendarClock, anyOf: ['PREVENTIVE_READ'] },
       { to: '/alerts', labelKey: 'nav.alerts', icon: Siren, anyOf: ['WORK_REQUEST_READ_ALL'] },
-      { to: '/stock', labelKey: 'nav.stock', icon: Package, anyOf: ['STOCK_READ'], comingSoon: true },
       {
         to: '/kpi',
         labelKey: 'nav.kpi',
@@ -60,6 +64,15 @@ export const NAVIGATION: NavSection[] = [
         anyOf: ['KPI_READ_ALL', 'KPI_READ_OWN', 'KPI_READ_STOCK'],
         comingSoon: true,
       },
+    ],
+  },
+  {
+    titleKey: 'nav.stock',
+    items: [
+      { to: '/stock', labelKey: 'nav.parts', icon: Package, anyOf: ['STOCK_READ'], end: true },
+      { to: '/stock/receipts', labelKey: 'nav.receipts', icon: PackagePlus, anyOf: ['STOCK_WRITE'] },
+      { to: '/stock/purchase-requests', labelKey: 'nav.purchaseRequests', icon: ShoppingCart, anyOf: ['STOCK_READ'] },
+      { to: '/stock/alerts', labelKey: 'nav.stockAlerts', icon: PackageOpen, anyOf: ['STOCK_READ'] },
     ],
   },
   {

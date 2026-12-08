@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { techniciansApi, workOrdersApi } from '@/lib/endpoints'
-import { formatDateTime, formatNumber, fromDateTimeLocalValue, toDateTimeLocalValue } from '@/lib/format'
+import { formatDateTime, formatMoney, formatNumber, fromDateTimeLocalValue, toDateTimeLocalValue } from '@/lib/format'
 import { formatMinutes } from '@/lib/interventions'
 import type { WorkOrderDetail } from '@/lib/types'
 import { TechnicianPicker } from '../../work-requests/TechnicianPicker'
@@ -81,6 +81,7 @@ export function SummaryTab({ detail, rights }: { detail: WorkOrderDetail; rights
             {detail.closedAt && row(t('workOrders.fields.closedBy'),
               `${detail.closedBy?.name ?? ''} · ${formatDateTime(detail.closedAt, lang)}`)}
             {detail.externalCost !== null && row(t('workOrders.fields.externalCost'), String(detail.externalCost))}
+            {detail.partsCost != null && row(t('workOrders.fields.partsCost'), formatMoney(detail.partsCost, lang))}
           </dl>
           {detail.description && <p className="mt-4 whitespace-pre-wrap rounded-md bg-muted p-3 text-sm">{detail.description}</p>}
         </CardContent>

@@ -14,6 +14,7 @@ import { WORK_ORDER_STATUSES, type WorkOrderDetail, type WorkOrderStatus } from 
 import { HistoryTab } from './tabs/HistoryTab'
 import { LaborTab } from './tabs/LaborTab'
 import { LockoutTab } from './tabs/LockoutTab'
+import { PartsTab } from './tabs/PartsTab'
 import { PhotosTab } from './tabs/PhotosTab'
 import { ReportTab } from './tabs/ReportTab'
 import { RoutineTab } from './tabs/RoutineTab'
@@ -28,7 +29,7 @@ export interface WorkOrderRights {
   execute: boolean
 }
 
-const TABS = ['summary', 'routine', 'report', 'labor', 'photos', 'lockout', 'history'] as const
+const TABS = ['summary', 'routine', 'report', 'labor', 'parts', 'photos', 'lockout', 'history'] as const
 type Tab = (typeof TABS)[number]
 
 /** Ordre d'affichage des boutons de transition : dans le sens du cycle de vie. */
@@ -65,7 +66,8 @@ export function WorkOrderDetailPage() {
 
   const detail: WorkOrderDetail = query.data
   const hasRoutine = detail.tasks.total > 0
-  const tab: Tab = requestedTab === 'routine' && !hasRoutine ? 'summary' : requestedTab
+  const canSeeParts = hasPermission('STOCK_READ')
+  const tab: Tab = (requestedTab === 'routine' && !hasRoutine) || (requestedTab === 'parts' && !canSeeParts) ? 'summary' : requestedTab
   const order = detail.summary
   const assigned = !!user && order.assignees.some((a) => a.id === user.id)
   const rights: WorkOrderRights = {
@@ -112,6 +114,7 @@ export function WorkOrderDetailPage() {
           )}
           <TabsTrigger value="report">{t('workOrders.tabs.report')}</TabsTrigger>
           <TabsTrigger value="labor">{t('workOrders.tabs.labor')}</TabsTrigger>
+          {canSeeParts && <TabsTrigger value="parts">{t('workOrders.tabs.parts')}</TabsTrigger>}
           <TabsTrigger value="photos">{t('workOrders.tabs.photos')}</TabsTrigger>
           <TabsTrigger value="lockout">
             {t('workOrders.tabs.lockout')}
@@ -125,6 +128,7 @@ export function WorkOrderDetailPage() {
         {hasRoutine && <TabsContent value="routine"><RoutineTab detail={detail} rights={rights} /></TabsContent>}
         <TabsContent value="report"><ReportTab key={order.id} detail={detail} rights={rights} /></TabsContent>
         <TabsContent value="labor"><LaborTab detail={detail} rights={rights} /></TabsContent>
+        {canSeeParts && <TabsContent value="parts"><PartsTab detail={detail} /></TabsContent>}
         <TabsContent value="photos"><PhotosTab detail={detail} rights={rights} /></TabsContent>
         <TabsContent value="lockout"><LockoutTab detail={detail} rights={rights} /></TabsContent>
         <TabsContent value="history"><HistoryTab detail={detail} /></TabsContent>
