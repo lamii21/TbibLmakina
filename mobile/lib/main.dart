@@ -1,61 +1,31 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'theme.dart';
+import 'app/app.dart';
+import 'app/providers.dart';
+import 'core/clock_skew.dart';
+import 'core/time.dart';
+import 'data/local/connection.dart';
+import 'data/local/database.dart';
+import 'data/local/secret_store.dart';
+import 'data/repositories/settings_repository.dart';
 
-void main() {
-  runApp(const TbibLmakinaApp());
-}
-
-/// Application technicien TbibLmakina (squelette, aucune fonctionnalité métier).
-class TbibLmakinaApp extends StatelessWidget {
-  const TbibLmakinaApp({super.key, this.locale});
-
-  /// Langue forcée (tests) ; sinon langue du téléphone, repli sur le français.
-  final Locale? locale;
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'TbibLmakina',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
-      locale: locale,
-      supportedLocales: const [Locale('fr'), Locale('ar')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: const HomeScreen(),
-    );
-  }
-}
-
-class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final textTheme = Theme.of(context).textTheme;
-
-    return Scaffold(
-      appBar: AppBar(title: Text(isArabic ? 'طبيب الماكينة' : 'TbibLmakina')),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.monitor_heart_outlined, size: 72, color: AppColors.orange),
-              const SizedBox(height: 16),
-              Text(
-                isArabic ? 'طبيب الماكينة، تا بلا ريزو' : 'Tbib lmakina, ta bla réseau',
-                style: textTheme.titleLarge,
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  initTimeZones();
+  final secrets = SecureSecretStore();
+  final db = await openEncryptedDatabase(secrets);
+  final offsetMs = int.tryParse(await db.readState(SyncKeys.clockOffsetMs) ?? '');
+  final settingsRepository = SettingsRepository();
+  final settings = await settingsRepository.load();
+  runApp(ProviderScope(
+    overrides: [
+      databaseProvider.overrideWithValue(db),
+      secretStoreProvider.overrideWithValue(secrets),
+      clockSkewProvider.overrideWithValue(ClockSkew(initial: Duration(milliseconds: offsetMs ?? 0))),
+      settingsRepositoryProvider.overrideWithValue(settingsRepository),
+      initialSettingsProvider.overrideWithValue(settings),
+    ],
+    child: const TbibLmakinaApp(),
+  ));
 }

@@ -1,0 +1,276 @@
+{
+  "@@locale": "fr",
+  "appTitle": "TbibLmakina",
+  "slogan": "Tbib lmakina, ta bla réseau",
+  "loginTitle": "Connexion technicien",
+  "email": "Adresse e-mail",
+  "password": "Mot de passe",
+  "showPassword": "Afficher le mot de passe",
+  "hidePassword": "Masquer le mot de passe",
+  "signIn": "Se connecter",
+  "fieldRequired": "Champ obligatoire",
+  "invalidNumber": "Nombre invalide",
+  "sessionExpired": "Votre session a expiré. Reconnectez-vous pour reprendre la synchronisation.",
+  "sessionExpiredWithPending": "Votre session a expiré. Reconnectez-vous : {count, plural, =1{votre saisie en attente sera envoyée} other{vos {count} saisies en attente seront envoyées}} ensuite, rien n'est perdu.",
+  "@sessionExpiredWithPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "errorInvalidCredentials": "E-mail ou mot de passe incorrect.",
+  "errorAccountLocked": "Compte verrouillé après plusieurs échecs. Réessayez dans 15 minutes.",
+  "errorNetwork": "Pas de connexion au serveur. Vérifiez le réseau.",
+  "errorAccessDenied": "Action non autorisée pour votre compte.",
+  "errorNotFound": "Élément introuvable sur le serveur.",
+  "errorConcurrent": "Modifié entre-temps par quelqu'un d'autre.",
+  "errorMeterDecreasing": "Valeur inférieure au dernier relevé du compteur.",
+  "errorInsufficientStock": "Stock insuffisant : le magasinier a été prévenu.",
+  "errorInvalidTransition": "Changement de statut impossible depuis l'état actuel.",
+  "errorValidation": "Données refusées par le serveur.",
+  "errorNotTechnician": "Cette application est réservée aux techniciens de maintenance.",
+  "errorOtherOwner": "Ce téléphone contient {count, plural, =1{une saisie} other{{count} saisies}} de {name} pas encore {count, plural, =1{envoyée} other{envoyées}}. Demandez à {name} de se reconnecter pour synchroniser, puis réessayez.",
+  "@errorOtherOwner": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "errorGeneric": "Erreur : {code}",
+  "@errorGeneric": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "myWorkOrders": "Mes OT du jour",
+  "sectionToday": "Aujourd'hui",
+  "sectionUpcoming": "À venir",
+  "sectionDone": "Terminés, en attente de clôture",
+  "noWorkOrders": "Aucun OT affecté. Tirez vers le bas pour synchroniser.",
+  "nothingToday": "Rien de prévu aujourd'hui.",
+  "scan": "Scanner",
+  "lockoutRequired": "Consignation à faire",
+  "lockoutDone": "Consignation faite",
+  "syncUpToDate": "À jour",
+  "syncPending": "{count} en attente",
+  "@syncPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncFailed": "{count, plural, =1{1 refusée} other{{count} refusées}}",
+  "@syncFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncError": "Erreur de synchro",
+  "syncRunning": "Synchronisation…",
+  "syncTitle": "Synchronisation",
+  "syncNow": "Synchroniser",
+  "lastSync": "Dernière synchro : {time}",
+  "@lastSync": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "neverSynced": "Jamais synchronisé",
+  "pendingOperations": "Saisies à envoyer",
+  "noPendingOperations": "Tout est envoyé.",
+  "retry": "Réessayer",
+  "retryAll": "Tout réessayer",
+  "operationFailed": "Refusée par le serveur",
+  "attempts": "{count, plural, =1{1 tentative} other{{count} tentatives}}",
+  "@attempts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncResultOffline": "Hors ligne : les saisies seront envoyées au retour du réseau.",
+  "syncResultDone": "Synchronisation terminée.",
+  "clockWarning": "L'heure du téléphone est incorrecte (écart de {minutes} min avec le serveur). Corrigez-la dans les réglages du téléphone.",
+  "@clockWarning": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "opMeterReading": "Relevé de compteur",
+  "opTransition": "Changement de statut",
+  "opReport": "Rapport d'intervention",
+  "opLabor": "Temps passé",
+  "opPhoto": "Photo",
+  "opTask": "Étape de gamme",
+  "opLockout": "Consignation",
+  "opStockIssue": "Sortie de pièce",
+  "opStockReturn": "Retour de pièce",
+  "opWorkRequest": "Demande d'intervention",
+  "scanTitle": "Scanner une machine",
+  "scanHint": "Visez l'étiquette QR de la machine.",
+  "manualEntry": "Saisir le code",
+  "manualEntryHint": "Code machine ou code QR",
+  "validate": "Valider",
+  "qrUnknown": "QR code inconnu.",
+  "qrUnknownOffline": "Machine inconnue sur ce téléphone. Synchronisez avec le réseau puis réessayez.",
+  "cameraDenied": "Accès à la caméra refusé. Autorisez-le dans les réglages du téléphone ou saisissez le code.",
+  "cameraError": "Caméra indisponible. Saisissez le code de la machine.",
+  "torch": "Lampe",
+  "equipmentTitle": "Dossier médical",
+  "criticality": "Criticité",
+  "area": "Atelier / ligne",
+  "brandModel": "Marque · modèle",
+  "serialNumber": "N° de série",
+  "equipmentDetailsMissing": "Compteurs, historique et documents seront téléchargés à la prochaine synchro.",
+  "meters": "Compteurs",
+  "noMeters": "Aucun compteur.",
+  "recordReading": "Saisir un relevé",
+  "readingValue": "Valeur ({unit})",
+  "@readingValue": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "readingDecreasing": "Un compteur ne recule pas : dernière valeur {previous}.",
+  "@readingDecreasing": {
+    "placeholders": {
+      "previous": {
+        "type": "String"
+      }
+    }
+  },
+  "readingSaved": "Relevé enregistré.",
+  "lastReading": "Dernier relevé : {time}",
+  "@lastReading": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "save": "Enregistrer",
+  "cancel": "Annuler",
+  "openWorkOrders": "OT sur cette machine",
+  "history": "Historique récent",
+  "noHistory": "Aucun événement récent.",
+  "historyWorkRequest": "Demande d'intervention",
+  "historyWorkOrder": "Ordre de travail",
+  "historyPart": "Pièce consommée",
+  "documents": "Documents",
+  "noDocuments": "Aucun document.",
+  "documentOffline": "Document pas encore sur le téléphone : ouvrez-le une première fois avec le réseau.",
+  "documentOpenFailed": "Aucune application pour ouvrir ce document.",
+  "compatibleParts": "Pièces compatibles",
+  "belowMinimum": "Sous le seuil",
+  "workOrderTitle": "Ordre de travail",
+  "description": "Description",
+  "plannedStart": "Prévu le",
+  "dueAt": "Échéance",
+  "estimated": "Durée estimée",
+  "minutes": "{count} min",
+  "@minutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "assignees": "Intervenants",
+  "workRequest": "Demande",
+  "preventivePlan": "Plan préventif",
+  "downtime": "Arrêt machine",
+  "downtimeSince": "À l'arrêt depuis {time}",
+  "@downtimeSince": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "lockout": "Consignation",
+  "routine": "Gamme",
+  "labor": "Temps passés",
+  "parts": "Pièces",
+  "issued": "Sorti : {quantity}",
+  "@issued": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "reserved": "Réservé : {quantity}",
+  "@reserved": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "report": "Rapport",
+  "symptom": "Symptôme",
+  "cause": "Cause",
+  "remedy": "Remède",
+  "notFound": "Introuvable sur ce téléphone.",
+  "settings": "Réglages",
+  "language": "Langue",
+  "languageSystem": "Téléphone",
+  "theme": "Thème",
+  "themeSystem": "Auto",
+  "themeLight": "Clair",
+  "themeDark": "Sombre",
+  "account": "Compte",
+  "site": "Site",
+  "logout": "Se déconnecter",
+  "logoutConfirmTitle": "Se déconnecter ?",
+  "logoutConfirm": "Les données restent sur le téléphone.",
+  "logoutConfirmPending": "{count, plural, =1{Votre saisie en attente reste} other{Vos {count} saisies en attente restent}} sur le téléphone et {count, plural, =1{sera envoyée} other{seront envoyées}} à la prochaine connexion.",
+  "@logoutConfirmPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "about": "À propos",
+  "server": "Serveur",
+  "statusNew": "Nouveau",
+  "statusPlanned": "Planifié",
+  "statusInProgress": "En cours",
+  "statusWaitingParts": "En attente de pièce",
+  "statusDone": "Terminé",
+  "statusClosed": "Clôturé",
+  "statusCancelled": "Annulé",
+  "typeCorrective": "Correctif",
+  "typePreventive": "Préventif",
+  "typeImprovement": "Amélioration",
+  "typeInspection": "Inspection",
+  "priorityCritical": "Critique",
+  "priorityHigh": "Haute",
+  "priorityMedium": "Moyenne",
+  "priorityLow": "Faible",
+  "equipmentRunning": "En marche",
+  "equipmentDown": "En panne",
+  "equipmentUnderMaintenance": "En maintenance",
+  "equipmentOutOfService": "Hors service",
+  "criticalityA": "Critique",
+  "criticalityB": "Importante",
+  "criticalityC": "Secondaire"
+}
