@@ -37,6 +37,10 @@ export const TECHNICIAN_PERMISSIONS: Permission[] = [
   'WORK_ORDER_UPDATE_ASSIGNED', 'PREVENTIVE_READ', 'STOCK_READ', 'STOCK_ISSUE', 'KPI_READ_OWN',
 ]
 
+export const STOREKEEPER_PERMISSIONS: Permission[] = [
+  'EQUIPMENT_READ', 'WORK_ORDER_READ_ALL', 'STOCK_READ', 'STOCK_WRITE', 'STOCK_VALIDATE', 'STOCK_ISSUE', 'KPI_READ_STOCK',
+]
+
 export const OPERATOR_PERMISSIONS: Permission[] = ['EQUIPMENT_READ', 'WORK_REQUEST_CREATE', 'WORK_REQUEST_READ_OWN']
 
 /** Rendu avec routeur, React Query et un contexte d'authentification simulé. */

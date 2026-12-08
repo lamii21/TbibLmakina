@@ -45,7 +45,11 @@
     "planning": "التخطيط",
     "failureCodes": "رموز الأعطال",
     "lockoutChecklist": "الإقفال",
-    "alerts": "التنبيهات"
+    "alerts": "التنبيهات",
+    "parts": "قطع الغيار",
+    "receipts": "الاستلامات",
+    "purchaseRequests": "طلبات الشراء",
+    "stockAlerts": "تنبيهات المخزون"
   },
   "roles": {
     "ADMIN": "مسؤول النظام",
@@ -212,12 +216,19 @@
       "LABOR_REQUIRED": "أدخل الوقت المستغرق قبل الإنهاء.",
       "RESTART_TIME_REQUIRED": "حدّد وقت إعادة تشغيل الآلة.",
       "COMMENT_REQUIRED": "التعليق إلزامي.",
-      "TASKS_INCOMPLETE": "أكمل جميع خطوات قائمة العمليات قبل الإنهاء."
+      "TASKS_INCOMPLETE": "أكمل جميع خطوات قائمة العمليات قبل الإنهاء.",
+      "SUPPLIER_REQUIRED": "اختر موردًا قبل إرسال طلب الشراء."
     },
     "PLAN_METER_INVALID": "يجب أن يكون العدّاد عدّادًا تراكميًا لنفس التجهيز.",
     "TASK_NOT_EDITABLE": "تُملأ قائمة العمليات أثناء تنفيذ أمر العمل (قيد التنفيذ أو في انتظار قطعة).",
     "INVALID_ALERT_STATUS": "تم أخذ هذا التنبيه بعين الاعتبار أو حُلّ بالفعل.",
-    "ALERT_ALREADY_HAS_WORK_REQUEST": "تم إنشاء طلب تدخل من هذا التنبيه بالفعل."
+    "ALERT_ALREADY_HAS_WORK_REQUEST": "تم إنشاء طلب تدخل من هذا التنبيه بالفعل.",
+    "INSUFFICIENT_STOCK": "المخزون غير كافٍ: الكمية تتجاوز المتاح وحجز أمر العمل.",
+    "RETURN_EXCEEDS_ISSUED": "لا يمكن إرجاع أكثر مما تم صرفه لأمر العمل هذا.",
+    "WORK_ORDER_NOT_OPEN": "أمر العمل هذا منتهٍ أو مغلق أو ملغى: لم تعد قطعه تتحرك.",
+    "INSUFFICIENT_RESERVATION": "أمر العمل المصدر لا يحجز كمية كافية من هذه القطعة.",
+    "PURCHASE_REQUEST_ALREADY_OPEN": "يوجد طلب شراء مفتوح لهذه القطعة.",
+    "INVALID_PURCHASE_REQUEST_TRANSITION": "هذا الإجراء غير ممكن في الحالة الحالية لطلب الشراء."
   },
   "language": {
     "label": "اللغة",
@@ -327,7 +338,8 @@
       "meters": "العدادات",
       "history": "السجل",
       "qr": "رمز QR",
-      "preventive": "الوقائية"
+      "preventive": "الوقائية",
+      "parts": "القطع"
     },
     "labels": {
       "title": "طباعة ملصقات QR",
@@ -500,7 +512,9 @@
       "WORK_REQUEST_REJECTED": "تم رفض {{number}} ({{equipmentCode}})",
       "WORK_ORDER_ASSIGNED": "تم إسناد {{number}} إليك: {{title}}",
       "PREVENTIVE_WORK_ORDER_GENERATED": "تم إنشاء {{number}} (وقائي): {{title}}",
-      "ALERT_RAISED": "تنبيه {{equipmentCode}}: {{meterName}} = {{value}} {{unit}} (العتبة {{threshold}})"
+      "ALERT_RAISED": "تنبيه {{equipmentCode}}: {{meterName}} = {{value}} {{unit}} (العتبة {{threshold}})",
+      "STOCK_BELOW_MINIMUM": "{{partReference}} تحت العتبة: المتاح {{quantityAvailable}} {{unit}} (العتبة {{minStock}})",
+      "WORK_ORDER_RESERVATION_TRANSFERRED": "{{number}}: تم تحويل {{quantity}} × {{partReference}} إلى {{toNumber}} ({{reason}})"
     }
   },
   "portal": {
@@ -713,7 +727,8 @@
       "closedBy": "أغلقه",
       "externalCost": "التكلفة الخارجية (درهم)",
       "preventivePlan": "الخطة الوقائية",
-      "meterValueAtCompletion": "العدّاد عند النهاية"
+      "meterValueAtCompletion": "العدّاد عند النهاية",
+      "partsCost": "تكلفة القطع"
     },
     "kanban": {
       "label": "لوحة كانبان لأوامر العمل",
@@ -757,7 +772,8 @@
       "photos": "الصور والتوقيع",
       "lockout": "الإقفال",
       "history": "السجل",
-      "routine": "قائمة العمليات"
+      "routine": "قائمة العمليات",
+      "parts": "القطع"
     },
     "downtime": {
       "title": "مدة توقف الآلة",
@@ -861,6 +877,47 @@
       "requestLink": "الطلب",
       "signal": "إنشاء طلب تدخل",
       "comment": "تعليق الخطوة « {{label}} »"
+    },
+    "parts": {
+      "total": "تكلفة القطع المصروفة:",
+      "add": "إضافة قطعة",
+      "issued": "المصروف",
+      "inStock": "المتاح في المخزن",
+      "cost": "التكلفة",
+      "empty": "لا توجد قطع محجوزة أو مصروفة لأمر العمل هذا.",
+      "movements": "حركات أمر العمل",
+      "actionLabel": "الإجراء",
+      "actions": {
+        "issue": "صرف",
+        "giveBack": "إرجاع",
+        "reserve": "حجز",
+        "transfer": "تحويل"
+      },
+      "titles": {
+        "issue": "صرف قطعة",
+        "giveBack": "إرجاع قطعة إلى المخزن",
+        "reserve": "حجز قطعة",
+        "transfer": "تحويل عاجل لحجز"
+      },
+      "done": {
+        "issue": "تم صرف القطعة: تم تحديث المخزون وتكلفة أمر العمل.",
+        "giveBack": "تم إرجاع القطعة إلى المخزن.",
+        "reserve": "تم تسجيل الحجز.",
+        "transfer": "تم تحويل الحجز؛ وتم إشعار مسؤول أمر العمل المصدر."
+      },
+      "pickHint": "اختر القطعة ثم الكمية.",
+      "choosePart": "اختر قطعة.",
+      "searchPart": "البحث عن قطعة",
+      "compatibleFirst": "دون بحث: القطع المتوافقة مع التجهيز.",
+      "compatible": "متوافقة",
+      "noPart": "لا توجد قطع.",
+      "quantity": "الكمية ({{unit}})",
+      "lineHint": "محجوز {{reserved}} · مصروف {{issued}} · متاح {{available}}",
+      "note": "تعليق",
+      "transferFrom": "أمر العمل الذي يتنازل عن حجزه",
+      "chooseSource": "اختر أمر العمل المصدر",
+      "noOtherReservation": "لا يوجد أمر عمل مفتوح آخر يحجز هذه القطعة.",
+      "transferReason": "سبب التحويل"
     }
   },
   "planning": {
@@ -1187,5 +1244,222 @@
     "descriptionHint": "اختياري: بدون نص، يُستعمل القياس والعتبة.",
     "machineStopped": "الآلة متوقفة",
     "submit": "إنشاء الطلب"
+  },
+  "stock": {
+    "systemActor": "النظام",
+    "reservedOf": "{{reserved}} محجوزة من {{onHand}}",
+    "category": {
+      "BEARING": "المحامل",
+      "BELT": "السيور",
+      "FILTER": "المرشحات",
+      "LUBRICANT": "مواد التشحيم",
+      "SEAL": "الحشوات",
+      "ELECTRICAL": "كهرباء",
+      "HYDRAULIC": "هيدروليك",
+      "PNEUMATIC": "هواء مضغوط",
+      "SENSOR": "المستشعرات",
+      "FASTENER": "البراغي",
+      "CONSUMABLE": "المستهلكات",
+      "OTHER": "أخرى"
+    },
+    "level": {
+      "OUT": "نفاد",
+      "BELOW": "تحت العتبة",
+      "LOW": "مخزون منخفض",
+      "OK": "متوفر"
+    },
+    "movementType": {
+      "RECEIPT": "إدخال",
+      "ISSUE": "صرف",
+      "RETURN": "إرجاع",
+      "ADJUSTMENT": "تسوية"
+    },
+    "fields": {
+      "reference": "المرجع",
+      "name": "التسمية",
+      "description": "الوصف",
+      "category": "الفئة",
+      "unit": "الوحدة",
+      "location": "الموقع",
+      "warehouse": "المخزن",
+      "aisle": "الممر",
+      "bin": "الخانة",
+      "onHand": "المخزون الفعلي",
+      "reserved": "المحجوز",
+      "available": "المتاح",
+      "minStock": "عتبة التنبيه",
+      "safetyStock": "مخزون الأمان",
+      "safetyStockValue": "منها أمان {{value}}",
+      "reorderQuantity": "كمية إعادة التموين",
+      "level": "الحالة",
+      "averageUnitCost": "متوسط التكلفة المرجح",
+      "stockValue": "قيمة المخزون",
+      "abcClass": "ABC",
+      "criticality": "الأهمية",
+      "preferredSupplier": "المورد المفضل",
+      "supplier": "المورد",
+      "date": "التاريخ",
+      "movementType": "الحركة",
+      "quantity": "الكمية",
+      "unitCost": "تكلفة الوحدة",
+      "origin": "المصدر",
+      "performedBy": "بواسطة",
+      "reason": "السبب"
+    },
+    "parts": {
+      "title": "قطع الغيار",
+      "subtitle": "المخزون الفعلي والمحجوز والمتاح؛ لا تتغير الكميات إلا عبر الحركات.",
+      "create": "قطعة جديدة",
+      "searchPlaceholder": "المرجع أو التسمية",
+      "allCategories": "كل الفئات",
+      "allWarehouses": "كل المخازن",
+      "belowMinimumOnly": "تحت العتبة فقط",
+      "empty": "لا توجد قطع مطابقة للمرشحات.",
+      "backToList": "العودة إلى الكتالوج",
+      "tabsLabel": "أقسام بطاقة القطعة"
+    },
+    "tabs": {
+      "movements": "الحركات",
+      "reorder": "نقطة إعادة الطلب",
+      "suppliers": "الموردون",
+      "equipment": "التجهيزات المتوافقة",
+      "reservations": "الحجوزات"
+    },
+    "form": {
+      "createTitle": "قطعة جديدة",
+      "editTitle": "تعديل القطعة",
+      "hint": "الكميات ومتوسط التكلفة تأتي من حركات المخزون: لا تُدخل هنا.",
+      "unitHint": "u، L، kg، m…",
+      "reorderHint": "فارغ: تُستعمل الكمية المقترحة من نقطة إعادة الطلب.",
+      "noSupplier": "لا شيء",
+      "referenceFormat": "من 1 إلى 64 حرفًا: حروف، أرقام، مسافة، شرطة، نقطة، شرطة مائلة أو شرطة سفلية.",
+      "positive": "أدخل عددًا موجبًا تمامًا.",
+      "positiveOrZero": "أدخل عددًا موجبًا أو صفرًا.",
+      "created": "تم إنشاء القطعة",
+      "updated": "تم تعديل القطعة"
+    },
+    "movements": {
+      "empty": "لا توجد حركات."
+    },
+    "suppliers": {
+      "empty": "لا يوجد مورد لهذه القطعة.",
+      "preferred": "مفضل",
+      "reference": "مرجع المورد",
+      "unitPrice": "سعر الوحدة"
+    },
+    "equipment": {
+      "empty": "لا توجد تجهيزات متوافقة مصرح بها.",
+      "noParts": "لا توجد قطع متوافقة مصرح بها لهذا التجهيز."
+    },
+    "reservations": {
+      "empty": "لا يوجد أمر عمل مفتوح يحجز هذه القطعة."
+    },
+    "inventory": {
+      "action": "الجرد",
+      "title": "جرد {{reference}}",
+      "hint": "أدخل الكمية المعدودة: يصبح الفرق تسوية معللة في السجل.",
+      "onHand": "المخزون الفعلي المسجل: {{quantity}}",
+      "counted": "الكمية المعدودة ({{unit}})",
+      "gap": "الفرق: {{gap}}",
+      "noGapPreview": "لا فرق مع المخزون المسجل.",
+      "reason": "سبب الفرق",
+      "submit": "تأكيد الجرد",
+      "saved": "تم تسجيل الجرد: تمت تسوية المخزون.",
+      "noGap": "الجرد مطابق: لا تسوية."
+    },
+    "receipts": {
+      "title": "الاستلام",
+      "action": "استلام",
+      "subtitle": "امسح المرجع أو اكتبه، ثم الكمية المستلمة وسعر الوحدة.",
+      "reference": "مرجع القطعة",
+      "referenceHint": "قارئ الرموز يؤكد تلقائيًا بمفتاح الإدخال.",
+      "find": "بحث",
+      "notFound": "لا توجد قطعة مطابقة لـ «{{reference}}».",
+      "candidates": "عدة قطع مطابقة:",
+      "formLabel": "استلام {{reference}}",
+      "currentStock": "المخزون {{quantity}}",
+      "currentPmp": "متوسط التكلفة {{pmp}}",
+      "quantity": "الكمية المستلمة ({{unit}})",
+      "unitCost": "سعر الوحدة (درهم دون رسوم)",
+      "unitCostHint": "يعيد حساب متوسط التكلفة المرجح للقطعة.",
+      "note": "تعليق (وصل التسليم…)",
+      "submit": "تسجيل الإدخال",
+      "saved": "{{reference}}: تم تسجيل الإدخال، المخزون {{quantity}}",
+      "session": "إدخالات هذه الجلسة",
+      "sessionEmpty": "لا توجد إدخالات حتى الآن."
+    },
+    "reorder": {
+      "title": "نقطة إعادة الطلب الديناميكية",
+      "window": "استهلاك آخر {{days}} يومًا ({{from}} ← {{to}})",
+      "consumed": "الكمية المستهلكة",
+      "averageDaily": "متوسط الاستهلاك اليومي",
+      "leadTime": "مهلة التموين",
+      "orderCycle": "دورة الطلب",
+      "days_zero": "{{count}} يوم",
+      "days_one": "يوم واحد",
+      "days_two": "يومان",
+      "days_few": "{{count}} أيام",
+      "days_many": "{{count}} يومًا",
+      "days_other": "{{count}} يوم",
+      "reorderPoint": "نقطة إعادة الطلب",
+      "suggested": "الكمية المقترحة",
+      "reorderFormulaLegend": "استهلاك/يوم × المهلة + الأمان",
+      "suggestedFormulaLegend": "⌈نقطة الطلب + استهلاك/يوم × الدورة − المتاح⌉",
+      "belowReorderPoint": "المتاح تحت نقطة إعادة الطلب: اطلب الآن.",
+      "aboveReorderPoint": "المتاح يغطي مهلة التموين.",
+      "leadTimeSource": {
+        "PART_SUPPLIER": "مهلة المورد {{supplier}} لهذه القطعة",
+        "SUPPLIER": "المهلة المعتادة لـ {{supplier}}",
+        "DEFAULT": "المهلة الافتراضية"
+      }
+    },
+    "alerts": {
+      "title": "تنبيهات المخزون",
+      "subtitle": "القطع التي نزل متاحها تحت عتبة التنبيه.",
+      "shortage": "النقص",
+      "purchaseRequest": "طلب الشراء",
+      "noPurchaseRequest": "لا يوجد",
+      "empty": "لا توجد قطع تحت العتبة."
+    },
+    "purchaseRequests": {
+      "title": "طلبات الشراء",
+      "subtitle": "مسودة، مُرسَل، مُستلَم: الاستلام يُنشئ الإدخال في المخزون.",
+      "status": {
+        "DRAFT": "مسودة",
+        "SENT": "مُرسَل",
+        "RECEIVED": "مُستلَم",
+        "CANCELLED": "ملغى"
+      },
+      "statusLabel": "الحالة",
+      "allStatuses": "كل الحالات",
+      "number": "الرقم",
+      "part": "القطعة",
+      "auto": "تلقائي (العتبة)",
+      "estimatedTotal": "المبلغ التقديري",
+      "createdAt": "تاريخ الإنشاء",
+      "sentOn": "أُرسل في {{date}}",
+      "receivedOn": "استُلم في {{date}}",
+      "receivedOf": "{{received}} مستلمة من {{ordered}}",
+      "empty": "لا توجد طلبات شراء.",
+      "create": "طلب شراء",
+      "createTitle": "طلب شراء لـ {{reference}}",
+      "createHint": "مسودة تُرسل إلى المورد؛ الكمية المقترحة تأتي من نقطة إعادة الطلب.",
+      "created": "تم إنشاء {{number}}",
+      "quantity": "الكمية ({{unit}})",
+      "suggested": "اقتراح نقطة إعادة الطلب الديناميكية.",
+      "unitPrice": "سعر الوحدة (درهم دون رسوم)",
+      "notes": "ملاحظات",
+      "openForPart": "طلب شراء جارٍ:",
+      "send": "إرسال",
+      "sent": "تم إرسال {{number}}",
+      "receive": "استلام",
+      "receiveTitle": "استلام {{number}}",
+      "receiveHint": "{{reference}} — {{name}}: الكمية المسلمة والسعر المفوتر.",
+      "received": "تم استلام {{number}}: تم تحديث المخزون",
+      "cancel": "إلغاء",
+      "cancelTitle": "إلغاء طلب الشراء",
+      "cancelConfirm": "إلغاء {{number}}؟ لن يمكن إرساله أو استلامه بعد ذلك.",
+      "cancelled": "تم إلغاء {{number}}"
+    }
   }
 }
