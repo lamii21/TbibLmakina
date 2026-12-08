@@ -163,5 +163,15 @@ jobs:
           flutter-version: 3.47.9
           cache: true
       - run: flutter pub get
+      # Les fichiers générés sont commités : la CI échoue s'ils ne correspondent plus à leurs sources.
+      - name: Code généré à jour (drift, localisations)
+        run: |
+          dart run build_runner build --delete-conflicting-outputs
+          flutter gen-l10n
+          git diff --exit-code -- lib/data/local/database.g.dart lib/l10n/gen
       - run: flutter analyze
-      - run: flutter test
+      # Les tests de l'hôte chargent SQLCipher (hook de package:sqlite3) : le chiffrement de la base est testé ici.
+      - run: flutter test --coverage --file-reporter json:test-results.json
+      - name: Bilan des tests et couverture (aucun test = échec)
+        if: always()
+        run: python3 tool/ci_summary.py test-results.json coverage/lcov.info >> "$GITHUB_STEP_SUMMARY"
