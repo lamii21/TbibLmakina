@@ -24,7 +24,21 @@ L'adresse de l'API se choisit à la compilation avec `--dart-define=API_BASE_URL
 | Téléphone sur le même Wi-Fi | `flutter run --dart-define=API_BASE_URL=http://<PUBLIC_HOST>:3000/api` | IP du PC (`scripts/detect-ip`) |
 
 - L'API passe par nginx (port 3000) : le port 8080 n'est publié que sur `127.0.0.1` du PC.
-- `adb reverse` est à refaire après chaque rebranchement du câble.
+- Par USB, les documents et photos (URL signées de MinIO) passent par `adb reverse tcp:9000 tcp:9000`
+  quand `PUBLIC_HOST=localhost` ; avec l'IP Wi-Fi du PC, le téléphone doit être sur ce Wi-Fi.
+
+**« Pas de connexion au serveur » alors que la pile tourne ?** Le tunnel `adb reverse` disparaît après
+un débranchement du câble, un `adb kill-server` ou un redémarrage du PC. Vérifier, puis recréer :
+
+```bash
+adb reverse --list                # doit lister tcp:3000 (et tcp:9000)
+adb reverse tcp:3000 tcp:3000     # API (nginx)
+adb reverse tcp:9000 tcp:9000     # MinIO : documents et photos (MINIO_API_PORT si modifié)
+```
+
+Puis « Synchroniser » dans l'app : un tunnel recréé n'est pas un retour du réseau pour Android.
+Couper le Wi-Fi ne coupe pas le tunnel USB : pour tester le hors ligne par USB,
+`adb reverse --remove tcp:3000`.
 - Le HTTP n'est autorisé qu'en debug et profile (`android/app/src/{debug,profile}/AndroidManifest.xml`).
   Une version release doit parler à une API en HTTPS.
 - `--dart-define=DOCUMENT_CACHE_MB=200` règle la taille du cache des documents (200 Mo par défaut).
