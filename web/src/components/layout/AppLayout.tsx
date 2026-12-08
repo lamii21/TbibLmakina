@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { LogOut, Menu } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Outlet } from 'react-router-dom'
 import { useAuth } from '@/auth/useAuth'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
+import { PageLoading } from '@/components/PageLoading'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { AlertsBadge } from './AlertsBadge'
@@ -61,7 +62,10 @@ export function AppLayout() {
           </Button>
         </header>
         <main className="flex-1 p-4 md:p-6">
-          <Outlet />
+          {/* La page se charge dans le layout déjà affiché (menu, en-tête). */}
+          <Suspense fallback={<PageLoading />}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>
