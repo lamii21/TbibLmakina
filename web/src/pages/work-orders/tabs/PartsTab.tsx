@@ -148,7 +148,7 @@ export function PartsTab({ detail }: { detail: WorkOrderDetail }) {
                   </span>
                   <span className="text-muted-foreground">
                     {m.performedBy?.name ?? t('stock.systemActor')} · {formatDateTime(m.occurredAt, lang)}
-                    {costs && <> · {formatMoney(m.value, lang)}</>}
+                    {costs && <> · {formatMoney(Math.abs(m.value), lang)}</>}
                   </span>
                 </li>
               ))}

@@ -44,6 +44,8 @@ describe('stock (ADR 0013)', () => {
     expect(signedQuantity(0, 'fr')).toBe('0')
     expect(formatQuantity(12.5, 'L', 'fr')).toBe('12,5 L')
     expect(formatQuantity(null, 'L', 'fr')).toBe('—')
+    // En arabe, la quantité reste « 2 u » au milieu d'un texte RTL.
+    expect(formatQuantity(2, 'u', 'ar')).toBe('⁦2 u⁩')
     expect(partLocation(part())).toBe('MAG-CAS · B · 07')
     expect(partLocation(part({ warehouse: null, aisle: null, bin: ' ' }))).toBe('—')
   })

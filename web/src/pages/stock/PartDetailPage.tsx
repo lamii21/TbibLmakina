@@ -253,12 +253,14 @@ function ReorderTab({ part }: { part: Part }) {
           <div className="rounded-md border p-3">
             <p className="text-xs text-muted-foreground">{t('stock.reorder.reorderPoint')}</p>
             <p className="text-lg font-semibold">{formatQuantity(r.reorderPoint, part.unit, lang)}</p>
-            <p className="font-mono text-xs" dir="ltr" data-testid="reorder-formula">{t('stock.reorder.reorderFormulaLegend')} : {formulas.reorderPoint}</p>
+            <p className="text-xs text-muted-foreground">{t('stock.reorder.reorderFormulaLegend')}</p>
+            <p className="font-mono text-xs" dir="ltr" data-testid="reorder-formula">{formulas.reorderPoint}</p>
           </div>
           <div className="rounded-md border p-3">
             <p className="text-xs text-muted-foreground">{t('stock.reorder.suggested')}</p>
             <p className="text-lg font-semibold">{formatQuantity(r.suggestedQuantity, part.unit, lang)}</p>
-            <p className="font-mono text-xs" dir="ltr">{t('stock.reorder.suggestedFormulaLegend')} : {formulas.suggested}</p>
+            <p className="text-xs text-muted-foreground">{t('stock.reorder.suggestedFormulaLegend')}</p>
+            <p className="font-mono text-xs" dir="ltr">{formulas.suggested}</p>
           </div>
           <p role="status" className={r.belowReorderPoint ? 'text-sm font-medium text-destructive' : 'text-sm text-muted-foreground'}>
             {t(r.belowReorderPoint ? 'stock.reorder.belowReorderPoint' : 'stock.reorder.aboveReorderPoint')}

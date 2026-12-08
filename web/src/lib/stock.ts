@@ -19,10 +19,14 @@ export function partLocation(part: Pick<Part, 'warehouse' | 'aisle' | 'bin'>): s
   return parts.length ? parts.join(' · ') : '—'
 }
 
-/** Quantité avec son unité, chiffres latins dans les deux langues (« 12,5 L »). */
+/**
+ * Quantité avec son unité, chiffres latins dans les deux langues (« 12,5 L »). En arabe, la
+ * quantité est isolée en LTR (U+2066 … U+2069) pour ne pas devenir « L 12,5 » dans un texte RTL.
+ */
 export function formatQuantity(value: number | null | undefined, unit: string, language?: string): string {
   if (value === null || value === undefined) return '—'
-  return `${formatNumber(value, language)} ${unit}`
+  const text = `${formatNumber(value, language)} ${unit}`
+  return language === 'ar' ? `⁦${text}⁩` : text
 }
 
 export type StockLevel = 'OUT' | 'BELOW' | 'LOW' | 'OK'
