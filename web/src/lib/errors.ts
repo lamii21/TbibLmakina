@@ -16,6 +16,11 @@ export function errorMessage(error: unknown, t: TFunction): string {
   if (!(error instanceof ApiError)) {
     return t('errors.network')
   }
+  // 502/503/504 sans corps RFC 9457 : nginx répond mais l'API est arrêtée ou redémarre
+  // (démarrage, demo-reset). Ce n'est pas un problème de réseau côté utilisateur.
+  if ([502, 503, 504].includes(error.status) && error.code === `HTTP_${error.status}`) {
+    return t('errors.SERVER_UNAVAILABLE')
+  }
   const generic = t(`errors.${error.code}`, { defaultValue: t('errors.generic') })
   if (error.reason) {
     return t(`errors.reasons.${error.reason}`, { defaultValue: generic })

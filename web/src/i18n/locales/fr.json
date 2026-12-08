@@ -220,7 +220,8 @@
     "WORK_ORDER_NOT_OPEN": "Cet OT est terminé, clôturé ou annulé : ses pièces ne bougent plus.",
     "INSUFFICIENT_RESERVATION": "L'OT source ne réserve pas assez de cette pièce.",
     "PURCHASE_REQUEST_ALREADY_OPEN": "Une demande d'achat est déjà ouverte pour cette pièce.",
-    "INVALID_PURCHASE_REQUEST_TRANSITION": "Cette action n'est pas possible dans l'état actuel de la demande d'achat."
+    "INVALID_PURCHASE_REQUEST_TRANSITION": "Cette action n'est pas possible dans l'état actuel de la demande d'achat.",
+    "SERVER_UNAVAILABLE": "Le serveur redémarre ou est momentanément indisponible. Réessayez dans quelques secondes."
   },
   "language": {
     "label": "Langue",

@@ -228,7 +228,8 @@
     "WORK_ORDER_NOT_OPEN": "أمر العمل هذا منتهٍ أو مغلق أو ملغى: لم تعد قطعه تتحرك.",
     "INSUFFICIENT_RESERVATION": "أمر العمل المصدر لا يحجز كمية كافية من هذه القطعة.",
     "PURCHASE_REQUEST_ALREADY_OPEN": "يوجد طلب شراء مفتوح لهذه القطعة.",
-    "INVALID_PURCHASE_REQUEST_TRANSITION": "هذا الإجراء غير ممكن في الحالة الحالية لطلب الشراء."
+    "INVALID_PURCHASE_REQUEST_TRANSITION": "هذا الإجراء غير ممكن في الحالة الحالية لطلب الشراء.",
+    "SERVER_UNAVAILABLE": "الخادم يعيد التشغيل أو غير متاح مؤقتًا. أعد المحاولة بعد بضع ثوانٍ."
   },
   "language": {
     "label": "اللغة",
