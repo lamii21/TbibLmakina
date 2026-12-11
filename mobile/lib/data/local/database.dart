@@ -416,4 +416,5 @@ class SyncKeys {
   static const lastSyncError = 'last_sync_error';
   static const clockOffsetMs = 'clock_offset_ms';
   static const transitionsContract = 'work_order_transitions';
+  static const pushToken = 'push_token';
 }

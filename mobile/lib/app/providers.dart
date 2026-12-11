@@ -14,6 +14,7 @@ import '../data/local/camera.dart';
 import '../data/local/database.dart';
 import '../data/local/secret_store.dart';
 import '../data/queue/handlers.dart';
+import '../data/push/push_registration.dart';
 import '../data/queue/pending_operation_queue.dart';
 import '../data/remote/api_client.dart';
 import '../data/repositories/auth_repository.dart';
@@ -92,6 +93,15 @@ final syncServiceProvider = Provider<SyncService>((ref) {
   ref.onDispose(service.dispose);
   return service;
 });
+
+/// Notifications push facultatives : aucune source de jeton tant que Firebase n'est pas configuré.
+final pushTokenSourceProvider = Provider<PushTokenSource>((ref) => const NoPushTokenSource());
+
+final pushRegistrationProvider = Provider<PushRegistration>((ref) => PushRegistration(
+  ref.watch(apiClientProvider),
+  ref.watch(databaseProvider),
+  ref.watch(pushTokenSourceProvider),
+));
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) => AuthRepository(
   db: ref.watch(databaseProvider),
@@ -179,6 +189,7 @@ class SessionController extends Notifier<Session> {
     if (owner != null && await auth.hasSession()) {
       state = SignedIn(owner);
       ref.read(syncTriggerProvider).syncSoon();
+      unawaited(ref.read(pushRegistrationProvider).register());
     } else {
       state = const SignedOut();
     }
@@ -187,6 +198,7 @@ class SessionController extends Notifier<Session> {
   void signedIn(LocalUser user) {
     state = SignedIn(user);
     ref.read(syncTriggerProvider).syncSoon();
+    unawaited(ref.read(pushRegistrationProvider).register());
   }
 
   void expired() {
@@ -194,6 +206,7 @@ class SessionController extends Notifier<Session> {
   }
 
   Future<void> logout() async {
+    await ref.read(pushRegistrationProvider).unregister();
     await ref.read(authRepositoryProvider).logout();
     state = const SignedOut();
   }
