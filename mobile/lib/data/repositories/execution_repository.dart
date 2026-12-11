@@ -67,11 +67,12 @@ class AttachmentFiles {
 
   /// Range la photo prise par la caméra (déjà réduite en JPEG de 1600 px au plus).
   Future<File> importPhoto(String sourcePath, String id) async {
+    // Entrées-sorties synchrones : une photo réduite pèse quelques centaines de Ko.
     final target = File('${(await _directory()).path}/$id.jpg');
     final source = File(sourcePath);
-    await source.copy(target.path);
+    source.copySync(target.path);
     try {
-      await source.delete();
+      source.deleteSync();
     } on FileSystemException {
       // Le fichier temporaire de la caméra sera nettoyé par le système.
     }
@@ -80,7 +81,7 @@ class AttachmentFiles {
 
   Future<File> writeBytes(Uint8List bytes, String id, String extension) async {
     final target = File('${(await _directory()).path}/$id.$extension');
-    await target.writeAsBytes(bytes, flush: true);
+    target.writeAsBytesSync(bytes, flush: true);
     return target;
   }
 }
@@ -326,7 +327,7 @@ class ExecutionRepository {
       kind: kind,
       fileName: file.uri.pathSegments.last,
       localPath: file.path,
-      sizeBytes: await file.length(),
+      sizeBytes: file.lengthSync(),
       uploaded: false,
       createdAt: _phoneNow(),
     );
@@ -391,7 +392,7 @@ class ExecutionRepository {
         kind: AttachmentKind.taskPhoto,
         fileName: file.uri.pathSegments.last,
         localPath: file.path,
-        sizeBytes: await file.length(),
+        sizeBytes: file.lengthSync(),
         uploaded: false,
         createdAt: _phoneNow(),
       ));
@@ -517,7 +518,7 @@ class ExecutionRepository {
           kind: AttachmentKind.workRequestPhoto,
           fileName: file.uri.pathSegments.last,
           localPath: file.path,
-          sizeBytes: await file.length(),
+          sizeBytes: file.lengthSync(),
           uploaded: false,
           createdAt: request.observedAt,
         ));

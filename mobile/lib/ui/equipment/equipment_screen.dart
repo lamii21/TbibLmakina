@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart' hide Badge;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:open_filex/open_filex.dart';
 
 import '../../app/providers.dart';
+import '../../app/router.dart';
 import '../../core/time.dart';
 import '../../data/local/database.dart';
 import '../../data/remote/api_error.dart';
@@ -53,6 +55,7 @@ class _EquipmentBody extends ConsumerWidget {
     final parts = ref.watch(equipmentPartsProvider(eq.id)).value ?? const <Part>[];
     final user = ref.watch(currentUserProvider);
     final canRecord = user?.can('METER_READING_CREATE') ?? false;
+    final canReport = user?.can('WORK_REQUEST_CREATE') ?? false;
     final now = ref.watch(nowProvider)();
     return ListView(
       padding: const EdgeInsets.only(bottom: 32),
@@ -78,6 +81,17 @@ class _EquipmentBody extends ConsumerWidget {
             ],
           ),
         ),
+        if (canReport)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: FilledButton.icon(
+              key: const Key('report-failure'),
+              style: FilledButton.styleFrom(backgroundColor: AppColors.orange, foregroundColor: Colors.black),
+              onPressed: () => context.push(Routes.newWorkRequest(eq.id)),
+              icon: const Icon(Icons.report_problem),
+              label: Text(l10n.reportFailure),
+            ),
+          ),
         if (eq.areaName != null) InfoRow(l10n.area, Text(eq.areaName!)),
         if (eq.brand != null || eq.model != null)
           InfoRow(l10n.brandModel, Text([eq.brand, eq.model].whereType<String>().join(' · '))),

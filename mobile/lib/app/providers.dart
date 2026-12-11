@@ -9,6 +9,8 @@ import 'package:path_provider/path_provider.dart';
 
 import '../core/clock_skew.dart';
 import '../core/config.dart';
+import '../core/work_order_state_machine.dart';
+import '../data/local/camera.dart';
 import '../data/local/database.dart';
 import '../data/local/secret_store.dart';
 import '../data/queue/handlers.dart';
@@ -17,6 +19,7 @@ import '../data/remote/api_client.dart';
 import '../data/repositories/auth_repository.dart';
 import '../data/repositories/document_cache.dart';
 import '../data/repositories/equipment_repository.dart';
+import '../data/repositories/execution_repository.dart';
 import '../data/repositories/settings_repository.dart';
 import '../data/repositories/work_order_repository.dart';
 import '../data/sync/sync_service.dart';
@@ -107,6 +110,23 @@ final equipmentRepositoryProvider = Provider<EquipmentRepository>((ref) => Equip
   ref.watch(queueProvider),
   api: ref.watch(apiClientProvider),
   downloader: ref.watch(syncServiceProvider).downloader,
+  now: ref.watch(nowProvider),
+));
+
+final photoSourceProvider = Provider<PhotoSource>((ref) => CameraPhotoSource());
+
+/// Répertoire privé des photos et signatures en attente d'envoi (ADR 0014 §8).
+final attachmentsDirectoryProvider = Provider<Future<Directory> Function()>((ref) => () async {
+  final dir = Directory('${(await getApplicationSupportDirectory()).path}/attachments');
+  if (!dir.existsSync()) dir.createSync(recursive: true);
+  return dir;
+});
+
+final executionRepositoryProvider = Provider<ExecutionRepository>((ref) => ExecutionRepository(
+  ref.watch(databaseProvider),
+  ref.watch(queueProvider),
+  AttachmentFiles(ref.watch(attachmentsDirectoryProvider)),
+  ref.watch(clockSkewProvider),
   now: ref.watch(nowProvider),
 ));
 
@@ -310,4 +330,43 @@ final equipmentWorkOrdersProvider = StreamProvider.family<List<WorkOrder>, Strin
 final failureCodesProvider = StreamProvider<List<FailureCode>>((ref) {
   final db = ref.watch(databaseProvider);
   return db.select(db.failureCodes).watch();
+});
+
+final workOrderAttachmentsProvider = StreamProvider.family<List<Attachment>, String>(
+  (ref, id) => ref.watch(workOrderRepositoryProvider).watchAttachments(id),
+);
+
+final workOrderMovementsProvider = StreamProvider.family<List<StockMovement>, String>(
+  (ref, id) => ref.watch(workOrderRepositoryProvider).watchPendingMovements(id),
+);
+
+/// Ce que l'écran d'exécution propose : transitions possibles, ce qui manque pour chacune, chronomètre.
+class ExecutionView {
+  const ExecutionView({required this.wo, required this.transitions, required this.missing, this.runningTimer});
+
+  final WorkOrder wo;
+  final List<String> transitions;
+  final Map<String, List<TransitionPrecondition>> missing;
+  final LaborEntry? runningTimer;
+}
+
+final executionViewProvider = Provider.family<ExecutionView?, String>((ref, id) {
+  final wo = ref.watch(workOrderProvider(id)).value;
+  if (wo == null) return null;
+  final tasks = ref.watch(workOrderTasksProvider(id)).value ?? const <WorkOrderTask>[];
+  final labor = ref.watch(workOrderLaborProvider(id)).value ?? const <LaborEntry>[];
+  final ops = ref.watch(pendingOperationsProvider).value ?? const <PendingOperation>[];
+  final group = OperationGroup.workOrder(id);
+  final transitions = WorkOrderStateMachine.available(
+    status: wo.status,
+    serverAllowed: WorkOrderRepository.allowedTransitions(wo),
+    localStatusChange: ops.any((o) => o.groupId == group && o.type == OperationType.workOrderTransition),
+  );
+  final snapshot = executionSnapshot(wo, tasks, labor, skew: ref.watch(clockSkewProvider), now: ref.watch(nowProvider)());
+  return ExecutionView(
+    wo: wo,
+    transitions: transitions,
+    missing: {for (final to in transitions) to: WorkOrderStateMachine.missing(wo.status, to, snapshot)},
+    runningTimer: labor.where((l) => l.finishedAt == null).firstOrNull,
+  );
 });

@@ -570,4 +570,333 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get criticalityC => 'Secondaire';
+
+  @override
+  String get actionStart => 'Démarrer l\'intervention';
+
+  @override
+  String get actionWaitingParts => 'En attente de pièce';
+
+  @override
+  String get actionResume => 'Reprendre l\'intervention';
+
+  @override
+  String get actionDone => 'Terminer';
+
+  @override
+  String get confirmDoneTitle => 'Terminer l\'OT ?';
+
+  @override
+  String get confirmDone =>
+      'Le rapport, les temps et la remise en marche partent au responsable pour clôture.';
+
+  @override
+  String get confirm => 'Confirmer';
+
+  @override
+  String get missingToFinish => 'Pour terminer, il manque :';
+
+  @override
+  String get missingToStart => 'Pour démarrer, il manque :';
+
+  @override
+  String get preLockout =>
+      'La consignation validée (étapes cochées et photo de preuve)';
+
+  @override
+  String get preReport =>
+      'Le compte rendu, et pour un correctif la cause et le remède';
+
+  @override
+  String get preTasks => 'Toutes les étapes de la gamme';
+
+  @override
+  String get preLaborRunning => 'Arrêter le chronomètre';
+
+  @override
+  String get preLaborRequired => 'Au moins un temps passé';
+
+  @override
+  String get preRestart =>
+      'L\'heure de remise en marche (entre le début de l\'arrêt et maintenant)';
+
+  @override
+  String statusSaved(String status) {
+    return 'Statut enregistré : $status. Envoi dès que le réseau est là.';
+  }
+
+  @override
+  String get savedOffline =>
+      'Enregistré sur le téléphone. Envoi dès que le réseau est là.';
+
+  @override
+  String get notAllowedNow => 'Impossible dans l\'état actuel de l\'OT.';
+
+  @override
+  String get lockoutHint =>
+      'Avant de démarrer : cochez chaque étape et photographiez les cadenas posés.';
+
+  @override
+  String get lockoutProof => 'Photo de preuve';
+
+  @override
+  String get lockoutProofTaken => 'Photo de preuve prise';
+
+  @override
+  String get lockoutValidate => 'Valider la consignation';
+
+  @override
+  String lockoutUnchecked(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count étapes à cocher',
+      one: '1 étape à cocher',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lockoutNoProof => 'Photo de preuve manquante';
+
+  @override
+  String get lockoutValidated => 'Consignation validée.';
+
+  @override
+  String get timer => 'Chronomètre';
+
+  @override
+  String get timerStart => 'Démarrer le chronomètre';
+
+  @override
+  String get timerStop => 'Arrêter le chronomètre';
+
+  @override
+  String get addLabor => 'Ajouter un temps';
+
+  @override
+  String get laborStart => 'Début';
+
+  @override
+  String get laborEnd => 'Fin';
+
+  @override
+  String get laborInvalid =>
+      'La fin doit être après le début, et pas dans le futur.';
+
+  @override
+  String get pendingSend => 'En attente d\'envoi';
+
+  @override
+  String get measure => 'Saisir la mesure';
+
+  @override
+  String get outOfRange => 'Hors tolérance';
+
+  @override
+  String get tolerance => 'Tolérance';
+
+  @override
+  String get takePhoto => 'Prendre la photo';
+
+  @override
+  String get photoTaken => 'Photo prise';
+
+  @override
+  String get comment => 'Commentaire';
+
+  @override
+  String get routineLocked => 'La gamme se remplit pendant l\'intervention.';
+
+  @override
+  String get issuePart => 'Sortir une pièce';
+
+  @override
+  String get returnPart => 'Retourner';
+
+  @override
+  String get quantity => 'Quantité';
+
+  @override
+  String get part => 'Pièce';
+
+  @override
+  String available(String quantity) {
+    return 'Disponible : $quantity';
+  }
+
+  @override
+  String get overAvailable =>
+      'Plus que le disponible connu : la sortie peut être refusée, le magasinier sera prévenu.';
+
+  @override
+  String returnExceeds(String issued) {
+    return 'Retour supérieur aux sorties ($issued).';
+  }
+
+  @override
+  String movementIssue(String quantity) {
+    return 'Sortie $quantity';
+  }
+
+  @override
+  String movementReturn(String quantity) {
+    return 'Retour $quantity';
+  }
+
+  @override
+  String get noPartsYet => 'Aucune pièce sortie.';
+
+  @override
+  String get noPartToIssue =>
+      'Aucune pièce connue pour cette machine. Synchronisez avec le réseau.';
+
+  @override
+  String get actionReport => 'Compte rendu de l\'intervention';
+
+  @override
+  String get saveReport => 'Enregistrer le rapport';
+
+  @override
+  String get reportSaved => 'Rapport enregistré.';
+
+  @override
+  String get noCode => '—';
+
+  @override
+  String get restartTime => 'Remise en marche';
+
+  @override
+  String get restartNow => 'Maintenant';
+
+  @override
+  String get restartPick => 'Choisir l\'heure';
+
+  @override
+  String get restartMissing => 'Heure non saisie';
+
+  @override
+  String get photos => 'Photos et signature';
+
+  @override
+  String get photoBefore => 'Photo avant';
+
+  @override
+  String get photoAfter => 'Photo après';
+
+  @override
+  String get signature => 'Signature';
+
+  @override
+  String get signatureHint => 'Signez avec le doigt dans le cadre.';
+
+  @override
+  String get signatureClear => 'Effacer';
+
+  @override
+  String get photoSaved => 'Photo enregistrée.';
+
+  @override
+  String get signatureSaved => 'Signature enregistrée.';
+
+  @override
+  String attachmentsSent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fichiers envoyés',
+      one: '1 fichier envoyé',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get cameraUnavailable => 'Appareil photo indisponible.';
+
+  @override
+  String get kindPhotoBefore => 'Avant';
+
+  @override
+  String get kindPhotoAfter => 'Après';
+
+  @override
+  String get kindSignature => 'Signature';
+
+  @override
+  String get kindLotoProof => 'Preuve de consignation';
+
+  @override
+  String get kindTaskPhoto => 'Étape de gamme';
+
+  @override
+  String get reportFailure => 'Signaler une panne';
+
+  @override
+  String get workRequestTitle => 'Demande d\'intervention';
+
+  @override
+  String get whatHappens => 'Que se passe-t-il ?';
+
+  @override
+  String get urgency => 'Urgence';
+
+  @override
+  String get machineStopped => 'Machine à l\'arrêt';
+
+  @override
+  String get symptomOptional => 'Symptôme (facultatif)';
+
+  @override
+  String get addPhoto => 'Ajouter une photo';
+
+  @override
+  String get send => 'Envoyer';
+
+  @override
+  String get workRequestSaved =>
+      'DI enregistrée : envoi dès que le réseau est là.';
+
+  @override
+  String photosCount(int count) {
+    return '$count/5 photos';
+  }
+
+  @override
+  String get errorLockout =>
+      'Consignation incomplète : étapes à cocher ou photo de preuve manquante.';
+
+  @override
+  String get errorPrecondition =>
+      'Condition non remplie sur le serveur pour ce changement de statut.';
+
+  @override
+  String get errorNotEditable =>
+      'L\'OT n\'est plus modifiable dans son état actuel.';
+
+  @override
+  String get errorReturnExceeds => 'Retour supérieur aux sorties de l\'OT.';
+
+  @override
+  String get errorInvalidTime =>
+      'Heure refusée : vérifiez l\'heure du téléphone.';
+
+  @override
+  String get errorFileMissing =>
+      'Fichier de la photo introuvable sur le téléphone.';
+
+  @override
+  String get notifications => 'Notifications';
+
+  @override
+  String get pushEnabled => 'Activées : vous êtes prévenu des OT affectés.';
+
+  @override
+  String get pushDisabled =>
+      'Non configurées sur cette version de l\'application.';
+
+  @override
+  String get pushChannelUrgent => 'OT urgents';
+
+  @override
+  String get pushChannelDefault => 'OT affectés';
 }

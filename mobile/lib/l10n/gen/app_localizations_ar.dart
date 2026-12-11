@@ -555,4 +555,325 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get criticalityC => 'ثانوية';
+
+  @override
+  String get actionStart => 'بدء التدخل';
+
+  @override
+  String get actionWaitingParts => 'في انتظار قطعة';
+
+  @override
+  String get actionResume => 'استئناف التدخل';
+
+  @override
+  String get actionDone => 'إنهاء';
+
+  @override
+  String get confirmDoneTitle => 'إنهاء أمر العمل؟';
+
+  @override
+  String get confirmDone =>
+      'سيُرسَل التقرير والأوقات ووقت إعادة التشغيل إلى المسؤول للإغلاق.';
+
+  @override
+  String get confirm => 'تأكيد';
+
+  @override
+  String get missingToFinish => 'لإنهاء الأمر، ينقص:';
+
+  @override
+  String get missingToStart => 'للبدء، ينقص:';
+
+  @override
+  String get preLockout => 'إقفال مُصادَق عليه (خطوات مؤشَّرة وصورة إثبات)';
+
+  @override
+  String get preReport => 'التقرير، وفي حالة الإصلاح السبب والعلاج';
+
+  @override
+  String get preTasks => 'جميع خطوات المسار';
+
+  @override
+  String get preLaborRunning => 'إيقاف المؤقت';
+
+  @override
+  String get preLaborRequired => 'وقت عمل واحد على الأقل';
+
+  @override
+  String get preRestart => 'وقت إعادة التشغيل (بين بداية التوقف والآن)';
+
+  @override
+  String statusSaved(String status) {
+    return 'تم حفظ الحالة: $status. يُرسَل عند توفر الشبكة.';
+  }
+
+  @override
+  String get savedOffline => 'حُفظ على الهاتف. يُرسَل عند توفر الشبكة.';
+
+  @override
+  String get notAllowedNow => 'غير ممكن في الحالة الحالية لأمر العمل.';
+
+  @override
+  String get lockoutHint =>
+      'قبل البدء: أشّر على كل خطوة والتقط صورة للأقفال الموضوعة.';
+
+  @override
+  String get lockoutProof => 'صورة الإثبات';
+
+  @override
+  String get lockoutProofTaken => 'تم التقاط صورة الإثبات';
+
+  @override
+  String get lockoutValidate => 'المصادقة على الإقفال';
+
+  @override
+  String lockoutUnchecked(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count خطوات للتأشير',
+      one: 'خطوة واحدة للتأشير',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lockoutNoProof => 'صورة الإثبات ناقصة';
+
+  @override
+  String get lockoutValidated => 'تمت المصادقة على الإقفال.';
+
+  @override
+  String get timer => 'المؤقت';
+
+  @override
+  String get timerStart => 'تشغيل المؤقت';
+
+  @override
+  String get timerStop => 'إيقاف المؤقت';
+
+  @override
+  String get addLabor => 'إضافة وقت';
+
+  @override
+  String get laborStart => 'البداية';
+
+  @override
+  String get laborEnd => 'النهاية';
+
+  @override
+  String get laborInvalid =>
+      'يجب أن تكون النهاية بعد البداية وليست في المستقبل.';
+
+  @override
+  String get pendingSend => 'في انتظار الإرسال';
+
+  @override
+  String get measure => 'إدخال القياس';
+
+  @override
+  String get outOfRange => 'خارج التفاوت';
+
+  @override
+  String get tolerance => 'التفاوت';
+
+  @override
+  String get takePhoto => 'التقاط الصورة';
+
+  @override
+  String get photoTaken => 'تم التقاط الصورة';
+
+  @override
+  String get comment => 'تعليق';
+
+  @override
+  String get routineLocked => 'يُملأ المسار أثناء التدخل.';
+
+  @override
+  String get issuePart => 'إخراج قطعة';
+
+  @override
+  String get returnPart => 'إرجاع';
+
+  @override
+  String get quantity => 'الكمية';
+
+  @override
+  String get part => 'القطعة';
+
+  @override
+  String available(String quantity) {
+    return 'المتوفر: $quantity';
+  }
+
+  @override
+  String get overAvailable =>
+      'أكثر من المتوفر المعروف: قد يُرفض الإخراج وسيتم إبلاغ أمين المخزن.';
+
+  @override
+  String returnExceeds(String issued) {
+    return 'الإرجاع أكبر من الكمية المخرجة ($issued).';
+  }
+
+  @override
+  String movementIssue(String quantity) {
+    return 'إخراج $quantity';
+  }
+
+  @override
+  String movementReturn(String quantity) {
+    return 'إرجاع $quantity';
+  }
+
+  @override
+  String get noPartsYet => 'لم تُخرَج أي قطعة.';
+
+  @override
+  String get noPartToIssue =>
+      'لا توجد قطعة معروفة لهذه الآلة. قم بالمزامنة مع الشبكة.';
+
+  @override
+  String get actionReport => 'تقرير التدخل';
+
+  @override
+  String get saveReport => 'حفظ التقرير';
+
+  @override
+  String get reportSaved => 'تم حفظ التقرير.';
+
+  @override
+  String get noCode => '—';
+
+  @override
+  String get restartTime => 'إعادة التشغيل';
+
+  @override
+  String get restartNow => 'الآن';
+
+  @override
+  String get restartPick => 'اختيار الوقت';
+
+  @override
+  String get restartMissing => 'الوقت غير مُدخَل';
+
+  @override
+  String get photos => 'الصور والتوقيع';
+
+  @override
+  String get photoBefore => 'صورة قبل';
+
+  @override
+  String get photoAfter => 'صورة بعد';
+
+  @override
+  String get signature => 'التوقيع';
+
+  @override
+  String get signatureHint => 'وقّع بإصبعك داخل الإطار.';
+
+  @override
+  String get signatureClear => 'مسح';
+
+  @override
+  String get photoSaved => 'تم حفظ الصورة.';
+
+  @override
+  String get signatureSaved => 'تم حفظ التوقيع.';
+
+  @override
+  String attachmentsSent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ملفات مُرسَلة',
+      one: 'ملف واحد مُرسَل',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get cameraUnavailable => 'الكاميرا غير متاحة.';
+
+  @override
+  String get kindPhotoBefore => 'قبل';
+
+  @override
+  String get kindPhotoAfter => 'بعد';
+
+  @override
+  String get kindSignature => 'التوقيع';
+
+  @override
+  String get kindLotoProof => 'إثبات الإقفال';
+
+  @override
+  String get kindTaskPhoto => 'خطوة المسار';
+
+  @override
+  String get reportFailure => 'الإبلاغ عن عطل';
+
+  @override
+  String get workRequestTitle => 'طلب تدخل';
+
+  @override
+  String get whatHappens => 'ماذا يحدث؟';
+
+  @override
+  String get urgency => 'الاستعجال';
+
+  @override
+  String get machineStopped => 'الآلة متوقفة';
+
+  @override
+  String get symptomOptional => 'العَرَض (اختياري)';
+
+  @override
+  String get addPhoto => 'إضافة صورة';
+
+  @override
+  String get send => 'إرسال';
+
+  @override
+  String get workRequestSaved => 'تم حفظ الطلب: يُرسَل عند توفر الشبكة.';
+
+  @override
+  String photosCount(int count) {
+    return '$count/5 صور';
+  }
+
+  @override
+  String get errorLockout =>
+      'الإقفال غير مكتمل: خطوات غير مؤشَّرة أو صورة إثبات ناقصة.';
+
+  @override
+  String get errorPrecondition =>
+      'شرط غير مستوفى على الخادم لتغيير الحالة هذا.';
+
+  @override
+  String get errorNotEditable =>
+      'لم يعد أمر العمل قابلاً للتعديل في حالته الحالية.';
+
+  @override
+  String get errorReturnExceeds => 'الإرجاع أكبر من إخراجات أمر العمل.';
+
+  @override
+  String get errorInvalidTime => 'وقت مرفوض: تحقّق من ساعة الهاتف.';
+
+  @override
+  String get errorFileMissing => 'ملف الصورة غير موجود على الهاتف.';
+
+  @override
+  String get notifications => 'الإشعارات';
+
+  @override
+  String get pushEnabled => 'مفعّلة: يتم إخطارك بأوامر العمل المسندة.';
+
+  @override
+  String get pushDisabled => 'غير مهيأة في هذا الإصدار من التطبيق.';
+
+  @override
+  String get pushChannelUrgent => 'أوامر عمل عاجلة';
+
+  @override
+  String get pushChannelDefault => 'أوامر عمل مسندة';
 }

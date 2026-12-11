@@ -10,6 +10,7 @@ import '../ui/settings/settings_screen.dart';
 import '../ui/splash_screen.dart';
 import '../ui/sync/sync_screen.dart';
 import '../ui/work_orders/work_order_screen.dart';
+import '../ui/work_requests/work_request_screen.dart';
 import 'providers.dart';
 
 class Routes {
@@ -25,6 +26,8 @@ class Routes {
   static String equipment(String id) => '/equipment/$id';
 
   static String workOrder(String id) => '/work-orders/$id';
+
+  static String newWorkRequest(String equipmentId) => '/equipment/$equipmentId/work-request';
 }
 
 /// Écran à afficher selon la session : connexion, chargement ou écran demandé.
@@ -53,6 +56,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/equipment/:id',
         builder: (_, state) => EquipmentScreen(equipmentId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/equipment/:id/work-request',
+        builder: (_, state) => WorkRequestScreen(equipmentId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '/work-orders/:id',

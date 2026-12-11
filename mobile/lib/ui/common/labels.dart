@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../../core/work_order_state_machine.dart';
 import '../../l10n/gen/app_localizations.dart';
 
 extension L10nX on BuildContext {
@@ -86,6 +87,40 @@ extension EnumLabels on AppLocalizations {
     'INSUFFICIENT_STOCK' => errorInsufficientStock,
     'INVALID_TRANSITION' => errorInvalidTransition,
     'VALIDATION_FAILED' => errorValidation,
+    'LOCKOUT_REQUIRED' || 'LOCKOUT_INCOMPLETE' => errorLockout,
+    'TRANSITION_PRECONDITION_FAILED' || 'REPORT_INCOMPLETE' || 'TASKS_INCOMPLETE' || 'LABOR_RUNNING' ||
+    'LABOR_REQUIRED' || 'RESTART_TIME_REQUIRED' => errorPrecondition,
+    'WORK_ORDER_NOT_EDITABLE' || 'WORK_ORDER_NOT_OPEN' || 'TASK_NOT_EDITABLE' => errorNotEditable,
+    'RETURN_EXCEEDS_ISSUED' => errorReturnExceeds,
+    'INVALID_TIME_RANGE' => errorInvalidTime,
+    'LOCAL_FILE_MISSING' => errorFileMissing,
     _ => errorGeneric(code),
+  };
+
+  /// Ce qui manque pour une transition (liste affichée au technicien).
+  String precondition(TransitionPrecondition p) => switch (p) {
+    TransitionPrecondition.lockoutRequired => preLockout,
+    TransitionPrecondition.reportIncomplete => preReport,
+    TransitionPrecondition.tasksIncomplete => preTasks,
+    TransitionPrecondition.laborRunning => preLaborRunning,
+    TransitionPrecondition.laborRequired => preLaborRequired,
+    TransitionPrecondition.restartTimeRequired => preRestart,
+  };
+
+  String attachmentKind(String kind) => switch (kind) {
+    'PHOTO_BEFORE' => kindPhotoBefore,
+    'PHOTO_AFTER' => kindPhotoAfter,
+    'SIGNATURE' => kindSignature,
+    'LOTO_PROOF' => kindLotoProof,
+    'TASK_PHOTO' => kindTaskPhoto,
+    _ => kind,
+  };
+
+  /// Libellé du bouton d'une transition du technicien.
+  String transitionAction(String from, String to) => switch (to) {
+    'IN_PROGRESS' => from == 'WAITING_PARTS' ? actionResume : actionStart,
+    'WAITING_PARTS' => actionWaitingParts,
+    'DONE' => actionDone,
+    _ => workOrderStatus(to),
   };
 }

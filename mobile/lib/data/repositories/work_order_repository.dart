@@ -75,7 +75,7 @@ class WorkOrderPart {
   final Part part;
 }
 
-/// Lecture des OT dans la base locale. Les écritures (exécution) arrivent en phase 6b.
+/// Lecture des OT dans la base locale ; les écritures passent par `ExecutionRepository`.
 class WorkOrderRepository {
   WorkOrderRepository(this._db);
 
@@ -111,6 +111,18 @@ class WorkOrderRepository {
       for (final row in rows) WorkOrderPart(row.readTable(_db.workOrderPartLines), row.readTable(_db.parts)),
     ]);
   }
+
+  /// Photos, signature, preuves : fichiers en attente (locaux) et pièces jointes du serveur.
+  Stream<List<Attachment>> watchAttachments(String id) => (_db.select(_db.attachments)
+        ..where((t) => t.workOrderId.equals(id))
+        ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
+      .watch();
+
+  /// Sorties et retours saisis sur le téléphone et pas encore acquittés.
+  Stream<List<StockMovement>> watchPendingMovements(String id) => (_db.select(_db.stockMovements)
+        ..where((t) => t.workOrderId.equals(id) & t.pending.equals(true))
+        ..orderBy([(t) => OrderingTerm.asc(t.occurredAt)]))
+      .watch();
 
   Stream<List<WorkOrder>> watchForEquipment(String equipmentId) =>
       (_db.select(_db.workOrders)..where((t) => t.equipmentId.equals(equipmentId))).watch();
