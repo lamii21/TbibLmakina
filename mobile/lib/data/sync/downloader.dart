@@ -161,6 +161,8 @@ class Downloader {
         ));
       }
       await (_db.delete(_db.workOrderPartLines)..where((t) => t.workOrderId.equals(id))).go();
+      // Mouvements acquittés : déjà comptés dans les sorties nettes du serveur.
+      await (_db.delete(_db.stockMovements)..where((t) => t.workOrderId.equals(id) & t.pending.equals(false))).go();
       for (final line in asList(parts['lines'])) {
         final partId = line['partId'] as String;
         await _upsertPart(partId, line['reference'] as String, line['name'] as String, line['unit'] as String,
@@ -258,6 +260,7 @@ class Downloader {
     await (_db.delete(_db.laborEntries)..where((t) => t.workOrderId.equals(id))).go();
     await (_db.delete(_db.attachments)..where((t) => t.workOrderId.equals(id))).go();
     await (_db.delete(_db.workOrderPartLines)..where((t) => t.workOrderId.equals(id))).go();
+    await (_db.delete(_db.stockMovements)..where((t) => t.workOrderId.equals(id) & t.pending.equals(false))).go();
     await (_db.delete(_db.workOrders)..where((t) => t.id.equals(id))).go();
   });
 }

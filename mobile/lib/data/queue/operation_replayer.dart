@@ -6,25 +6,18 @@ import '../remote/api_client.dart';
 import '../remote/api_error.dart';
 import 'pending_operation_queue.dart';
 
-/// Contexte d'un rejeu : API, base, écart d'horloge et versions renvoyées par le serveur pendant ce rejeu.
+/// Contexte d'un rejeu : API, base locale et écart d'horloge. Les versions acquittées par le serveur sont
+/// écrites dans la base locale par les gestionnaires (`server_version`) : elles valent d'un rejeu à l'autre,
+/// même si une coupure interrompt le rejeu entre le rapport et la transition d'un même OT.
 class ReplayContext {
   ReplayContext(this.api, this.db, this.skew);
 
   final ApiClient api;
   final AppDatabase db;
   final ClockSkew skew;
-  final Map<String, int> _versions = {};
-
-  /// Version à envoyer pour un `PUT` : la dernière renvoyée par le serveur pendant ce rejeu (rapport puis
-  /// transition sur le même OT), sinon la version de base enregistrée avec l'opération.
-  int? versionFor(String entityKey, int? baseVersion) => _versions[entityKey] ?? baseVersion;
-
-  void serverVersion(String entityKey, int? version) {
-    if (version != null) _versions[entityKey] = version;
-  }
 
   /// Horodatage saisi sur le téléphone, corrigé de l'écart d'horloge, au format ISO 8601 UTC.
-  String? phoneTime(String? iso) => iso == null ? null : skew.correct(DateTime.parse(iso)).toIso8601String();
+  String? phoneTime(Object? iso) => iso is String ? skew.correct(DateTime.parse(iso)).toIso8601String() : null;
 }
 
 /// Envoie une opération ; lève [ApiError] si le serveur la refuse. Doit être rejouable sans doublon.
