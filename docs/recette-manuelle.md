@@ -16,6 +16,7 @@ concernée, avec la date.
 | 5b | [Parcours stock](#phase-5b--parcours-stock) | PC |
 | 6a | [Mobile : lecture, scan QR et relevé hors ligne](#phase-6a--application-mobile-lecture-scan-et-relevé-hors-ligne) | téléphone Android (USB) + PC |
 | 6b | [Mobile : exécution d'un OT hors ligne](#phase-6b--application-mobile-exécution-des-ot-hors-ligne) | téléphone Android (USB) + PC |
+| 7 | [Synchronisation : deux téléphones, conflits, retrait d'un OT](#phase-7--synchronisation-hors-ligne-et-conflits) | 2 téléphones Android (ou téléphone + émulateur) + PC |
 
 ---
 
@@ -323,3 +324,56 @@ relevé saisi hors ligne survit au redémarrage de l'app et part à la synchro.
 **Résultat attendu** : un OT s'exécute entièrement sans réseau, survit au redémarrage de l'app, et part au
 retour du réseau avec les bonnes heures. Une sortie de pièce refusée ne bloque pas le reste. Un jeton
 révoqué redemande la connexion sans perdre la file. La consignation bloque le démarrage d'une machine A.
+
+## Phase 7 — Synchronisation hors ligne et conflits
+
+> Les étapes 1 à 4 demandent l'application mobile de la phase 7b (téléchargement incrémental, écran des
+> conflits) et la page web des conflits. Avec la seule 7a, l'étape 5 se fait dans Swagger.
+
+**Préparation**
+- [ ] Données fraîches (`demo-reset`). Deux appareils : téléphone USB (`adb reverse tcp:3000 tcp:3000`) et
+      émulateur (`API_BASE_URL=http://10.0.2.2:3000/api`), ou deux téléphones.
+- [ ] Sur le web, en **Khadija**, créer un OT correctif sur une machine de criticité C de CAS, affecté à
+      **Imane et Hamza**, puis le planifier.
+- [ ] Imane sur l'appareil 1, Hamza sur l'appareil 2 ; synchroniser les deux : l'OT est présent partout.
+
+**1. Deux techniciens hors ligne sur le même OT (~20 saisies)**
+- [ ] Mode avion sur les deux appareils.
+- [ ] Imane : démarrer, 3 temps, 2 photos, cause + remède + compte rendu « Roulement changé ».
+- [ ] Hamza : démarrer, 3 temps, 2 photos, compte rendu « Courroie retendue ».
+- [ ] Remettre le réseau sur l'appareil d'Imane et synchroniser, puis sur celui de Hamza.
+- [ ] Sur le web : 6 temps et 4 photos, aucun doublon. Le compte rendu est celui d'Imane.
+- [ ] Khadija reçoit une notification « conflit de synchronisation ». La page des conflits montre le
+      compte rendu : valeur lue, valeur de Hamza, valeur du serveur.
+- [ ] « Appliquer le mobile » : le compte rendu devient celui de Hamza. Une seconde décision est refusée
+      (conflit déjà tranché).
+
+**2. Retour en arrière décidé au bureau (cas A)**
+- [ ] Imane passe l'OT à Terminé en ligne, puis coupe le réseau.
+- [ ] Hamza, resté hors ligne depuis avant Terminé, saisit un temps puis passe aussi l'OT à Terminé.
+- [ ] Khadija rouvre l'OT sur le web (Terminé → En cours, avec commentaire).
+- [ ] Hamza resynchronise : l'OT reste **En cours** sur le web, son temps est bien enregistré, et un
+      conflit « retour en arrière » apparaît. « Appliquer le mobile » repasse l'OT à Terminé.
+
+**3. OT annulé pendant le travail hors ligne**
+- [ ] Nouvel OT planifié pour Imane, synchronisé ; mode avion ; Imane démarre et saisit un temps.
+- [ ] Khadija annule l'OT sur le web (« Doublon »).
+- [ ] Imane resynchronise : l'OT reste Annulé, avec 2 conflits (travail sur OT annulé, ajout tardif).
+- [ ] « Garder le bureau » sur l'ajout tardif retire le temps ; « Appliquer le mobile » sur l'autre
+      réactive l'OT En cours.
+
+**4. Technicien retiré d'un OT**
+- [ ] Khadija retire Hamza des affectations d'un OT (il ne reste qu'Imane).
+- [ ] Hamza synchronise : l'OT **disparaît** de sa liste ; il reste chez Imane.
+- [ ] Le réaffecter : l'OT revient chez Hamza au téléchargement suivant.
+
+**5. Curseur expiré (410)**
+- [ ] Swagger, connecté en technicien : `GET /api/sync/changes` sans curseur renvoie `full: true` et un
+      `cursor` de la forme `v1.<nombre>`.
+- [ ] Avec `cursor=v1.1` (date très ancienne) : 410 `SYNC_CURSOR_EXPIRED`. Avec `cursor=abc` : 400
+      `SYNC_CURSOR_INVALID`.
+- [ ] Sur le téléphone (7b), un 410 déclenche un téléchargement complet **sans vider** la file en attente.
+
+**Résultat attendu** : deux techniciens hors ligne sur le même OT ne perdent aucune saisie et ne créent
+aucun doublon. Seul un vrai conflit va au responsable, qui le tranche. Une réouverture décidée au bureau
+n'est pas annulée par un téléphone resté sur l'ancienne situation. Un OT retiré disparaît du téléphone.
