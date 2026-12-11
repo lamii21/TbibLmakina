@@ -117,6 +117,11 @@ app:
     inbox-retention: 1h
     sweep-grace: 10s
     zone: Africa/Casablanca
+  # Synchronisation hors ligne (ADR 0015) : traces de suppression gardées 30 jours ; un curseur plus ancien
+  # reçoit 410 et le mobile retélécharge tout.
+  sync:
+    retention: ${SYNC_RETENTION:30d}
+    purge-cron: ${SYNC_PURGE_CRON:0 45 3 * * *}
   # Stock (EF-30 à EF-34, ADR 0013) : classement ABC recalculé chaque nuit.
   push:
     fcm:

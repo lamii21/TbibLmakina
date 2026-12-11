@@ -74,6 +74,12 @@ public final class ErrorCodes {
     public static final String PURCHASE_REQUEST_ALREADY_OPEN = "PURCHASE_REQUEST_ALREADY_OPEN";
     public static final String INVALID_PURCHASE_REQUEST_TRANSITION = "INVALID_PURCHASE_REQUEST_TRANSITION";
 
+    // Synchronisation hors ligne (phase 7, ADR 0015)
+    public static final String SYNC_CURSOR_EXPIRED = "SYNC_CURSOR_EXPIRED";
+    public static final String SYNC_CURSOR_INVALID = "SYNC_CURSOR_INVALID";
+    public static final String CONFLICT_ALREADY_RESOLVED = "CONFLICT_ALREADY_RESOLVED";
+    public static final String CONFLICT_NOT_RESOLVABLE = "CONFLICT_NOT_RESOLVABLE";
+
     private ErrorCodes() {
     }
 }

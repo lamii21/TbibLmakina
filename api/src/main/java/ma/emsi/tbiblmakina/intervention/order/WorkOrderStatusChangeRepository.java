@@ -7,4 +7,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface WorkOrderStatusChangeRepository extends JpaRepository<WorkOrderStatusChange, UUID> {
 
     List<WorkOrderStatusChange> findByWorkOrderIdOrderByChangedAtAscCreatedAtAsc(UUID workOrderId);
+
+    /** Transitions faites sur une version au moins égale à {@code version} (synchro, ADR 0015). */
+    List<WorkOrderStatusChange> findByWorkOrderIdAndWorkOrderVersionGreaterThanEqual(UUID workOrderId, Long version);
+
+    java.util.Optional<WorkOrderStatusChange> findFirstByWorkOrderIdOrderByChangedAtDescCreatedAtDesc(UUID workOrderId);
 }

@@ -208,6 +208,12 @@ public class EquipmentService {
         return equipmentRepository.findWithDetailsById(id).orElseThrow(() -> ApiException.notFound("Equipment", id));
     }
 
+    /** Équipements par identifiants (flux de synchronisation du mobile, ADR 0015). */
+    @Transactional(readOnly = true)
+    public List<EquipmentResponse> responses(java.util.Collection<UUID> ids) {
+        return ids.isEmpty() ? List.of() : equipmentRepository.findAllById(ids).stream().map(this::toResponse).toList();
+    }
+
     EquipmentResponse toResponse(Equipment equipment) {
         return EquipmentResponse.from(equipment, qrCodeService.urlFor(equipment.getQrToken()));
     }
