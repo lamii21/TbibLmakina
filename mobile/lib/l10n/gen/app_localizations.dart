@@ -1045,6 +1045,576 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Secondaire'**
   String get criticalityC;
+
+  /// No description provided for @actionStart.
+  ///
+  /// In fr, this message translates to:
+  /// **'Démarrer l\'intervention'**
+  String get actionStart;
+
+  /// No description provided for @actionWaitingParts.
+  ///
+  /// In fr, this message translates to:
+  /// **'En attente de pièce'**
+  String get actionWaitingParts;
+
+  /// No description provided for @actionResume.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reprendre l\'intervention'**
+  String get actionResume;
+
+  /// No description provided for @actionDone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Terminer'**
+  String get actionDone;
+
+  /// No description provided for @confirmDoneTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Terminer l\'OT ?'**
+  String get confirmDoneTitle;
+
+  /// No description provided for @confirmDone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le rapport, les temps et la remise en marche partent au responsable pour clôture.'**
+  String get confirmDone;
+
+  /// No description provided for @confirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Confirmer'**
+  String get confirm;
+
+  /// No description provided for @missingToFinish.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pour terminer, il manque :'**
+  String get missingToFinish;
+
+  /// No description provided for @missingToStart.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pour démarrer, il manque :'**
+  String get missingToStart;
+
+  /// No description provided for @preLockout.
+  ///
+  /// In fr, this message translates to:
+  /// **'La consignation validée (étapes cochées et photo de preuve)'**
+  String get preLockout;
+
+  /// No description provided for @preReport.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le compte rendu, et pour un correctif la cause et le remède'**
+  String get preReport;
+
+  /// No description provided for @preTasks.
+  ///
+  /// In fr, this message translates to:
+  /// **'Toutes les étapes de la gamme'**
+  String get preTasks;
+
+  /// No description provided for @preLaborRunning.
+  ///
+  /// In fr, this message translates to:
+  /// **'Arrêter le chronomètre'**
+  String get preLaborRunning;
+
+  /// No description provided for @preLaborRequired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Au moins un temps passé'**
+  String get preLaborRequired;
+
+  /// No description provided for @preRestart.
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'heure de remise en marche (entre le début de l\'arrêt et maintenant)'**
+  String get preRestart;
+
+  /// No description provided for @statusSaved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Statut enregistré : {status}. Envoi dès que le réseau est là.'**
+  String statusSaved(String status);
+
+  /// No description provided for @savedOffline.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistré sur le téléphone. Envoi dès que le réseau est là.'**
+  String get savedOffline;
+
+  /// No description provided for @notAllowedNow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible dans l\'état actuel de l\'OT.'**
+  String get notAllowedNow;
+
+  /// No description provided for @lockoutHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Avant de démarrer : cochez chaque étape et photographiez les cadenas posés.'**
+  String get lockoutHint;
+
+  /// No description provided for @lockoutProof.
+  ///
+  /// In fr, this message translates to:
+  /// **'Photo de preuve'**
+  String get lockoutProof;
+
+  /// No description provided for @lockoutProofTaken.
+  ///
+  /// In fr, this message translates to:
+  /// **'Photo de preuve prise'**
+  String get lockoutProofTaken;
+
+  /// No description provided for @lockoutValidate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Valider la consignation'**
+  String get lockoutValidate;
+
+  /// No description provided for @lockoutUnchecked.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 étape à cocher} other{{count} étapes à cocher}}'**
+  String lockoutUnchecked(int count);
+
+  /// No description provided for @lockoutNoProof.
+  ///
+  /// In fr, this message translates to:
+  /// **'Photo de preuve manquante'**
+  String get lockoutNoProof;
+
+  /// No description provided for @lockoutValidated.
+  ///
+  /// In fr, this message translates to:
+  /// **'Consignation validée.'**
+  String get lockoutValidated;
+
+  /// No description provided for @timer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chronomètre'**
+  String get timer;
+
+  /// No description provided for @timerStart.
+  ///
+  /// In fr, this message translates to:
+  /// **'Démarrer le chronomètre'**
+  String get timerStart;
+
+  /// No description provided for @timerStop.
+  ///
+  /// In fr, this message translates to:
+  /// **'Arrêter le chronomètre'**
+  String get timerStop;
+
+  /// No description provided for @addLabor.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter un temps'**
+  String get addLabor;
+
+  /// No description provided for @laborStart.
+  ///
+  /// In fr, this message translates to:
+  /// **'Début'**
+  String get laborStart;
+
+  /// No description provided for @laborEnd.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fin'**
+  String get laborEnd;
+
+  /// No description provided for @laborInvalid.
+  ///
+  /// In fr, this message translates to:
+  /// **'La fin doit être après le début, et pas dans le futur.'**
+  String get laborInvalid;
+
+  /// No description provided for @pendingSend.
+  ///
+  /// In fr, this message translates to:
+  /// **'En attente d\'envoi'**
+  String get pendingSend;
+
+  /// No description provided for @measure.
+  ///
+  /// In fr, this message translates to:
+  /// **'Saisir la mesure'**
+  String get measure;
+
+  /// No description provided for @outOfRange.
+  ///
+  /// In fr, this message translates to:
+  /// **'Hors tolérance'**
+  String get outOfRange;
+
+  /// No description provided for @tolerance.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tolérance'**
+  String get tolerance;
+
+  /// No description provided for @takePhoto.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prendre la photo'**
+  String get takePhoto;
+
+  /// No description provided for @photoTaken.
+  ///
+  /// In fr, this message translates to:
+  /// **'Photo prise'**
+  String get photoTaken;
+
+  /// No description provided for @comment.
+  ///
+  /// In fr, this message translates to:
+  /// **'Commentaire'**
+  String get comment;
+
+  /// No description provided for @routineLocked.
+  ///
+  /// In fr, this message translates to:
+  /// **'La gamme se remplit pendant l\'intervention.'**
+  String get routineLocked;
+
+  /// No description provided for @issuePart.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sortir une pièce'**
+  String get issuePart;
+
+  /// No description provided for @returnPart.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retourner'**
+  String get returnPart;
+
+  /// No description provided for @quantity.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quantité'**
+  String get quantity;
+
+  /// No description provided for @part.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pièce'**
+  String get part;
+
+  /// No description provided for @available.
+  ///
+  /// In fr, this message translates to:
+  /// **'Disponible : {quantity}'**
+  String available(String quantity);
+
+  /// No description provided for @overAvailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus que le disponible connu : la sortie peut être refusée, le magasinier sera prévenu.'**
+  String get overAvailable;
+
+  /// No description provided for @returnExceeds.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retour supérieur aux sorties ({issued}).'**
+  String returnExceeds(String issued);
+
+  /// No description provided for @movementIssue.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sortie {quantity}'**
+  String movementIssue(String quantity);
+
+  /// No description provided for @movementReturn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retour {quantity}'**
+  String movementReturn(String quantity);
+
+  /// No description provided for @noPartsYet.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune pièce sortie.'**
+  String get noPartsYet;
+
+  /// No description provided for @noPartToIssue.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune pièce connue pour cette machine. Synchronisez avec le réseau.'**
+  String get noPartToIssue;
+
+  /// No description provided for @actionReport.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compte rendu de l\'intervention'**
+  String get actionReport;
+
+  /// No description provided for @saveReport.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrer le rapport'**
+  String get saveReport;
+
+  /// No description provided for @reportSaved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rapport enregistré.'**
+  String get reportSaved;
+
+  /// No description provided for @noCode.
+  ///
+  /// In fr, this message translates to:
+  /// **'—'**
+  String get noCode;
+
+  /// No description provided for @restartTime.
+  ///
+  /// In fr, this message translates to:
+  /// **'Remise en marche'**
+  String get restartTime;
+
+  /// No description provided for @restartNow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Maintenant'**
+  String get restartNow;
+
+  /// No description provided for @restartPick.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir l\'heure'**
+  String get restartPick;
+
+  /// No description provided for @restartMissing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Heure non saisie'**
+  String get restartMissing;
+
+  /// No description provided for @photos.
+  ///
+  /// In fr, this message translates to:
+  /// **'Photos et signature'**
+  String get photos;
+
+  /// No description provided for @photoBefore.
+  ///
+  /// In fr, this message translates to:
+  /// **'Photo avant'**
+  String get photoBefore;
+
+  /// No description provided for @photoAfter.
+  ///
+  /// In fr, this message translates to:
+  /// **'Photo après'**
+  String get photoAfter;
+
+  /// No description provided for @signature.
+  ///
+  /// In fr, this message translates to:
+  /// **'Signature'**
+  String get signature;
+
+  /// No description provided for @signatureHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Signez avec le doigt dans le cadre.'**
+  String get signatureHint;
+
+  /// No description provided for @signatureClear.
+  ///
+  /// In fr, this message translates to:
+  /// **'Effacer'**
+  String get signatureClear;
+
+  /// No description provided for @photoSaved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Photo enregistrée.'**
+  String get photoSaved;
+
+  /// No description provided for @signatureSaved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Signature enregistrée.'**
+  String get signatureSaved;
+
+  /// No description provided for @attachmentsSent.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 fichier envoyé} other{{count} fichiers envoyés}}'**
+  String attachmentsSent(int count);
+
+  /// No description provided for @cameraUnavailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Appareil photo indisponible.'**
+  String get cameraUnavailable;
+
+  /// No description provided for @kindPhotoBefore.
+  ///
+  /// In fr, this message translates to:
+  /// **'Avant'**
+  String get kindPhotoBefore;
+
+  /// No description provided for @kindPhotoAfter.
+  ///
+  /// In fr, this message translates to:
+  /// **'Après'**
+  String get kindPhotoAfter;
+
+  /// No description provided for @kindSignature.
+  ///
+  /// In fr, this message translates to:
+  /// **'Signature'**
+  String get kindSignature;
+
+  /// No description provided for @kindLotoProof.
+  ///
+  /// In fr, this message translates to:
+  /// **'Preuve de consignation'**
+  String get kindLotoProof;
+
+  /// No description provided for @kindTaskPhoto.
+  ///
+  /// In fr, this message translates to:
+  /// **'Étape de gamme'**
+  String get kindTaskPhoto;
+
+  /// No description provided for @reportFailure.
+  ///
+  /// In fr, this message translates to:
+  /// **'Signaler une panne'**
+  String get reportFailure;
+
+  /// No description provided for @workRequestTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Demande d\'intervention'**
+  String get workRequestTitle;
+
+  /// No description provided for @whatHappens.
+  ///
+  /// In fr, this message translates to:
+  /// **'Que se passe-t-il ?'**
+  String get whatHappens;
+
+  /// No description provided for @urgency.
+  ///
+  /// In fr, this message translates to:
+  /// **'Urgence'**
+  String get urgency;
+
+  /// No description provided for @machineStopped.
+  ///
+  /// In fr, this message translates to:
+  /// **'Machine à l\'arrêt'**
+  String get machineStopped;
+
+  /// No description provided for @symptomOptional.
+  ///
+  /// In fr, this message translates to:
+  /// **'Symptôme (facultatif)'**
+  String get symptomOptional;
+
+  /// No description provided for @addPhoto.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter une photo'**
+  String get addPhoto;
+
+  /// No description provided for @send.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoyer'**
+  String get send;
+
+  /// No description provided for @workRequestSaved.
+  ///
+  /// In fr, this message translates to:
+  /// **'DI enregistrée : envoi dès que le réseau est là.'**
+  String get workRequestSaved;
+
+  /// No description provided for @photosCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count}/5 photos'**
+  String photosCount(int count);
+
+  /// No description provided for @errorLockout.
+  ///
+  /// In fr, this message translates to:
+  /// **'Consignation incomplète : étapes à cocher ou photo de preuve manquante.'**
+  String get errorLockout;
+
+  /// No description provided for @errorPrecondition.
+  ///
+  /// In fr, this message translates to:
+  /// **'Condition non remplie sur le serveur pour ce changement de statut.'**
+  String get errorPrecondition;
+
+  /// No description provided for @errorNotEditable.
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'OT n\'est plus modifiable dans son état actuel.'**
+  String get errorNotEditable;
+
+  /// No description provided for @errorReturnExceeds.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retour supérieur aux sorties de l\'OT.'**
+  String get errorReturnExceeds;
+
+  /// No description provided for @errorInvalidTime.
+  ///
+  /// In fr, this message translates to:
+  /// **'Heure refusée : vérifiez l\'heure du téléphone.'**
+  String get errorInvalidTime;
+
+  /// No description provided for @errorFileMissing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fichier de la photo introuvable sur le téléphone.'**
+  String get errorFileMissing;
+
+  /// No description provided for @notifications.
+  ///
+  /// In fr, this message translates to:
+  /// **'Notifications'**
+  String get notifications;
+
+  /// No description provided for @pushEnabled.
+  ///
+  /// In fr, this message translates to:
+  /// **'Activées : vous êtes prévenu des OT affectés.'**
+  String get pushEnabled;
+
+  /// No description provided for @pushDisabled.
+  ///
+  /// In fr, this message translates to:
+  /// **'Non configurées sur cette version de l\'application.'**
+  String get pushDisabled;
+
+  /// No description provided for @pushChannelUrgent.
+  ///
+  /// In fr, this message translates to:
+  /// **'OT urgents'**
+  String get pushChannelUrgent;
+
+  /// No description provided for @pushChannelDefault.
+  ///
+  /// In fr, this message translates to:
+  /// **'OT affectés'**
+  String get pushChannelDefault;
 }
 
 class _AppLocalizationsDelegate

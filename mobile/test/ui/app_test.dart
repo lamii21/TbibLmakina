@@ -1,100 +1,11 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tbiblmakina/app/app.dart';
-import 'package:tbiblmakina/app/providers.dart';
 import 'package:tbiblmakina/core/time.dart';
 import 'package:tbiblmakina/data/local/database.dart';
-import 'package:tbiblmakina/data/local/secret_store.dart';
-import 'package:tbiblmakina/data/queue/pending_operation_queue.dart';
-import 'package:tbiblmakina/data/repositories/settings_repository.dart';
-import 'package:tbiblmakina/data/sync/downloader.dart';
-import 'package:tbiblmakina/theme.dart';
 
 import '../support/fakes.dart';
-
-class MemorySettingsRepository extends SettingsRepository {
-  AppSettings saved = const AppSettings();
-
-  @override
-  Future<AppSettings> load() async => saved;
-
-  @override
-  Future<void> save(AppSettings settings) async => saved = settings;
-}
-
-class Harness {
-  Harness() : db = memoryDatabase(), secrets = MemorySecretStore(), api = FakeApi();
-
-  final AppDatabase db;
-  final MemorySecretStore secrets;
-  final FakeApi api;
-  final now = DateTime.utc(2026, 12, 8, 12);
-
-  PendingOperationQueue get queue => PendingOperationQueue(db);
-
-  /// Imane est propriétaire de la base et a une session (refresh token) : démarrage direct sur ses OT.
-  Future<void> signedInAsImane() async {
-    await db.into(db.localUsers).insert(localUserFromMe(meJson()));
-    await db.writeState(SyncKeys.ownerUserId, 'u-imane');
-    await db.writeState(SyncKeys.ownerName, 'Imane Berrada');
-    await secrets.write(SecretKeys.refreshToken, 'refresh-imane');
-  }
-
-  Future<void> addWorkOrder(String id, String number, {String priority = 'MEDIUM', String status = 'PLANNED',
-      DateTime? planned}) async {
-    await db.into(db.workOrders).insert(WorkOrdersCompanion.insert(
-      id: id,
-      number: number,
-      title: 'Travail $number',
-      type: 'CORRECTIVE',
-      priority: priority,
-      status: status,
-      equipmentId: 'e-trn',
-      equipmentCode: 'CAS-TRN-03',
-      equipmentName: 'Tour bi-broche',
-      plannedStart: Value(planned),
-    ));
-  }
-
-  Future<void> pump(WidgetTester tester, {Locale? locale}) async {
-    final settings = MemorySettingsRepository()..saved = AppSettings(locale: locale);
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        databaseProvider.overrideWithValue(db),
-        secretStoreProvider.overrideWithValue(secrets),
-        httpAdapterProvider.overrideWithValue(api),
-        apiBaseUrlProvider.overrideWithValue('http://test/api'),
-        settingsRepositoryProvider.overrideWithValue(settings),
-        initialSettingsProvider.overrideWithValue(settings.saved),
-        nowProvider.overrideWithValue(() => now),
-        cameraScannerEnabledProvider.overrideWithValue(false),
-      ],
-      child: const TbibLmakinaApp(watchConnectivity: false),
-    ));
-    await settle(tester);
-  }
-
-  /// Laisse passer les requêtes simulées et les flux drift, sans attendre les animations infinies.
-  Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 20; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-  }
-
-  Future<void> dispose(WidgetTester tester) async {
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 1));
-    await tester.runAsync(db.close);
-  }
-}
-
-void expectMinTouch(WidgetTester tester, Finder finder) {
-  final size = tester.getSize(finder);
-  expect(size.height, greaterThanOrEqualTo(AppTheme.minTouch), reason: '$finder is ${size.height} high');
-}
+import '../support/harness.dart';
 
 void main() {
   setUpAll(initTimeZones);

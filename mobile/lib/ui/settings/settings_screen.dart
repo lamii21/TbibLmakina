@@ -49,6 +49,11 @@ class SettingsScreen extends ConsumerWidget {
               subtitle: Ltr(user.email),
             ),
             if (user.siteName != null) InfoRow(l10n.site, Text(user.siteName!)),
+            InfoRow(
+              l10n.notifications,
+              Text(ref.watch(pushRegistrationProvider).available ? l10n.pushEnabled : l10n.pushDisabled,
+                  key: const Key('push-status')),
+            ),
             Padding(
               padding: const EdgeInsets.all(16),
               child: OutlinedButton.icon(

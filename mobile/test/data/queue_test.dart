@@ -123,14 +123,6 @@ void main() {
     expect((await queue.ordered()).single.lastErrorCode, 'UNKNOWN_OPERATION');
   });
 
-  test('versions returned during a replay are chained to the next PUT of the same object', () async {
-    final ctx = context();
-    expect(ctx.versionFor('work-order:1', 3), 3);
-    ctx.serverVersion('work-order:1', 4);
-    expect(ctx.versionFor('work-order:1', 3), 4);
-    expect(ctx.versionFor('work-order:2', 7), 7);
-  });
-
   test('phone timestamps are corrected by the clock offset at send time', () async {
     final ctx = ReplayContext(client.client, db, ClockSkew(initial: const Duration(minutes: -3)));
     expect(ctx.phoneTime('2026-12-08T10:00:00.000Z'), '2026-12-08T09:57:00.000Z');

@@ -46,3 +46,17 @@ String formatNumber(num? value) {
   if (rounded == rounded.roundToDouble()) return rounded.toInt().toString();
   return rounded.toStringAsFixed(rounded.abs() < 10 ? 2 : 1).replaceFirst(RegExp(r'0+$'), '');
 }
+
+/// Instant UTC d'une heure de l'usine (sélecteur d'heure), le même jour que [reference] dans le fuseau de l'usine.
+DateTime factoryTime(DateTime reference, int hour, int minute) {
+  final day = inFactoryZone(reference);
+  final local = tz.TZDateTime(factoryZone, day.year, day.month, day.day, hour, minute);
+  return DateTime.fromMillisecondsSinceEpoch(local.millisecondsSinceEpoch, isUtc: true);
+}
+
+/// Durée d'un chronomètre : HH:MM:SS (chiffres latins).
+String formatElapsed(Duration d) {
+  final s = d.isNegative ? Duration.zero : d;
+  String two(int v) => v.toString().padLeft(2, '0');
+  return '${two(s.inHours)}:${two(s.inMinutes.remainder(60))}:${two(s.inSeconds.remainder(60))}';
+}

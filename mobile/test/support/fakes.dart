@@ -75,6 +75,8 @@ class FakeApi implements HttpClientAdapter {
     final request = RecordedRequest(options.method, options.uri.path.replaceFirst('/api', ''),
         options.queryParameters, options.data, options.headers);
     requests.add(request);
+    // Lit le corps comme un vrai serveur (multipart : libère le fichier envoyé).
+    await requestStream?.drain<void>();
     if (offline) {
       throw DioException(requestOptions: options, type: DioExceptionType.connectionError, message: 'offline');
     }

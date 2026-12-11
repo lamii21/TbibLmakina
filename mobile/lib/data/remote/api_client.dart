@@ -150,6 +150,11 @@ class ApiClient {
   Future<Response<T>> delete<T>(String path, {Object? data}) =>
       _send<T>((auth) => _dio.delete<T>(path, data: data, options: auth));
 
+  /// Envoi multipart. Le formulaire est reconstruit à chaque essai : un `FormData` déjà envoyé ne peut pas
+  /// l'être une seconde fois (nouvel essai après un refresh).
+  Future<Response<T>> upload<T>(String path, FormData Function() form, {Map<String, dynamic>? query}) =>
+      _send<T>((auth) => _dio.post<T>(path, data: form(), queryParameters: query, options: auth));
+
   /// Téléchargement d'un fichier : URL signée absolue (MinIO), donc sans jeton ni en-tête de l'API.
   /// Même adaptateur HTTP que l'API (tests, proxy).
   Future<void> download(String url, String savePath) async {

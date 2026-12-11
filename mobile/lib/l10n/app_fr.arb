@@ -272,5 +272,156 @@
   "equipmentOutOfService": "Hors service",
   "criticalityA": "Critique",
   "criticalityB": "Importante",
-  "criticalityC": "Secondaire"
+  "criticalityC": "Secondaire",
+  "actionStart": "Démarrer l'intervention",
+  "actionWaitingParts": "En attente de pièce",
+  "actionResume": "Reprendre l'intervention",
+  "actionDone": "Terminer",
+  "confirmDoneTitle": "Terminer l'OT ?",
+  "confirmDone": "Le rapport, les temps et la remise en marche partent au responsable pour clôture.",
+  "confirm": "Confirmer",
+  "missingToFinish": "Pour terminer, il manque :",
+  "missingToStart": "Pour démarrer, il manque :",
+  "preLockout": "La consignation validée (étapes cochées et photo de preuve)",
+  "preReport": "Le compte rendu, et pour un correctif la cause et le remède",
+  "preTasks": "Toutes les étapes de la gamme",
+  "preLaborRunning": "Arrêter le chronomètre",
+  "preLaborRequired": "Au moins un temps passé",
+  "preRestart": "L'heure de remise en marche (entre le début de l'arrêt et maintenant)",
+  "statusSaved": "Statut enregistré : {status}. Envoi dès que le réseau est là.",
+  "@statusSaved": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "savedOffline": "Enregistré sur le téléphone. Envoi dès que le réseau est là.",
+  "notAllowedNow": "Impossible dans l'état actuel de l'OT.",
+  "lockoutHint": "Avant de démarrer : cochez chaque étape et photographiez les cadenas posés.",
+  "lockoutProof": "Photo de preuve",
+  "lockoutProofTaken": "Photo de preuve prise",
+  "lockoutValidate": "Valider la consignation",
+  "lockoutUnchecked": "{count, plural, =1{1 étape à cocher} other{{count} étapes à cocher}}",
+  "@lockoutUnchecked": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lockoutNoProof": "Photo de preuve manquante",
+  "lockoutValidated": "Consignation validée.",
+  "timer": "Chronomètre",
+  "timerStart": "Démarrer le chronomètre",
+  "timerStop": "Arrêter le chronomètre",
+  "addLabor": "Ajouter un temps",
+  "laborStart": "Début",
+  "laborEnd": "Fin",
+  "laborInvalid": "La fin doit être après le début, et pas dans le futur.",
+  "pendingSend": "En attente d'envoi",
+  "measure": "Saisir la mesure",
+  "outOfRange": "Hors tolérance",
+  "tolerance": "Tolérance",
+  "takePhoto": "Prendre la photo",
+  "photoTaken": "Photo prise",
+  "comment": "Commentaire",
+  "routineLocked": "La gamme se remplit pendant l'intervention.",
+  "issuePart": "Sortir une pièce",
+  "returnPart": "Retourner",
+  "quantity": "Quantité",
+  "part": "Pièce",
+  "available": "Disponible : {quantity}",
+  "@available": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "overAvailable": "Plus que le disponible connu : la sortie peut être refusée, le magasinier sera prévenu.",
+  "returnExceeds": "Retour supérieur aux sorties ({issued}).",
+  "@returnExceeds": {
+    "placeholders": {
+      "issued": {
+        "type": "String"
+      }
+    }
+  },
+  "movementIssue": "Sortie {quantity}",
+  "@movementIssue": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "movementReturn": "Retour {quantity}",
+  "@movementReturn": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "noPartsYet": "Aucune pièce sortie.",
+  "noPartToIssue": "Aucune pièce connue pour cette machine. Synchronisez avec le réseau.",
+  "actionReport": "Compte rendu de l'intervention",
+  "saveReport": "Enregistrer le rapport",
+  "reportSaved": "Rapport enregistré.",
+  "noCode": "—",
+  "restartTime": "Remise en marche",
+  "restartNow": "Maintenant",
+  "restartPick": "Choisir l'heure",
+  "restartMissing": "Heure non saisie",
+  "photos": "Photos et signature",
+  "photoBefore": "Photo avant",
+  "photoAfter": "Photo après",
+  "signature": "Signature",
+  "signatureHint": "Signez avec le doigt dans le cadre.",
+  "signatureClear": "Effacer",
+  "photoSaved": "Photo enregistrée.",
+  "signatureSaved": "Signature enregistrée.",
+  "attachmentsSent": "{count, plural, =1{1 fichier envoyé} other{{count} fichiers envoyés}}",
+  "@attachmentsSent": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cameraUnavailable": "Appareil photo indisponible.",
+  "kindPhotoBefore": "Avant",
+  "kindPhotoAfter": "Après",
+  "kindSignature": "Signature",
+  "kindLotoProof": "Preuve de consignation",
+  "kindTaskPhoto": "Étape de gamme",
+  "reportFailure": "Signaler une panne",
+  "workRequestTitle": "Demande d'intervention",
+  "whatHappens": "Que se passe-t-il ?",
+  "urgency": "Urgence",
+  "machineStopped": "Machine à l'arrêt",
+  "symptomOptional": "Symptôme (facultatif)",
+  "addPhoto": "Ajouter une photo",
+  "send": "Envoyer",
+  "workRequestSaved": "DI enregistrée : envoi dès que le réseau est là.",
+  "photosCount": "{count}/5 photos",
+  "@photosCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "errorLockout": "Consignation incomplète : étapes à cocher ou photo de preuve manquante.",
+  "errorPrecondition": "Condition non remplie sur le serveur pour ce changement de statut.",
+  "errorNotEditable": "L'OT n'est plus modifiable dans son état actuel.",
+  "errorReturnExceeds": "Retour supérieur aux sorties de l'OT.",
+  "errorInvalidTime": "Heure refusée : vérifiez l'heure du téléphone.",
+  "errorFileMissing": "Fichier de la photo introuvable sur le téléphone.",
+  "notifications": "Notifications",
+  "pushEnabled": "Activées : vous êtes prévenu des OT affectés.",
+  "pushDisabled": "Non configurées sur cette version de l'application.",
+  "pushChannelUrgent": "OT urgents",
+  "pushChannelDefault": "OT affectés"
 }
