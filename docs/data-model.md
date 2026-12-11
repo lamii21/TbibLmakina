@@ -521,12 +521,19 @@ erDiagram
 - `uq_alerts_open` : au plus une alerte ouverte par compteur et par sens (ADR 0011).
 - Relevés IoT purgés physiquement après 90 jours, sauf ceux référencés par `work_orders.completion_reading_id` ou une alerte (ADR 0012).
 
+## Phase 7 : synchronisation hors ligne (V16, ADR 0015)
+
+- `changed_at timestamptz` (trigger `sync_touch`, `now()` = début de transaction) + index sur : `work_orders`, `work_order_assignments`, `work_order_tasks`, `work_order_lockout_steps`, `work_order_labor`, `work_order_parts`, `attachments`, `stock_movements`, `parts`, `equipment`, `meters`, `failure_codes`, `equipment_documents`, `equipment_parts`.
+- `sync_tombstones` (`id` bigint identity, `entity` ∈ `WORK_ORDER_ASSIGNMENT`, `EQUIPMENT_PART`, `entity_id`, `parent_id`, `user_id`, `changed_at`) : traces des retraits, alimentées par trigger (affectation retirée, lien pièce ↔ équipement supprimé physiquement), purgées après 30 jours.
+- `sync_conflicts` : `work_order_id`, `task_id`, `technician_id`, `operation_id`, `kind` (`FIELD`, `LATE_UPDATE`, `STATUS_ROLLBACK`, `CANCELLED_WORK`, `LATE_ADDITION`), `field`, `base_value`, `mobile_value`, `server_value`, `payload` jsonb, `status` (`OPEN`/`RESOLVED`), `resolution` (`KEEP_SERVER`/`TAKE_MOBILE`), `resolved_by`, `resolved_at`, `resolution_comment` + champs communs. `uq_sync_conflicts_operation` : un conflit par opération et par champ.
+- `work_order_status_history.work_order_version` : version de l'OT sur laquelle la transition a été faite (détection d'un retour en arrière depuis la base du mobile).
+- `notifications.type` accepte `SYNC_CONFLICT`.
+
 ## Hors phase 1 (migrations ajoutées avec leur module)
 
 Ces tables seront ajoutées par une migration dans la phase de leur module :
-- `sync_operations` : idempotence de la synchro mobile ;
 - `knowledge_chunks` (pgvector, copilote EI-02) ;
 - `contractor_access_links` (prestataire externe) ;
-- `device_tokens` (FCM), `sync_conflicts` (`notifications` est créée par V10, `alerts` par V12) ;
+- `device_tokens` (FCM) (`notifications` est créée par V10, `alerts` par V12, `sync_conflicts` par V16) ;
 - `inspection_rounds` (EI-08) ;
 - `equipment.plan_x` / `plan_y` (plan d'atelier EI-10).

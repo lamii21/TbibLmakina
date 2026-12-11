@@ -20,3 +20,4 @@ modifiée : on la remplace par une nouvelle ADR qui la marque « Remplacée ».
 | 0012 | [Télémétrie MQTT : contrat, agrégation à la minute et rétention](0012-telemetrie-mqtt.md) | Acceptée |
 | 0013 | [Stock : journal des mouvements, PMP, réservations et historique de référence](0013-stock-journal-pmp-reservations.md) | Acceptée |
 | 0014 | [Application mobile du technicien : base locale, file d'opérations et synchronisation simple](0014-application-mobile-hors-ligne.md) | Acceptée |
+| 0015 | [Synchronisation incrémentale et résolution des conflits](0015-synchronisation-incrementale-et-conflits.md) | Acceptée |

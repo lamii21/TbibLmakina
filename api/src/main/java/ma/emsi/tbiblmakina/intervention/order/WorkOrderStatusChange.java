@@ -42,8 +42,16 @@ public class WorkOrderStatusChange extends BaseEntity {
     @Column(columnDefinition = "text", updatable = false)
     private String comment;
 
+    /**
+     * Version de l'OT sur laquelle la transition a été faite (V16). Une transition qui recule faite sur une version
+     * au moins égale à la version de base du mobile est un retour en arrière que le mobile n'a pas vu (ADR 0015).
+     */
+    @Column(name = "work_order_version", updatable = false)
+    private Long workOrderVersion;
+
     public WorkOrderStatusChange(UUID workOrderId, WorkOrderStatus fromStatus, WorkOrderStatus toStatus,
-            UUID changedBy, Instant changedAt, String comment) {
+            UUID changedBy, Instant changedAt, String comment, Long workOrderVersion) {
+        this.workOrderVersion = workOrderVersion;
         this.workOrderId = workOrderId;
         this.fromStatus = fromStatus;
         this.toStatus = toStatus;

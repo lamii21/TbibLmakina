@@ -64,12 +64,26 @@ public final class WorkOrderDtos {
      * @param machineRestartedAt passage DONE : heure de remise en marche (obligatoire si un arrêt est ouvert)
      * @param machineStoppedAgain réouverture DONE → IN_PROGRESS : la machine est de nouveau à l'arrêt
      */
+    /**
+     * Changement de statut. Champs de synchronisation du mobile hors ligne (ADR 0015), facultatifs :
+     * {@code baseVersion} = version de l'OT lue par le téléphone au moment de la saisie (active la résolution des
+     * conflits du §7.1 au lieu du verrouillage optimiste), {@code occurredAt} = heure réelle de la transition
+     * (début / fin d'intervention), {@code operationId} = id de l'opération de la file (rejeu sans doublon).
+     */
     public record TransitionRequest(
             @NotNull WorkOrderStatus to,
             @Size(max = 2000) String comment,
             @NotNull Long version,
             Instant machineRestartedAt,
-            Boolean machineStoppedAgain) {
+            Boolean machineStoppedAgain,
+            Long baseVersion,
+            Instant occurredAt,
+            UUID operationId) {
+
+        public TransitionRequest(WorkOrderStatus to, String comment, Long version, Instant machineRestartedAt,
+                Boolean machineStoppedAgain) {
+            this(to, comment, version, machineRestartedAt, machineStoppedAgain, null, null, null);
+        }
     }
 
     public record AssignmentRequest(
@@ -85,12 +99,28 @@ public final class WorkOrderDtos {
             @NotNull Long version) {
     }
 
+    /**
+     * Rapport. Avec {@code base} (valeurs lues par le mobile au moment de la saisie hors ligne, ADR 0015), la
+     * fusion se fait champ par champ au lieu du verrouillage optimiste : un champ modifié des deux côtés devient
+     * un conflit tranché par le responsable.
+     */
     public record ReportRequest(
             UUID symptomCodeId,
             UUID causeCodeId,
             UUID remedyCodeId,
             @Size(max = 10000) String actionReport,
-            @NotNull Long version) {
+            @NotNull Long version,
+            ReportBase base,
+            UUID operationId) {
+
+        public ReportRequest(UUID symptomCodeId, UUID causeCodeId, UUID remedyCodeId, String actionReport,
+                Long version) {
+            this(symptomCodeId, causeCodeId, remedyCodeId, actionReport, version, null, null);
+        }
+    }
+
+    /** Valeurs du rapport lues par le mobile avant sa saisie hors ligne. */
+    public record ReportBase(UUID symptomCodeId, UUID causeCodeId, UUID remedyCodeId, String actionReport) {
     }
 
     /** Correction des horodatages d'arrêt jusqu'à la clôture (EF-16). */

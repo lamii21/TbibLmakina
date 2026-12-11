@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
 import ma.emsi.tbiblmakina.attachment.Attachment;
 import ma.emsi.tbiblmakina.attachment.AttachmentKind;
@@ -30,6 +31,11 @@ import ma.emsi.tbiblmakina.intervention.order.WorkOrderDtos.LockoutResponse;
 import ma.emsi.tbiblmakina.intervention.order.WorkOrderDtos.ReportRequest;
 import ma.emsi.tbiblmakina.intervention.order.WorkOrderDtos.WorkOrderDetail;
 import ma.emsi.tbiblmakina.security.CurrentUser;
+import ma.emsi.tbiblmakina.sync.ConflictKind;
+import ma.emsi.tbiblmakina.sync.ConflictResolver;
+import ma.emsi.tbiblmakina.sync.MobileClient;
+import ma.emsi.tbiblmakina.sync.SyncConflictRecorder;
+import ma.emsi.tbiblmakina.sync.SyncConflictRecorder.Draft;
 import ma.emsi.tbiblmakina.user.User;
 import ma.emsi.tbiblmakina.user.UserRepository;
 import org.springframework.http.HttpStatus;
@@ -65,6 +71,7 @@ public class WorkOrderExecutionService {
     private final EquipmentStatusUpdater equipmentStatus;
     private final UserRepository userRepository;
     private final AuditService auditService;
+    private final SyncConflictRecorder conflicts;
     private final Clock clock;
 
     // ---- Rapport (EF-15, EF-18) ----
@@ -72,6 +79,12 @@ public class WorkOrderExecutionService {
     @Transactional
     public WorkOrderDetail report(UUID id, ReportRequest r) {
         WorkOrder wo = executable(id);
+        if (r.base() != null) {
+            mergeReport(wo, r);
+            auditService.record("WorkOrder", id, AuditAction.UPDATE, Map.of("report", "merged"));
+            workOrderRepository.flush();
+            return mapper.detail(wo);
+        }
         ApiException.checkVersion(r.version(), wo.getVersion());
         requireStatus(wo, REPORTABLE, "The report can be written once the work has started");
         wo.setSymptomCodeId(code(r.symptomCodeId(), FailureCodeType.SYMPTOM));
@@ -81,6 +94,76 @@ public class WorkOrderExecutionService {
         auditService.record("WorkOrder", id, AuditAction.UPDATE, Map.of("report", "updated"));
         workOrderRepository.flush();
         return mapper.detail(wo);
+    }
+
+    /** Fusion champ par champ du rapport saisi hors ligne (§7.1, ADR 0015). */
+    private void mergeReport(WorkOrder wo, ReportRequest r) {
+        var b = r.base();
+        boolean editable = REPORTABLE.contains(wo.getStatus());
+        UUID op = r.operationId();
+        merge(wo, op, editable, "symptomCodeId", b.symptomCodeId(), r.symptomCodeId(), wo.getSymptomCodeId(),
+                v -> wo.setSymptomCodeId(code(v, FailureCodeType.SYMPTOM)));
+        merge(wo, op, editable, "causeCodeId", b.causeCodeId(), r.causeCodeId(), wo.getCauseCodeId(),
+                v -> wo.setCauseCodeId(code(v, FailureCodeType.CAUSE)));
+        merge(wo, op, editable, "remedyCodeId", b.remedyCodeId(), r.remedyCodeId(), wo.getRemedyCodeId(),
+                v -> wo.setRemedyCodeId(code(v, FailureCodeType.REMEDY)));
+        merge(wo, op, editable, "actionReport", WorkOrderService.blankToNull(b.actionReport()),
+                WorkOrderService.blankToNull(r.actionReport()), wo.getActionReport(), wo::setActionReport);
+    }
+
+    private <T> void merge(WorkOrder wo, UUID operationId, boolean editable, String field, T base, T mobile, T server,
+            Consumer<T> apply) {
+        switch (ConflictResolver.mergeField(base, mobile, server)) {
+            case APPLY -> {
+                if (editable) {
+                    apply.accept(mobile);
+                } else {
+                    conflicts.record(wo, Draft.field(null, operationId, ConflictKind.LATE_UPDATE, field, base, mobile,
+                            server));
+                }
+            }
+            case CONFLICT -> conflicts.record(wo, Draft.field(null, operationId,
+                    editable ? ConflictKind.FIELD : ConflictKind.LATE_UPDATE, field, base, mobile, server));
+            default -> {
+                // Champ non modifié par le mobile, ou déjà à la même valeur.
+            }
+        }
+    }
+
+    /** Décision « appliquer la saisie du mobile » sur un champ du rapport (responsable, ADR 0015). */
+    @Transactional
+    public void applyReportField(WorkOrder wo, String field, String value) {
+        switch (field) {
+            case "symptomCodeId" -> wo.setSymptomCodeId(code(uuid(value), FailureCodeType.SYMPTOM));
+            case "causeCodeId" -> wo.setCauseCodeId(code(uuid(value), FailureCodeType.CAUSE));
+            case "remedyCodeId" -> wo.setRemedyCodeId(code(uuid(value), FailureCodeType.REMEDY));
+            case "actionReport" -> wo.setActionReport(WorkOrderService.blankToNull(value));
+            default -> throw ApiException.conflict(ErrorCodes.CONFLICT_NOT_RESOLVABLE, "Unknown report field " + field);
+        }
+        workOrderRepository.flush();
+    }
+
+    /** Décision « garder le bureau » sur un ajout tardif : le temps ou la photo est retiré (suppression logique). */
+    @Transactional
+    public void discardLateAddition(String entity, UUID entityId) {
+        Instant now = clock.instant();
+        switch (entity) {
+            case "LABOR" -> laborRepository.findById(entityId).ifPresent(l -> l.markDeleted(now));
+            case "ATTACHMENT" -> attachmentRepository.findById(entityId).ifPresent(a -> a.markDeleted(now));
+            default -> throw ApiException.conflict(ErrorCodes.CONFLICT_NOT_RESOLVABLE, "Unknown addition " + entity);
+        }
+    }
+
+    private static UUID uuid(String value) {
+        return value == null || value.isBlank() ? null : UUID.fromString(value);
+    }
+
+    /**
+     * Ajout seul (§7.1) : un temps ou une photo du mobile arrivé après la clôture ou l'annulation est conservé, et
+     * signalé au responsable, au lieu d'être refusé (rien n'est perdu).
+     */
+    private static boolean lateMobileAddition(WorkOrder wo) {
+        return MobileClient.isMobile() && WorkOrderStateMachine.isTerminal(wo.getStatus());
     }
 
     // ---- Temps passés (EF-15, EF-16) ----
@@ -132,7 +215,10 @@ public class WorkOrderExecutionService {
             workOrderService.requireManage(wo);
         }
         requireAssignee(wo, technician);
-        requireStatus(wo, REPORTABLE, "Time can be recorded once the work has started");
+        boolean late = lateMobileAddition(wo);
+        if (!late) {
+            requireStatus(wo, REPORTABLE, "Time can be recorded once the work has started");
+        }
         if (!r.finishedAt().isAfter(r.startedAt())
                 || r.finishedAt().isAfter(clock.instant().plus(WorkOrderService.CLOCK_SKEW))) {
             throw WorkOrderService.invalidTime("finishedAt must be after startedAt and not in the future");
@@ -143,6 +229,11 @@ public class WorkOrderExecutionService {
             labor.assignId(r.id());
         }
         laborRepository.saveAndFlush(labor);
+        if (late) {
+            conflicts.record(wo, new Draft(null, labor.getId(), ConflictKind.LATE_ADDITION, null, null, null,
+                    wo.getStatus(), mapOf("entity", "LABOR", "id", labor.getId().toString(),
+                            "startedAt", r.startedAt().toString(), "finishedAt", r.finishedAt().toString())));
+        }
         return mapper.detail(wo);
     }
 
@@ -159,10 +250,18 @@ public class WorkOrderExecutionService {
         if (replayed.isPresent()) {
             return new Upload(AttachmentResponse.from(replayed.get()), true);
         }
-        WorkOrderService.requireEditable(wo);
+        boolean late = lateMobileAddition(wo);
+        if (!late) {
+            WorkOrderService.requireEditable(wo);
+        }
         Attachment attachment = uploadService.storeForWorkOrder(id, file, kind, clientId);
         auditService.record("WorkOrder", id, AuditAction.UPDATE,
                 Map.of("attachment", attachment.getId(), "kind", kind));
+        if (late) {
+            conflicts.record(wo, new Draft(null, attachment.getId(), ConflictKind.LATE_ADDITION, null, null, null,
+                    wo.getStatus(), mapOf("entity", "ATTACHMENT", "id", attachment.getId().toString(),
+                            "kind", kind.name(), null, null)));
+        }
         return new Upload(AttachmentResponse.from(attachment), false);
     }
 
@@ -311,6 +410,16 @@ public class WorkOrderExecutionService {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put(k1, v1);
         map.put(k2, v2);
+        return map;
+    }
+
+    private static Map<String, Object> mapOf(Object... kv) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        for (int i = 0; i < kv.length; i += 2) {
+            if (kv[i] != null && kv[i + 1] != null) {
+                map.put((String) kv[i], kv[i + 1]);
+            }
+        }
         return map;
     }
 }

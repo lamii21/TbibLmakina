@@ -42,6 +42,10 @@ import ma.emsi.tbiblmakina.notification.NotificationType;
 import ma.emsi.tbiblmakina.security.CurrentUser;
 import ma.emsi.tbiblmakina.security.Permission;
 import ma.emsi.tbiblmakina.security.RoleCode;
+import ma.emsi.tbiblmakina.sync.ConflictKind;
+import ma.emsi.tbiblmakina.sync.ConflictResolver;
+import ma.emsi.tbiblmakina.sync.ConflictResolver.StatusOutcome;
+import ma.emsi.tbiblmakina.sync.SyncConflictRecorder;
 import ma.emsi.tbiblmakina.user.User;
 import ma.emsi.tbiblmakina.user.UserRepository;
 import org.springframework.context.ApplicationEventPublisher;
@@ -84,6 +88,7 @@ public class WorkOrderService {
     private final AuditService auditService;
     private final WorkOrderTaskRepository taskRepository;
     private final ApplicationEventPublisher events;
+    private final SyncConflictRecorder conflicts;
     private final Clock clock;
 
     /** Paramètres de création communs à l'OT direct et à la transformation d'une DI. */
@@ -340,30 +345,40 @@ public class WorkOrderService {
     public WorkOrderDetail transition(UUID id, TransitionRequest r) {
         WorkOrder wo = access.readable(id);
         Actor actor = access.actor(wo);
+        boolean sync = r.baseVersion() != null;
+        if (sync) {
+            // Saisie du mobile hors ligne (ADR 0015) : stratégie du §7.1 au lieu du verrouillage optimiste.
+            StatusOutcome outcome = ConflictResolver.resolveStatus(wo.getStatus(), r.to(),
+                    rolledBackSince(wo.getId(), r.baseVersion()));
+            if (outcome != StatusOutcome.APPLY) {
+                requireExecute(wo);
+                switch (outcome) {
+                    case SUPERSEDED -> SyncConflictRecorder.superseded();
+                    case CONFLICT_ROLLBACK, CONFLICT_CANCELLED -> conflicts.record(wo, new SyncConflictRecorder.Draft(
+                            null, r.operationId(),
+                            outcome == StatusOutcome.CONFLICT_ROLLBACK ? ConflictKind.STATUS_ROLLBACK
+                                    : ConflictKind.CANCELLED_WORK,
+                            null, null, r.to(), wo.getStatus(), transitionPayload(r)));
+                    default -> {
+                        // ALREADY_THERE : rejeu, ou même décision prise au bureau.
+                    }
+                }
+                return mapper.detail(wo);
+            }
+        }
         Transition transition = WorkOrderStateMachine.check(wo.getStatus(), r.to(), actor, r.comment());
-        ApiException.checkVersion(r.version(), wo.getVersion());
+        if (!sync) {
+            ApiException.checkVersion(r.version(), wo.getVersion());
+        }
         Instant now = clock.instant();
+        Instant at = occurredAt(wo, r.occurredAt(), now);
         UUID me = CurrentUser.requireId();
         WorkOrderStatus from = wo.getStatus();
 
-        switch (transition.to()) {
-            case PLANNED -> requirePlannable(wo);
-            case IN_PROGRESS -> {
-                if (from == WorkOrderStatus.DONE) {
-                    reopen(wo, Boolean.TRUE.equals(r.machineStoppedAgain()), now);
-                } else if (from == WorkOrderStatus.PLANNED) {
-                    start(wo, now);
-                }
-            }
-            case DONE -> finish(wo, r.machineRestartedAt(), now);
-            case CLOSED -> wo.close(me, now);
-            case CANCELLED -> cancel(wo, now);
-            default -> {
-                // WAITING_PARTS : aucune règle supplémentaire.
-            }
-        }
+        applyRules(wo, from, transition.to(), r.machineRestartedAt(), Boolean.TRUE.equals(r.machineStoppedAgain()),
+                me, now, at);
         wo.changeStatus(transition.to());
-        record(wo, from, transition.to(), me, now, blankToNull(r.comment()));
+        record(wo, from, transition.to(), me, at, blankToNull(r.comment()));
         auditService.record("WorkOrder", id, AuditAction.STATUS_CHANGE,
                 auditMap("from", from, "to", transition.to(), "comment", blankToNull(r.comment())));
         workOrderRepository.flush();
@@ -373,6 +388,94 @@ public class WorkOrderService {
                     transition.to()));
         }
         return mapper.detail(wo);
+    }
+
+    private void applyRules(WorkOrder wo, WorkOrderStatus from, WorkOrderStatus to, Instant machineRestartedAt,
+            boolean machineStoppedAgain, UUID me, Instant now, Instant at) {
+        switch (to) {
+            case PLANNED -> requirePlannable(wo);
+            case IN_PROGRESS -> {
+                if (from == WorkOrderStatus.DONE) {
+                    reopen(wo, machineStoppedAgain, now);
+                } else if (from == WorkOrderStatus.PLANNED) {
+                    start(wo, at);
+                }
+            }
+            case DONE -> finish(wo, machineRestartedAt, now, at);
+            case CLOSED -> wo.close(me, now);
+            case CANCELLED -> cancel(wo, now);
+            default -> {
+                // WAITING_PARTS : aucune règle supplémentaire.
+            }
+        }
+    }
+
+    /**
+     * Heure réelle d'une transition saisie hors ligne (ADR 0015) : jamais dans le futur (tolérance d'horloge),
+     * jamais avant la transition précédente, sinon l'heure du serveur.
+     */
+    private Instant occurredAt(WorkOrder wo, Instant occurredAt, Instant now) {
+        if (occurredAt == null) {
+            return now;
+        }
+        if (occurredAt.isAfter(now.plus(CLOCK_SKEW))) {
+            throw invalidTime("occurredAt must not be in the future");
+        }
+        Instant at = occurredAt.isAfter(now) ? now : occurredAt;
+        Instant previous = historyRepository.findFirstByWorkOrderIdOrderByChangedAtDescCreatedAtDesc(wo.getId())
+                .map(WorkOrderStatusChange::getChangedAt).orElse(null);
+        return previous != null && at.isBefore(previous) ? previous : at;
+    }
+
+    /** Une transition qui recule a-t-elle été faite au serveur depuis la version de base du mobile ? */
+    boolean rolledBackSince(UUID workOrderId, long baseVersion) {
+        return historyRepository.findByWorkOrderIdAndWorkOrderVersionGreaterThanEqual(workOrderId, baseVersion)
+                .stream().anyMatch(h -> ConflictResolver.isRollback(h.getFromStatus(), h.getToStatus()));
+    }
+
+    private static Map<String, Object> transitionPayload(TransitionRequest r) {
+        return auditMap("to", r.to().name(), "comment", blankToNull(r.comment()),
+                "machineRestartedAt", r.machineRestartedAt() == null ? null : r.machineRestartedAt().toString(),
+                "occurredAt", r.occurredAt() == null ? null : r.occurredAt().toString(),
+                "baseVersion", r.baseVersion());
+    }
+
+    /**
+     * Décision « appliquer la saisie du mobile » sur un conflit de statut (ADR 0015), par le responsable :
+     * l'OT annulé est réactivé (IN_PROGRESS, seule sortie de CANCELLED, réservée à cette décision), puis la
+     * transition visée par le mobile est appliquée si elle existe depuis le statut courant, avec ses conditions.
+     */
+    @Transactional
+    public void applyMobileStatus(WorkOrder wo, WorkOrderStatus target, Instant machineRestartedAt,
+            Instant occurredAt, String comment) {
+        UUID me = CurrentUser.requireId();
+        Instant now = clock.instant();
+        if (wo.getStatus() == WorkOrderStatus.CANCELLED) {
+            WorkOrderStatus from = wo.getStatus();
+            if (wo.getActualStart() == null) {
+                wo.setActualStart(now);
+            }
+            wo.changeStatus(WorkOrderStatus.IN_PROGRESS);
+            record(wo, from, WorkOrderStatus.IN_PROGRESS, me, now, comment);
+            events.publishEvent(new WorkOrderStatusChanged(wo.getId(), from, WorkOrderStatus.IN_PROGRESS));
+        }
+        WorkOrderStatus from = wo.getStatus();
+        if (from == target) {
+            workOrderRepository.flush();
+            return;
+        }
+        if (!WorkOrderStateMachine.exists(from, target)) {
+            throw ApiException.conflict(ErrorCodes.CONFLICT_NOT_RESOLVABLE,
+                    "Transition " + from + " -> " + target + " is not allowed: finish the work order manually");
+        }
+        Instant at = occurredAt(wo, occurredAt, now);
+        applyRules(wo, from, target, machineRestartedAt, false, me, now, at);
+        wo.changeStatus(target);
+        record(wo, from, target, me, at, comment);
+        auditService.record("WorkOrder", wo.getId(), AuditAction.STATUS_CHANGE,
+                auditMap("from", from, "to", target, "comment", comment, "syncConflict", "TAKE_MOBILE"));
+        workOrderRepository.flush();
+        events.publishEvent(new WorkOrderStatusChanged(wo.getId(), from, target));
     }
 
     /** Transition interne sans contrôle de droit (création planifiée, planning). */
@@ -399,7 +502,7 @@ public class WorkOrderService {
     }
 
     /** PLANNED → IN_PROGRESS : consignation (EI-07), début d'intervention, équipement en maintenance. */
-    private void start(WorkOrder wo, Instant now) {
+    private void start(WorkOrder wo, Instant at) {
         ensureLockout(wo);
         if (wo.isLotoRequired() && !wo.isLockoutCompleted()) {
             List<WorkOrderLockoutStep> steps = lockoutStepRepository.findByWorkOrderIdOrderByPositionAsc(wo.getId());
@@ -412,7 +515,7 @@ public class WorkOrderService {
                     details);
         }
         if (wo.getActualStart() == null) {
-            wo.setActualStart(now);
+            wo.setActualStart(at);
         }
         if (wo.hasOpenDowntime()) {
             equipmentStatus.markUnderMaintenance(wo.getEquipment().getId());
@@ -423,7 +526,7 @@ public class WorkOrderService {
      * IN_PROGRESS → DONE : rapport complet, temps saisis, heure de remise en marche (ADR 0009).
      * L'équipement repasse RUNNING dès maintenant, la clôture ne fait que valider le rapport.
      */
-    private void finish(WorkOrder wo, Instant restartedAt, Instant now) {
+    private void finish(WorkOrder wo, Instant restartedAt, Instant now, Instant at) {
         if (wo.getActionReport() == null || wo.getActionReport().isBlank()) {
             throw precondition(Precondition.REPORT_INCOMPLETE, "Describe the action performed before finishing");
         }
@@ -452,7 +555,7 @@ public class WorkOrderService {
             }
             wo.setDowntimeEnd(restartedAt);
         }
-        wo.setActualEnd(now);
+        wo.setActualEnd(wo.getActualStart() != null && at.isBefore(wo.getActualStart()) ? wo.getActualStart() : at);
         equipmentStatus.restoreIfNoOpenStoppage(wo.getEquipment().getId());
     }
 
@@ -531,7 +634,7 @@ public class WorkOrderService {
     }
 
     private void record(WorkOrder wo, WorkOrderStatus from, WorkOrderStatus to, UUID by, Instant at, String comment) {
-        historyRepository.save(new WorkOrderStatusChange(wo.getId(), from, to, by, at, comment));
+        historyRepository.save(new WorkOrderStatusChange(wo.getId(), from, to, by, at, comment, wo.getVersion()));
     }
 
     public static Map<String, Object> payload(WorkOrder wo) {

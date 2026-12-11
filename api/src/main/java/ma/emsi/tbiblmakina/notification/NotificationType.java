@@ -19,5 +19,10 @@ public enum NotificationType {
      * Aux magasiniers : une sortie saisie sur le mobile hors ligne a été refusée au retour du réseau
      * (stock insuffisant) ; écart à régulariser par un ajustement d'inventaire (ADR 0014).
      */
-    STOCK_DISCREPANCY
+    STOCK_DISCREPANCY,
+    /**
+     * Aux responsables du site : une saisie du mobile hors ligne n'a pas pu être fusionnée automatiquement
+     * (§7.1, ADR 0015) ; la décision est à prendre dans « Conflits de synchronisation ».
+     */
+    SYNC_CONFLICT
 }
