@@ -53,7 +53,12 @@ UI (écrans, riverpod)  ──►  repositories  ──►  base locale drift (S
 - erreur réseau, délai dépassé ou 5xx : l'opération reste `PENDING`, `attempts` augmente, le rejeu s'arrête et reprendra plus tard ;
 - 401 : tentative de refresh ; s'il échoue, l'application redemande la connexion (§4) ; `attempts` ne change pas ;
 - 404, 409 (`CONCURRENT_MODIFICATION`, `INSUFFICIENT_STOCK`…) ou 422 : l'opération passe `FAILED`, **elle est conservée** et affichée dans l'écran Synchronisation avec son erreur et un bouton Réessayer ; les opérations suivantes **du même groupe** attendent, les autres groupes continuent ;
-- versions : un `PUT` envoie la dernière version renvoyée par le serveur pour cet objet pendant le même rejeu (rapport puis transition sur le même OT), ce qui garde le verrouillage optimiste sans inventer de conflit avec soi-même. Un 409 `CONCURRENT_MODIFICATION` signale une vraie modification concurrente (responsable au bureau) : `FAILED`, résolu à la main en phase 6, par fusion en phase 7.
+- versions : un `PUT` envoie la dernière version renvoyée par le serveur pour cet objet (rapport puis transition sur le même OT), ce qui garde le verrouillage optimiste sans inventer de conflit avec soi-même. Un 409 `CONCURRENT_MODIFICATION` signale une vraie modification concurrente (responsable au bureau) : `FAILED`, résolu à la main en phase 6, par fusion en phase 7.
+- *Précisions de la phase 6b* :
+  - la version acquittée est **enregistrée dans la base locale** (`server_version` de l'OT et de l'étape de gamme) à chaque réponse 2xx, et non gardée en mémoire le temps d'un rejeu : un rejeu coupé au milieu reprend avec la bonne version ;
+  - réponse perdue : un 409 `CONCURRENT_MODIFICATION` sur le rapport ou une étape de gamme déclenche une relecture ; si le serveur contient déjà exactement la saisie, l'opération est acquittée. Un `INVALID_TRANSITION` dont le statut serveur est la cible est acquitté de même, puis l'OT est relu pour sa version ;
+  - une opération `FAILED` sur `CONCURRENT_MODIFICATION` que le technicien choisit de « Réessayer » relit la version actuelle du serveur : il a décidé d'écraser la modification du bureau ;
+  - une pièce jointe dont le fichier local a disparu (stockage effacé) passe `FAILED` avec `LOCAL_FILE_MISSING`.
 
 **Groupes** : toutes les opérations d'un OT (statut, rapport, temps, photos, gamme, consignation) partagent le groupe de l'OT ; **les sorties et retours de pièces ont un groupe par pièce** (`part:<id>`). Une sortie refusée ne bloque donc ni le rapport ni le passage à Terminé (§7).
 
@@ -101,11 +106,13 @@ Une sortie hors ligne peut être refusée au retour du réseau si le stock a ét
 
 ### 8. Photos et signature
 
-Compressées sur le téléphone (`flutter_image_compress`, JPEG, 1600 px au plus), stockées dans le répertoire privé de l'application, envoyées par la file avec leur `id` client. Le fichier local n'est supprimé qu'après la réponse 2xx.
+Redimensionnées à la prise de vue par `image_picker` (JPEG, 1600 px au plus, qualité 80 ; *phase 6b : remplace `flutter_image_compress`, une dépendance native de moins pour le même résultat*), stockées dans le répertoire privé de l'application, envoyées par la file avec leur `id` client. Le fichier local n'est supprimé qu'après la réponse 2xx.
 
 ### 9. Notifications push (EF-45)
 
 `firebase_messaging` côté mobile, FCM HTTP v1 côté API. **Firebase est facultatif des deux côtés** : sans configuration, l'application et l'API fonctionnent normalement, sans push. L'API pousse les affectations d'OT après le commit, sur le canal « urgent » pour les priorités HIGH et CRITICAL ; le téléphone enregistre son jeton (`PUT /api/me/push-device`) et le retire à la déconnexion ; `revoke-sessions` retire tous les appareils de l'utilisateur.
+
+*Phase 6b* : l'enregistrement du jeton (`data/push/push_registration.dart`) passe par une source abstraite (`PushTokenSource`). Le dépôt ne contient pas de projet Firebase (`google-services.json` est propre à chaque déploiement) : la source par défaut ne fournit aucun jeton, l'écran Réglages affiche « Non configurées » et l'application ne dépend pas de `firebase_messaging`. Brancher FCM = ajouter la dépendance et le fichier de configuration, puis fournir une `PushTokenSource` qui lit le jeton FCM ; rien d'autre ne change. L'enregistrement n'est jamais mis dans la file : un échec est réessayé au démarrage suivant.
 
 ## Conséquences
 

@@ -4,10 +4,14 @@ Application Android du technicien de maintenance (EF-40 à EF-45), **hors ligne 
 lit et n'écrit que la base locale chiffrée. La synchronisation est la seule à parler à l'API.
 Décisions : [ADR 0014](../docs/adr/0014-application-mobile-hors-ligne.md).
 
-Phase 6a (cette version) : connexion, « Mes OT du jour », synchronisation, scan QR hors ligne, dossier
-de l'équipement (compteurs, historique, documents, pièces compatibles), saisie de relevés, fiche OT en
-lecture. L'exécution des OT (transitions, consignation, temps, pièces, rapport, photos, signature, DI)
-arrive en phase 6b.
+- Phase 6a : connexion, « Mes OT du jour », synchronisation, scan QR hors ligne, dossier de l'équipement
+  (compteurs, historique, documents, pièces compatibles), saisie de relevés.
+- Phase 6b : exécution des OT hors ligne. Transitions (copie restreinte de la machine à états, vérifiée
+  contre le contrat de l'API), consignation des machines de criticité A (étapes, photo de preuve),
+  chronomètre et temps saisis, gamme (case, mesure avec seuils, photo), sortie et retour de pièces,
+  rapport (codes de panne, compte rendu, heure de remise en marche), photos avant/après, signature,
+  passage à Terminé avec la liste de ce qui manque, DI rapide depuis le dossier d'une machine.
+  Notifications push préparées mais inactives tant qu'aucun projet Firebase n'est configuré.
 
 ## Lancer l'application
 
@@ -55,7 +59,8 @@ lib/
   data/
     local/      base drift chiffrée par SQLCipher (clé de 256 bits dans le Keystore), secrets
     remote/     client dio : en-tête X-Client: mobile, refresh unique avec rotation, erreurs RFC 9457
-    queue/      file pending_operations et rejeu dans l'ordre (groupes de blocage)
+    queue/      file pending_operations, rejeu dans l'ordre (groupes de blocage), un gestionnaire par type
+    push/       enregistrement facultatif du jeton de notification (PUT/DELETE /api/me/push-device)
     sync/       synchronisation : envoi de la file puis téléchargement du périmètre
     repositories/  ce que lisent et écrivent les écrans
   ui/           écrans (connexion, Mes OT, synchro, scan, équipement, OT, réglages)
@@ -75,6 +80,11 @@ Règles à respecter :
 - Les horodatages saisis sur le téléphone sont corrigés de l'écart d'horloge mesuré sur l'en-tête `Date`
   de l'API, au moment de l'envoi. Au-delà de 5 minutes, l'app avertit le technicien.
 - Une base locale appartient à un technicien. Un autre compte n'est accepté que si la file est vide.
+- Les statuts d'OT proposés viennent des `allowedTransitions` du serveur ; après un changement de statut
+  local pas encore envoyé, de la copie restreinte `core/work_order_state_machine.dart`, que
+  `test/core/work_order_state_machine_test.dart` compare à `docs/contracts/work-order-transitions.json`.
+- Photos et signature : fichier dans le stockage privé de l'app (JPEG de 1600 px au plus, qualité 80,
+  redimensionné par `image_picker`), envoyé par la file avec son `id` client, supprimé après le 2xx.
 - Chiffres latins pour les codes, numéros, quantités et heures, y compris en arabe (widget `Ltr`).
 - Boutons et zones tactiles d'au moins 56 dp (mode gants, EI-04).
 
@@ -94,6 +104,15 @@ Les dates sont stockées en texte ISO 8601 UTC (`build.yaml`) et relues en UTC.
 ```bash
 flutter analyze
 flutter test --coverage
+```
+
+Le scénario de recette de la phase 6b (OT de CAS-TRN-03 exécuté hors ligne jusqu'à Terminé, puis
+synchronisé ; la sortie de pièce refusée reste en échec sans bloquer le reste) est écrit une fois dans
+`test/support/offline_execution_scenario.dart` et tourne deux fois :
+
+```bash
+flutter test test/integration                       # sur le PC et en CI (comprise dans flutter test)
+flutter test integration_test -d <id de l'appareil>  # sur le téléphone (flutter devices), vrai SQLCipher Android
 ```
 
 Les tests de l'hôte utilisent la même bibliothèque SQLCipher que le téléphone (hook de `package:sqlite3`,
