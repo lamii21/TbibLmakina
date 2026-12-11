@@ -98,6 +98,33 @@ Voir [ADR 0006](docs/adr/0006-fichiers-qr-et-adresse-publique.md).
 
 **Test de bout en bout de la phase 3** (PC, sans téléphone) : `./scripts/e2e-phase3.sh` rejoue par `http://PUBLIC_HOST:3000/api` le parcours opérateur (PIN, QR, DI machine arrêtée + photo), responsable (notification, transformation en OT) et technicien (démarrage, temps, rapport, remise en marche), puis la clôture. Il vérifie aussi que le port 8080 est fermé sur le Wi-Fi. À lancer sur des données de démo fraîches (`./scripts/demo-reset.sh --yes`).
 
+### Tester sur un téléphone Android par câble
+
+Sans Wi-Fi commun, ou sur un réseau qui isole les appareils (Wi-Fi d'école, d'entreprise), le téléphone peut joindre le PC par le câble USB. `adb reverse` fait suivre `localhost:3000` (web) et `localhost:9000` (photos et documents dans MinIO) du téléphone vers le PC.
+
+1. **Activer le débogage USB** sur le téléphone : *Paramètres > À propos du téléphone > Informations sur le logiciel*, toucher 7 fois *Numéro de version* pour faire apparaître les *Options de développement*, puis y activer *Débogage USB*.
+2. **Installer `adb`** sur le PC (Android SDK Platform-Tools, fourni avec Android Studio ou téléchargeable seul), brancher le téléphone et accepter l'empreinte du PC sur l'écran du téléphone.
+3. **Vérifier que le téléphone est vu** :
+   ```bash
+   adb devices          # doit afficher le numéro de série suivi de « device » (pas « unauthorized »)
+   ```
+4. **Faire suivre les ports** :
+   ```bash
+   adb reverse tcp:3000 tcp:3000    # web et API (relais nginx /api)
+   adb reverse tcp:9000 tcp:9000    # MinIO : photos, signatures, documents (URL signées)
+   adb reverse --list               # contrôle
+   ```
+   Avec d'autres valeurs de `WEB_PORT` ou `MINIO_API_PORT` dans `.env`, faire suivre ces ports-là.
+5. **Mettre `PUBLIC_HOST=localhost`** dans `.env`, puis `docker compose up -d`. Les QR codes pointent alors vers `http://localhost:3000/q/...` et les URL signées vers `http://localhost:9000`, deux adresses que le téléphone atteint par le câble. Réimprimer les étiquettes si elles ont été générées avec une autre adresse.
+6. Sur le téléphone, ouvrir **http://localhost:3000/portal** dans Chrome (ou scanner une étiquette).
+
+À savoir :
+- les redirections sont perdues quand on débranche le câble ou que `adb` redémarre : relancer les deux commandes `adb reverse` ;
+- `http://localhost` est un contexte sûr pour Chrome, qui accepte donc le cookie de session `Secure` sans HTTPS : `DEMO_ALLOW_HTTP_COOKIE` n'est en principe pas nécessaire par câble. Si un rechargement redemande quand même le PIN, le mettre à `true` comme pour le Wi-Fi ;
+- pour revenir au Wi-Fi : `adb reverse --remove-all`, puis `detect-ip` et `docker compose up -d`.
+
+L'application mobile du technicien utilise le même tunnel : voir [mobile/README.md](mobile/README.md).
+
 ### Remettre la démo à zéro
 
 ```powershell
@@ -184,11 +211,15 @@ Les commandes de lancement, de test et de migration de chaque brique, les versio
 cd api && ./mvnw verify                               # API
 cd web && npm ci && npm run lint && npm run build && npm test   # Web
 cd web && npm run e2e                                           # Web, rendu et captures (pile Docker lancée)
+# Pile isolée sur un autre port : E2E_BASE_URL=http://localhost:13000 et ajouter cette origine
+# à CORS_ALLOWED_ORIGINS, sinon l'API répond 403.
 cd ai && pip install -r requirements-dev.txt && pytest          # IA
 cd mobile && flutter analyze && flutter test                    # Mobile
 ```
 
 La CI GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) exécute ces mêmes vérifications à chaque push et pull request.
+
+Les vérifications à faire à la main (téléphone, navigateur, scan QR, câble USB) sont regroupées par phase dans [docs/recette-manuelle.md](docs/recette-manuelle.md), exécutée en fin de projet.
 
 ## Modules livrés
 
