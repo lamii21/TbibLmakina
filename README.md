@@ -219,6 +219,8 @@ cd mobile && flutter analyze && flutter test                    # Mobile
 
 La CI GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) exécute ces mêmes vérifications à chaque push et pull request.
 
+Les vérifications à faire à la main (téléphone, navigateur, scan QR, câble USB) sont regroupées par phase dans [docs/recette-manuelle.md](docs/recette-manuelle.md), exécutée en fin de projet.
+
 ## Modules livrés
 
 | Phase | Module | Exigences | Contenu |
