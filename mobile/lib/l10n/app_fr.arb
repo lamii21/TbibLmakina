@@ -423,5 +423,15 @@
   "pushEnabled": "Activées : vous êtes prévenu des OT affectés.",
   "pushDisabled": "Non configurées sur cette version de l'application.",
   "pushChannelUrgent": "OT urgents",
-  "pushChannelDefault": "OT affectés"
+  "pushChannelDefault": "OT affectés",
+  "removedFromWorkOrder": "Vous avez été retiré de cet OT. Vos saisies faites avant le retrait sont transmises au responsable ; les autres ne seront pas acceptées.",
+  "conflictPending": "{count, plural, =1{Une saisie attend la décision du responsable (conflit de synchronisation).} other{{count} saisies attendent la décision du responsable (conflits de synchronisation).}}",
+  "@conflictPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "errorRemovedFromWorkOrder": "Retiré de cet OT : saisie faite après le retrait, refusée par le serveur."
 }

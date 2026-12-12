@@ -86,6 +86,11 @@ class WorkOrderRepository {
   Stream<WorkOrder?> watch(String id) =>
       (_db.select(_db.workOrders)..where((t) => t.id.equals(id))).watchSingleOrNull();
 
+  /// Conflits de synchronisation ouverts de l'OT (décision du responsable attendue, ADR 0015).
+  Stream<List<SyncConflictEntry>> watchOpenConflicts(String id) => (_db.select(_db.syncConflicts)
+        ..where((t) => t.workOrderId.equals(id) & t.status.equals('OPEN')))
+      .watch();
+
   Stream<List<WorkOrderTask>> watchTasks(String id) => (_db.select(_db.workOrderTasks)
         ..where((t) => t.workOrderId.equals(id))
         ..orderBy([(t) => OrderingTerm.asc(t.position)]))

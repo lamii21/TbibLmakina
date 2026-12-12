@@ -94,6 +94,7 @@ extension EnumLabels on AppLocalizations {
     'RETURN_EXCEEDS_ISSUED' => errorReturnExceeds,
     'INVALID_TIME_RANGE' => errorInvalidTime,
     'LOCAL_FILE_MISSING' => errorFileMissing,
+    'REMOVED_FROM_WORK_ORDER' => errorRemovedFromWorkOrder,
     _ => errorGeneric(code),
   };
 

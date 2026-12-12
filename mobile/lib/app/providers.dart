@@ -300,6 +300,10 @@ final workOrderProvider = StreamProvider.family<WorkOrder?, String>(
   (ref, id) => ref.watch(workOrderRepositoryProvider).watch(id),
 );
 
+final openConflictsProvider = StreamProvider.family<List<SyncConflictEntry>, String>(
+  (ref, id) => ref.watch(workOrderRepositoryProvider).watchOpenConflicts(id),
+);
+
 final workOrderTasksProvider = StreamProvider.family<List<WorkOrderTask>, String>(
   (ref, id) => ref.watch(workOrderRepositoryProvider).watchTasks(id),
 );
