@@ -328,8 +328,8 @@ révoqué redemande la connexion sans perdre la file. La consignation bloque le 
 ## Phase 7 — Synchronisation hors ligne et conflits
 
 > Application mobile : phase 7b-1 (téléchargement incrémental, bandeaux de conflit et de retrait, envoi en
-> parallèle). Les décisions sur les conflits se prennent dans la page web des conflits (7b-2) ; avant elle,
-> dans Swagger : `GET /api/sync-conflicts?workOrderId=…`, puis `POST /api/sync-conflicts/{id}/resolve`.
+> parallèle). Les décisions se prennent dans la page web **Conflits de synchro** (7b-2, menu Interventions,
+> responsable) : sous chaque bouton, l'effet exact de la décision est écrit.
 
 **Préparation**
 - [ ] Données fraîches (`demo-reset`). Deux appareils : téléphone USB (`adb reverse tcp:3000 tcp:3000`) et
@@ -346,24 +346,42 @@ révoqué redemande la connexion sans perdre la file. La consignation bloque le 
 - [ ] Sur le web : 6 temps et 4 photos, aucun doublon. Le compte rendu est celui d'Imane.
 - [ ] Sur le téléphone de Hamza, après « Synchroniser », la fiche de l'OT montre le bandeau orange « Une
       saisie attend la décision du responsable ». Il disparaît après la décision (synchro suivante).
-- [ ] Khadija reçoit une notification « conflit de synchronisation ». La page des conflits montre le
-      compte rendu : valeur lue, valeur de Hamza, valeur du serveur.
-- [ ] « Appliquer le mobile » : le compte rendu devient celui de Hamza. Une seconde décision est refusée
-      (conflit déjà tranché).
+- [ ] Khadija reçoit une notification « conflit de synchronisation » : un clic ouvre le conflit dans la page
+      des conflits. La pastille orange de l'en-tête compte les conflits ouverts, et la fiche de l'OT
+      affiche le bandeau « 1 conflit de synchronisation ouvert sur cet OT » avec le lien vers la liste
+      filtrée.
+- [ ] Le panneau montre le compte rendu : valeur lue par le téléphone (« (vide) »), saisie de Hamza, valeur
+      du bureau. Modifier le compte rendu sur le web puis rouvrir le conflit : la « valeur actuelle »
+      apparaît, avec l'avertissement.
+- [ ] « Appliquer la saisie du technicien » (sans commentaire, accepté) : le compte rendu devient celui de
+      Hamza. Dans un second onglet resté ouvert, une seconde décision affiche « Ce conflit a déjà été
+      tranché » et la liste se recharge.
+- [ ] Un code de panne en conflit s'affiche « CODE · libellé » ; une case de gamme « cochée / non cochée » ;
+      une mesure hors seuils en rouge, avec « hors seuils » écrit.
 
 **2. Retour en arrière décidé au bureau (cas A)**
 - [ ] Imane passe l'OT à Terminé en ligne, puis coupe le réseau.
 - [ ] Hamza, resté hors ligne depuis avant Terminé, saisit un temps puis passe aussi l'OT à Terminé.
 - [ ] Khadija rouvre l'OT sur le web (Terminé → En cours, avec commentaire).
 - [ ] Hamza resynchronise : l'OT reste **En cours** sur le web, son temps est bien enregistré, et un
-      conflit « retour en arrière » apparaît. « Appliquer le mobile » repasse l'OT à Terminé.
+      conflit « retour en arrière » apparaît : le panneau montre la décision du bureau et le passage demandé
+      par Hamza, avec l'heure de saisie.
+- [ ] « Appliquer la saisie du technicien » sans commentaire : refusé, « Un commentaire est obligatoire. ».
+      Avec un commentaire : l'OT repasse à Terminé, et le commentaire est dans l'historique de l'OT.
+- [ ] Variante : vider le compte rendu sur le web avant de décider. « Appliquer » affiche le motif traduit
+      (« Complétez le rapport… ») et le conflit reste ouvert.
 
 **3. OT annulé pendant le travail hors ligne**
 - [ ] Nouvel OT planifié pour Imane, synchronisé ; mode avion ; Imane démarre et saisit un temps.
 - [ ] Khadija annule l'OT sur le web (« Doublon »).
 - [ ] Imane resynchronise : l'OT reste Annulé, avec 2 conflits (travail sur OT annulé, ajout tardif).
-- [ ] « Garder le bureau » sur l'ajout tardif retire le temps ; « Appliquer le mobile » sur l'autre
-      réactive l'OT En cours.
+- [ ] Le panneau de l'annulation annonce, sous « Appliquer la saisie du technicien », « Conserve aussi 1
+      ajout lié ».
+- [ ] « Appliquer », avec un commentaire : l'OT est réactivé En cours **et** l'ajout tardif est tranché
+      automatiquement « Appliquer », commentaire « Suite à la réactivation de l'OT » ; le temps reste sur
+      l'OT. Les réservations de pièces libérées par l'annulation ne sont pas recréées.
+- [ ] Refaire le scénario et choisir « Garder la version du bureau » sur l'annulation : l'OT reste Annulé et
+      l'ajout tardif reste **ouvert**. « Garder la version du bureau » dessus retire le temps.
 
 **4. Technicien retiré d'un OT**
 - [ ] Khadija retire Hamza des affectations d'un OT (il ne reste qu'Imane).
@@ -372,13 +390,18 @@ révoqué redemande la connexion sans perdre la file. La consignation bloque le 
 - [ ] Saisies en attente : Hamza, en mode avion, saisit un temps et une photo sur l'OT. Khadija le retire
       ensuite de l'OT. Hamza saisit encore un temps (après le retrait), puis resynchronise :
   - l'OT reste sur son téléphone avec le bandeau rouge « Vous avez été retiré de cet OT » ;
-  - le temps et la photo saisis **avant** le retrait sont sur le web, avec 2 conflits « ajout tardif » ;
+  - le temps et la photo saisis **avant** le retrait sont sur le web, avec 2 conflits « ajout tardif »
+    (« ajouté par Hamza avant son retrait de l'OT ») ; ils ne sont pas tranchés si l'OT est par ailleurs
+    réactivé (la règle des ajouts liés ne vaut que pour une annulation) ;
   - le temps saisi **après** le retrait est en échec dans l'écran Synchronisation : « Retiré de cet OT ».
 
 **4 bis. Sortie de pièce puis Terminé sur le même OT**
 - [ ] Hors ligne, sur un OT en cours : sortir une pièce disponible, puis passer à Terminé (rapport complet).
       Saisir aussi un temps sur un autre OT.
 - [ ] Resynchroniser : la sortie est acceptée (onglet Pièces sur le web) **et** l'OT est Terminé.
+- [ ] Sortie d'un technicien retiré : « Garder la version du bureau » garde le mouvement ; le panneau dit
+      « faites un retour en magasin » et mène à l'onglet Pièces de l'OT.
+- [ ] En arabe : la page des conflits passe en RTL, les numéros d'OT, codes et quantités restent en LTR.
 - [ ] Refaire avec une pièce épuisée sur le web : la sortie est en échec (« Stock insuffisant ») et l'OT
       passe quand même à Terminé.
 
