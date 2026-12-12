@@ -299,6 +299,7 @@ export type NotificationType =
   | 'STOCK_BELOW_MINIMUM'
   | 'WORK_ORDER_RESERVATION_TRANSFERRED'
   | 'STOCK_DISCREPANCY'
+  | 'SYNC_CONFLICT'
 
 export interface PersonRef {
   id: string
@@ -858,4 +859,66 @@ export interface StockValuation {
   totalValue: number
   byCategory: { key: string; parts: number; value: number }[]
   byWarehouse: { key: string; parts: number; value: number }[]
+}
+
+// --- Conflits de synchronisation (phase 7, ADR 0015) ---
+
+export const SYNC_CONFLICT_KINDS = ['FIELD', 'LATE_UPDATE', 'STATUS_ROLLBACK', 'CANCELLED_WORK', 'LATE_ADDITION'] as const
+export type SyncConflictKind = (typeof SYNC_CONFLICT_KINDS)[number]
+export type SyncConflictStatus = 'OPEN' | 'RESOLVED'
+export type SyncConflictResolution = 'KEEP_SERVER' | 'TAKE_MOBILE'
+
+/** Étape de gamme d'un conflit. */
+export interface SyncConflictTask {
+  label: string
+  type: 'CHECK' | 'MEASURE' | 'PHOTO'
+  unit: string | null
+  minValue: number | null
+  maxValue: number | null
+}
+
+/** Élément d'un ajout tardif : temps, photo ou mouvement de pièce. */
+export interface SyncConflictSubject {
+  entity: 'LABOR' | 'ATTACHMENT' | 'STOCK_MOVEMENT'
+  id: string | null
+  startedAt: string | null
+  finishedAt: string | null
+  minutes: number | null
+  attachmentKind: AttachmentKind | null
+  fileName: string | null
+  movementType: 'ISSUE' | 'RETURN' | null
+  quantity: number | null
+  partReference: string | null
+  partName: string | null
+  unit: string | null
+  removedAt: string | null
+  discarded: boolean
+}
+
+export interface SyncConflict {
+  id: string
+  workOrderId: string
+  workOrderNumber: string | null
+  equipmentCode: string | null
+  taskId: string | null
+  technician: PersonRef | null
+  kind: SyncConflictKind
+  field: string | null
+  baseValue: string | null
+  mobileValue: string | null
+  serverValue: string | null
+  payload: Record<string, unknown> | null
+  status: SyncConflictStatus
+  resolution: SyncConflictResolution | null
+  resolvedBy: PersonRef | null
+  resolvedAt: string | null
+  resolutionComment: string | null
+  createdAt: string
+  version: number
+  workOrderStatus: WorkOrderStatus | null
+  currentValue: string | null
+  task: SyncConflictTask | null
+  subject: SyncConflictSubject | null
+  /** Annulation ouverte : ajouts tardifs nés de l'annulation, tranchés avec elle si elle est appliquée. */
+  linkedAdditions: number
 }

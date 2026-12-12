@@ -49,7 +49,8 @@
     "parts": "قطع الغيار",
     "receipts": "الاستلامات",
     "purchaseRequests": "طلبات الشراء",
-    "stockAlerts": "تنبيهات المخزون"
+    "stockAlerts": "تنبيهات المخزون",
+    "syncConflicts": "تعارضات المزامنة"
   },
   "roles": {
     "ADMIN": "مسؤول النظام",
@@ -229,7 +230,9 @@
     "INSUFFICIENT_RESERVATION": "أمر العمل المصدر لا يحجز كمية كافية من هذه القطعة.",
     "PURCHASE_REQUEST_ALREADY_OPEN": "يوجد طلب شراء مفتوح لهذه القطعة.",
     "INVALID_PURCHASE_REQUEST_TRANSITION": "هذا الإجراء غير ممكن في الحالة الحالية لطلب الشراء.",
-    "SERVER_UNAVAILABLE": "الخادم يعيد التشغيل أو غير متاح مؤقتًا. أعد المحاولة بعد بضع ثوانٍ."
+    "SERVER_UNAVAILABLE": "الخادم يعيد التشغيل أو غير متاح مؤقتًا. أعد المحاولة بعد بضع ثوانٍ.",
+    "CONFLICT_ALREADY_RESOLVED": "حُسم هذا التعارض من قبل. أُعيد تحميل القائمة.",
+    "CONFLICT_NOT_RESOLVABLE": "لم يعد هذا القرار ممكنًا في الحالة الحالية للأمر."
   },
   "language": {
     "label": "اللغة",
@@ -516,7 +519,8 @@
       "ALERT_RAISED": "تنبيه {{equipmentCode}}: {{meterName}} = {{value}} {{unit}} (العتبة {{threshold}})",
       "STOCK_BELOW_MINIMUM": "{{partReference}} تحت العتبة: المتاح {{quantityAvailable}} {{unit}} (العتبة {{minStock}})",
       "WORK_ORDER_RESERVATION_TRANSFERRED": "{{number}}: تم تحويل {{quantity}} × {{partReference}} إلى {{toNumber}} ({{reason}})",
-      "STOCK_DISCREPANCY": "فرق في المخزون: رُفض إخراج {{requested}} {{unit}} × {{partReference}} دون اتصال على {{workOrderNumber}} (المتاح {{quantityAvailable}}). يجب تسويته بالجرد."
+      "STOCK_DISCREPANCY": "فرق في المخزون: رُفض إخراج {{requested}} {{unit}} × {{partReference}} دون اتصال على {{workOrderNumber}} (المتاح {{quantityAvailable}}). يجب تسويته بالجرد.",
+      "SYNC_CONFLICT": "{{number}} : تعارض مزامنة على {{equipmentCode}}"
     }
   },
   "portal": {
@@ -1463,5 +1467,155 @@
       "cancelConfirm": "إلغاء {{number}}؟ لن يمكن إرساله أو استلامه بعد ذلك.",
       "cancelled": "تم إلغاء {{number}}"
     }
+  },
+  "syncConflicts": {
+    "title": "تعارضات المزامنة",
+    "subtitle": "إدخالات التقنيين دون اتصال التي تعذّر دمجها تلقائيًا. كل قرار مسجَّل.",
+    "badge_zero": "تعارضات المزامنة (لا شيء)",
+    "badge_one": "تعارضات المزامنة (تعارض مفتوح واحد)",
+    "badge_two": "تعارضات المزامنة (تعارضان مفتوحان)",
+    "badge_few": "تعارضات المزامنة ({{count}} تعارضات مفتوحة)",
+    "badge_many": "تعارضات المزامنة ({{count}} تعارضًا مفتوحًا)",
+    "badge_other": "تعارضات المزامنة ({{count}} تعارض مفتوح)",
+    "banner_zero": "لا يوجد تعارض مزامنة على هذا الأمر.",
+    "banner_one": "تعارض مزامنة واحد مفتوح على هذا الأمر.",
+    "banner_two": "تعارضا مزامنة مفتوحان على هذا الأمر.",
+    "banner_few": "{{count}} تعارضات مزامنة مفتوحة على هذا الأمر.",
+    "banner_many": "{{count}} تعارضًا مفتوحًا على هذا الأمر.",
+    "banner_other": "{{count}} تعارض مزامنة مفتوح على هذا الأمر.",
+    "bannerLink": "عرض التعارضات",
+    "columns": {
+      "date": "التاريخ",
+      "workOrder": "أمر العمل",
+      "equipment": "المعدّة",
+      "technician": "التقني",
+      "kind": "النوع",
+      "subject": "الموضوع",
+      "status": "الحالة"
+    },
+    "filters": {
+      "OPEN": "مفتوحة",
+      "RESOLVED": "محسومة",
+      "ALL": "الكل"
+    },
+    "status": {
+      "OPEN": "مفتوح",
+      "RESOLVED": "محسوم"
+    },
+    "clearWorkOrder": "كل الأوامر",
+    "empty": "لا توجد تعارضات.",
+    "emptyOpen": "لا توجد تعارضات للحسم.",
+    "decide": "حسم",
+    "view": "عرض",
+    "kinds": {
+      "FIELD": "حقل عُدّل من الجهتين",
+      "LATE_UPDATE": "تعديل متأخر",
+      "STATUS_ROLLBACK": "رجوع إلى الوراء في المكتب",
+      "CANCELLED_WORK": "أمر ملغى",
+      "LATE_ADDITION": "إضافة متأخرة"
+    },
+    "explain": {
+      "FIELD": "عدّل المكتب والتقني هذا الحقل بشكل مختلف منذ آخر مزامنة للهاتف. بقيت قيمة المكتب.",
+      "LATE_UPDATE": "وصل تعديل التقني بعد أن أصبح الأمر غير قابل للتعديل. لم يُطبَّق.",
+      "STATUS_ROLLBACK": "أعاد المكتب فتح الأمر بينما كان التقني، دون اتصال، يتقدّم فيه. بقيت حالة المكتب.",
+      "CANCELLED_WORK": "أُلغي الأمر في المكتب بينما كان التقني يعمل عليه دون اتصال. بقي الأمر ملغى.",
+      "LATE_ADDITION": "سُجّل هذا العنصر واحتُفظ به؛ أنت تقرّر إن كان يُحتسب للأمر."
+    },
+    "subjects": {
+      "status": "حالة الأمر",
+      "task": "خطوة من الإجراء"
+    },
+    "fields": {
+      "symptomCodeId": "رمز العَرَض",
+      "causeCodeId": "رمز السبب",
+      "remedyCodeId": "رمز العلاج",
+      "actionReport": "العمل المنجز",
+      "checked": "خانة التأشير",
+      "measuredValue": "القياس",
+      "comment": "التعليق",
+      "unknown": "حقل"
+    },
+    "taskField": "الخطوة « {{label}} » : {{field}}",
+    "entities": {
+      "LABOR": "الوقت المستغرق",
+      "ATTACHMENT": "صورة",
+      "STOCK_MOVEMENT": "حركة قطعة"
+    },
+    "values": {
+      "base": "القيمة التي قرأها الهاتف",
+      "mobile": "إدخال التقني",
+      "server": "قيمة المكتب",
+      "current": "القيمة الحالية"
+    },
+    "currentChanged": "تغيّرت القيمة مرة أخرى منذ التعارض: هذه هي التي يحتفظ بها « الإبقاء على نسخة المكتب ».",
+    "checked": "مؤشَّرة",
+    "unchecked": "غير مؤشَّرة",
+    "outOfRange": "خارج الحدود",
+    "closedWarning": "أمر مُقفل: تطبيق إدخال التقني يعدّل تقرير أمر مُقفل. القرار مسجَّل.",
+    "lateUpdateHint": "الأمر منتهٍ أو ملغى: وصل الإدخال متأخرًا.",
+    "office": "قرار المكتب",
+    "officeCancelled": "ألغى المكتب الأمر.",
+    "officeRollback": "أعاد المكتب فتح الأمر أو أرجعه.",
+    "statusAtConflict": "الحالة وقت التعارض:",
+    "seeHistory": "عرض سجل الأمر",
+    "technicianWork": "عمل {{name}}",
+    "technicianTarget": "الانتقال المطلوب:",
+    "occurredAt": "أُدخل في {{date}}",
+    "restartedAt": "إعادة التشغيل: {{date}}",
+    "causes": {
+      "CLOSED": "أُضيف بعد إقفال الأمر.",
+      "CANCELLED": "أُضيف بعد إلغاء الأمر.",
+      "REMOVED": "أضافه {{name}} قبل سحبه من الأمر ({{date}})، ووصل بعد ذلك."
+    },
+    "laborRange": "من {{start}} إلى {{end}}",
+    "movement": {
+      "ISSUE": "إخراج",
+      "RETURN": "إرجاع"
+    },
+    "discarded": "سُحب من الأمر (الإبقاء على نسخة المكتب).",
+    "openParts": "فتح تبويب القطع للأمر",
+    "comment": "تعليق",
+    "commentHint": "اختياري. يُسجَّل مع القرار.",
+    "commentRequiredHint": "إلزامي لتطبيق إدخال التقني: يدخل في سجل الأمر.",
+    "resolutions": {
+      "KEEP_SERVER": "الإبقاء على نسخة المكتب",
+      "TAKE_MOBILE": "تطبيق إدخال التقني"
+    },
+    "resolutionsShort": {
+      "KEEP_SERVER": "نسخة المكتب",
+      "TAKE_MOBILE": "إدخال مطبَّق"
+    },
+    "effects": {
+      "field": {
+        "keep": "لا تتغيّر أي بيانات: تبقى القيمة الحالية.",
+        "take": "يحلّ إدخال التقني محلّ القيمة الحالية."
+      },
+      "lateUpdate": {
+        "takeClosed": "يحلّ إدخال التقني محلّ القيمة في تقرير الأمر المُقفل (قرار مسجَّل)."
+      },
+      "rollback": {
+        "keep": "لا تتغيّر حالة الأمر الحالية.",
+        "take": "يُعاد تنفيذ انتقال التقني وفق القواعد المعتادة (التقرير، الوقت، إعادة التشغيل)."
+      },
+      "cancelled": {
+        "keep": "يبقى الأمر ملغى. تبقى الإضافات المرتبطة للحسم واحدة واحدة.",
+        "take": "يُعاد تفعيل الأمر ثم يُعاد تنفيذ انتقال التقني. لا تُعاد حجوزات القطع المحرَّرة.",
+        "linked_zero": "",
+        "linked_one": "ويحتفظ أيضًا بإضافة مرتبطة واحدة.",
+        "linked_two": "ويحتفظ أيضًا بالإضافتين المرتبطتين.",
+        "linked_few": "ويحتفظ أيضًا بالإضافات المرتبطة الـ{{count}}.",
+        "linked_many": "ويحتفظ أيضًا بالإضافات المرتبطة الـ{{count}}.",
+        "linked_other": "ويحتفظ أيضًا بالإضافات المرتبطة الـ{{count}}."
+      },
+      "addition": {
+        "keep": "يُسحب العنصر من الأمر (حذف منطقي، يبقى في السجل).",
+        "take": "يُحتفظ بالعنصر ويُحتسب للأمر.",
+        "keepMovement": "تُحفظ حركة المخزون (لا يُصحَّح المخزون إلا بحركة): قم بإرجاع إلى المخزن من تبويب القطع.",
+        "takeMovement": "تُحفظ الحركة وتُحتسب للأمر."
+      }
+    },
+    "resolved": "تم تسجيل القرار",
+    "resolvedBy": "{{resolution}} — {{name}}، في {{date}}",
+    "emptyValue": "(فارغ)"
   }
 }

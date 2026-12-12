@@ -6,6 +6,7 @@ import {
   Factory,
   LayoutDashboard,
   ListChecks,
+  RefreshCwOff,
   Siren,
   Lock,
   Package,
@@ -57,6 +58,7 @@ export const NAVIGATION: NavSection[] = [
       { to: '/planning', labelKey: 'nav.planning', icon: CalendarRange, anyOf: ['WORK_ORDER_READ_ALL'] },
       { to: '/preventive', labelKey: 'nav.preventive', icon: CalendarClock, anyOf: ['PREVENTIVE_READ'] },
       { to: '/alerts', labelKey: 'nav.alerts', icon: Siren, anyOf: ['WORK_REQUEST_READ_ALL'] },
+      { to: '/sync-conflicts', labelKey: 'nav.syncConflicts', icon: RefreshCwOff, anyOf: ['WORK_ORDER_VALIDATE'] },
       {
         to: '/kpi',
         labelKey: 'nav.kpi',

@@ -49,7 +49,8 @@
     "parts": "Pièces détachées",
     "receipts": "Réceptions",
     "purchaseRequests": "Demandes d'achat",
-    "stockAlerts": "Alertes de stock"
+    "stockAlerts": "Alertes de stock",
+    "syncConflicts": "Conflits de synchro"
   },
   "roles": {
     "ADMIN": "Administrateur",
@@ -221,7 +222,9 @@
     "INSUFFICIENT_RESERVATION": "L'OT source ne réserve pas assez de cette pièce.",
     "PURCHASE_REQUEST_ALREADY_OPEN": "Une demande d'achat est déjà ouverte pour cette pièce.",
     "INVALID_PURCHASE_REQUEST_TRANSITION": "Cette action n'est pas possible dans l'état actuel de la demande d'achat.",
-    "SERVER_UNAVAILABLE": "Le serveur redémarre ou est momentanément indisponible. Réessayez dans quelques secondes."
+    "SERVER_UNAVAILABLE": "Le serveur redémarre ou est momentanément indisponible. Réessayez dans quelques secondes.",
+    "CONFLICT_ALREADY_RESOLVED": "Ce conflit a déjà été tranché. La liste a été rechargée.",
+    "CONFLICT_NOT_RESOLVABLE": "Cette décision n'est plus possible dans l'état actuel de l'OT."
   },
   "language": {
     "label": "Langue",
@@ -488,7 +491,8 @@
       "ALERT_RAISED": "Alerte {{equipmentCode}} : {{meterName}} à {{value}} {{unit}} (seuil {{threshold}})",
       "STOCK_BELOW_MINIMUM": "{{partReference}} sous le seuil : {{quantityAvailable}} {{unit}} disponibles (seuil {{minStock}})",
       "WORK_ORDER_RESERVATION_TRANSFERRED": "{{number}} : {{quantity}} × {{partReference}} transférés vers {{toNumber}} ({{reason}})",
-      "STOCK_DISCREPANCY": "Écart de stock : sortie hors ligne de {{requested}} {{unit}} × {{partReference}} refusée sur {{workOrderNumber}} ({{quantityAvailable}} disponibles). À régulariser par inventaire."
+      "STOCK_DISCREPANCY": "Écart de stock : sortie hors ligne de {{requested}} {{unit}} × {{partReference}} refusée sur {{workOrderNumber}} ({{quantityAvailable}} disponibles). À régulariser par inventaire.",
+      "SYNC_CONFLICT": "{{number}} : conflit de synchronisation sur {{equipmentCode}}"
     }
   },
   "portal": {
@@ -1379,5 +1383,143 @@
       "cancelConfirm": "Annuler {{number}} ? Elle ne pourra plus être envoyée ni reçue.",
       "cancelled": "{{number}} annulée"
     }
+  },
+  "syncConflicts": {
+    "title": "Conflits de synchronisation",
+    "subtitle": "Saisies hors ligne des techniciens que la fusion automatique n'a pas pu appliquer. Chaque décision est tracée.",
+    "badge_one": "Conflits de synchronisation ({{count}} ouvert)",
+    "badge_other": "Conflits de synchronisation ({{count}} ouverts)",
+    "banner_one": "{{count}} conflit de synchronisation ouvert sur cet OT.",
+    "banner_other": "{{count}} conflits de synchronisation ouverts sur cet OT.",
+    "bannerLink": "Voir les conflits",
+    "columns": {
+      "date": "Date",
+      "workOrder": "OT",
+      "equipment": "Équipement",
+      "technician": "Technicien",
+      "kind": "Nature",
+      "subject": "Objet",
+      "status": "État"
+    },
+    "filters": {
+      "OPEN": "Ouverts",
+      "RESOLVED": "Tranchés",
+      "ALL": "Tous"
+    },
+    "status": {
+      "OPEN": "Ouvert",
+      "RESOLVED": "Tranché"
+    },
+    "clearWorkOrder": "Tous les OT",
+    "empty": "Aucun conflit.",
+    "emptyOpen": "Aucun conflit à trancher.",
+    "decide": "Trancher",
+    "view": "Voir",
+    "kinds": {
+      "FIELD": "Champ modifié des deux côtés",
+      "LATE_UPDATE": "Modification tardive",
+      "STATUS_ROLLBACK": "Retour en arrière au bureau",
+      "CANCELLED_WORK": "OT annulé",
+      "LATE_ADDITION": "Ajout tardif"
+    },
+    "explain": {
+      "FIELD": "Le bureau et le technicien ont modifié ce champ différemment depuis la dernière synchronisation du téléphone. La valeur du bureau est restée en place.",
+      "LATE_UPDATE": "La modification du technicien est arrivée alors que l'OT n'était plus modifiable. Elle n'a pas été appliquée.",
+      "STATUS_ROLLBACK": "Le bureau est revenu en arrière (réouverture) pendant que le technicien, hors ligne, faisait avancer l'OT. Le statut du bureau est resté en place.",
+      "CANCELLED_WORK": "L'OT a été annulé au bureau pendant que le technicien y travaillait hors ligne. L'OT est resté annulé.",
+      "LATE_ADDITION": "Cet élément a été enregistré et conservé ; vous décidez s'il compte pour l'OT."
+    },
+    "subjects": {
+      "status": "Statut de l'OT",
+      "task": "Étape de gamme"
+    },
+    "fields": {
+      "symptomCodeId": "Code symptôme",
+      "causeCodeId": "Code cause",
+      "remedyCodeId": "Code remède",
+      "actionReport": "Action réalisée",
+      "checked": "Case cochée",
+      "measuredValue": "Mesure",
+      "comment": "Commentaire",
+      "unknown": "Champ"
+    },
+    "taskField": "Étape « {{label}} » : {{field}}",
+    "entities": {
+      "LABOR": "Temps passé",
+      "ATTACHMENT": "Photo",
+      "STOCK_MOVEMENT": "Mouvement de pièce"
+    },
+    "values": {
+      "base": "Valeur lue par le téléphone",
+      "mobile": "Saisie du technicien",
+      "server": "Valeur du bureau",
+      "current": "Valeur actuelle"
+    },
+    "currentChanged": "La valeur a encore changé depuis le conflit : c'est celle-ci que « Garder la version du bureau » conserve.",
+    "checked": "cochée",
+    "unchecked": "non cochée",
+    "outOfRange": "hors seuils",
+    "closedWarning": "OT clôturé : appliquer la saisie du technicien modifie le rapport d'un OT clôturé. La décision est tracée.",
+    "lateUpdateHint": "L'OT est terminé ou annulé : la saisie est arrivée après coup.",
+    "office": "Décision du bureau",
+    "officeCancelled": "Le bureau a annulé l'OT.",
+    "officeRollback": "Le bureau a rouvert ou fait reculer l'OT.",
+    "statusAtConflict": "Statut au moment du conflit :",
+    "seeHistory": "Voir l'historique de l'OT",
+    "technicianWork": "Travail de {{name}}",
+    "technicianTarget": "Passage demandé :",
+    "occurredAt": "Saisi le {{date}}",
+    "restartedAt": "Remise en marche : {{date}}",
+    "causes": {
+      "CLOSED": "Ajouté après la clôture de l'OT.",
+      "CANCELLED": "Ajouté après l'annulation de l'OT.",
+      "REMOVED": "Ajouté par {{name}} avant son retrait de l'OT ({{date}}), reçu après."
+    },
+    "laborRange": "Du {{start}} au {{end}}",
+    "movement": {
+      "ISSUE": "Sortie",
+      "RETURN": "Retour"
+    },
+    "discarded": "Retiré de l'OT (Garder la version du bureau).",
+    "openParts": "Ouvrir l'onglet Pièces de l'OT",
+    "comment": "Commentaire",
+    "commentHint": "Facultatif. Il est enregistré avec la décision.",
+    "commentRequiredHint": "Obligatoire pour appliquer la saisie du technicien : il entre dans l'historique de l'OT.",
+    "resolutions": {
+      "KEEP_SERVER": "Garder la version du bureau",
+      "TAKE_MOBILE": "Appliquer la saisie du technicien"
+    },
+    "resolutionsShort": {
+      "KEEP_SERVER": "Bureau gardé",
+      "TAKE_MOBILE": "Saisie appliquée"
+    },
+    "effects": {
+      "field": {
+        "keep": "Aucune donnée ne change : la valeur actuelle reste en place.",
+        "take": "La saisie du technicien remplace la valeur actuelle."
+      },
+      "lateUpdate": {
+        "takeClosed": "La saisie du technicien remplace la valeur dans le rapport de l'OT clôturé (décision tracée)."
+      },
+      "rollback": {
+        "keep": "Le statut actuel de l'OT ne change pas.",
+        "take": "La transition du technicien est rejouée, avec les règles habituelles (rapport, temps, remise en marche)."
+      },
+      "cancelled": {
+        "keep": "L'OT reste annulé. Les ajouts liés restent à trancher un par un.",
+        "take": "L'OT est réactivé puis la transition du technicien est rejouée. Les réservations de pièces libérées ne sont pas recréées.",
+        "linked_one": "Conserve aussi {{count}} ajout lié.",
+        "linked_other": "Conserve aussi les {{count}} ajouts liés."
+      },
+      "addition": {
+        "keep": "L'élément est retiré de l'OT (suppression logique, il reste dans l'historique).",
+        "take": "L'élément est conservé et compte pour l'OT.",
+        "keepMovement": "Le mouvement de stock est conservé (le stock ne se corrige que par mouvement) : faites un retour en magasin depuis l'onglet Pièces.",
+        "takeMovement": "Le mouvement est conservé et compte pour l'OT."
+      }
+    },
+    "resolved": "Décision enregistrée",
+    "resolvedBy": "{{resolution}} — {{name}}, le {{date}}",
+    "emptyValue": "(vide)"
   }
 }
