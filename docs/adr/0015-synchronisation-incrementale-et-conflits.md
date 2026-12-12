@@ -82,6 +82,11 @@ La phase 7 est découpée en 7a (API, cette ADR) et 7b (mobile et page web des c
 
 - Temps, photos et pièces sont en ajout seul et idempotents par `id` client.
 - Un ajout venant du mobile (`X-Client: mobile`) sur un OT déjà clôturé ou annulé est **enregistré** et signalé par un conflit `LATE_ADDITION`. « Garder le bureau » le retire par suppression logique ; « appliquer le mobile » le garde.
+- **Technicien retiré de l'OT (7b)** :
+  - ses ajouts venant du mobile (temps, photos, sorties et retours de pièces) sont acceptés comme `LATE_ADDITION` (valeur serveur `REMOVED_FROM_WORK_ORDER`), **seulement si** leur `occurredAt` (heure de la saisie, corrigée de l'écart d'horloge) est antérieur au retrait, c'est-à-dire au `changed_at` de la trace `WORK_ORDER_ASSIGNMENT` ;
+  - un ajout daté après le retrait, ou sans heure, reste un 404 : le téléphone l'affiche « retiré de cet OT » ;
+  - un temps sans `occurredAt` prend sa fin (`finishedAt`) comme heure ;
+  - « Garder le bureau » sur une pièce sortie ne l'efface pas : la sortie est un fait physique et le stock suit les mouvements (ADR 0013). Un retour en magasin la corrige si la pièce n'a pas servi.
 
 ### 7. Table `sync_conflicts` et décision du responsable
 
@@ -95,19 +100,36 @@ La phase 7 est découpée en 7a (API, cette ADR) et 7b (mobile et page web des c
 - `GET /api/sync-conflicts`, `GET /api/sync-conflicts/{id}` et `POST /api/sync-conflicts/{id}/resolve` (`KEEP_SERVER` ou `TAKE_MOBILE`, avec `version`) sont réservés à `WORK_ORDER_VALIDATE`, et filtrés sur le site du responsable (404 en dehors). Aucune nouvelle permission.
 - « Appliquer le mobile » repasse par les règles métier. Une précondition non remplie (rapport incomplet…) refuse la décision, et le conflit reste ouvert. Un conflit déjà tranché renvoie 409 `CONFLICT_ALREADY_RESOLVED`.
 
+### 8. Côté mobile (7b)
+
+- **Base gelée à la saisie** :
+  - la transition envoie `baseVersion` = `pending_operations.base_version`, la version lue au moment de la saisie. Elle n'est jamais relue après un téléchargement ou un rejeu. Une version locale avancée par un téléchargement intermédiaire (OT rouvert au bureau entre-temps) ne masque donc pas le retour en arrière ;
+  - le rapport et les étapes de gamme portent `payload.base` : les valeurs de la ligne locale lues **avant** l'écriture, dans la même transaction SQLite que l'opération. Après une saisie précédente non encore envoyée, la base est la valeur de cette saisie : la file part dans l'ordre, le serveur l'aura reçue juste avant.
+- **Groupe d'envoi ≠ groupe de blocage** :
+  - `pending_operations.send_group` (`work-order:<id>` pour toutes les opérations d'un OT, sorties et retours de pièces compris) fixe l'**ordre** : une à une, dans l'ordre de saisie ;
+  - `group_id` (`part:<id>` pour une pièce) fixe l'**isolation des refus** : une sortie refusée bloque les suivantes de sa pièce, jamais le rapport ni Terminé ;
+  - jusqu'à 4 groupes d'envoi (des OT différents) partent en parallèle (ENF-12). Une erreur réseau ou une session expirée arrête tous les groupes après leur requête en cours.
+- **Téléchargement** :
+  - `Downloader` lit `/sync/changes` et écrit le curseur **en dernier**, pour qu'un téléchargement interrompu reparte du curseur précédent ;
+  - un 410 ou un curseur invalide relance un téléchargement complet, sans toucher à la file ;
+  - un OT clôturé, annulé ou retiré est supprimé du téléphone, sauf s'il a encore des opérations dans la file. Retiré, il garde alors le bandeau « retiré de cet OT » (`work_orders.removed_at`) jusqu'à ce que la file soit vide pour lui ;
+  - un changement de technicien sur le téléphone efface le curseur.
+- **Conflits** :
+  - l'en-tête `X-Sync-Conflict` enregistre le conflit dans la table locale `sync_conflicts`, et l'opération quitte la file (2xx) ;
+  - le flux complète la nature du conflit et sa décision ;
+  - la fiche OT affiche le nombre de conflits ouverts.
+- **Base locale v2** : schémas figés dans `mobile/drift_schemas/` et migration testée (`test/drift/`). La CI vérifie que les schémas sont à jour.
+
 ## Conséquences
 
 - Aucun endpoint d'écriture nouveau pour le mobile : la même validation, le même audit et les mêmes notifications s'appliquent en ligne et hors ligne.
 - Le serveur ne fait jamais confiance à une quantité de stock venue du téléphone : le stock reste recalculé à partir des mouvements (ADR 0013).
 - Un trigger par table synchronisée et une table de traces purgée à 30 jours. Le coût en écriture est négligeable (un horodatage, un index).
-- **7b (mobile)** :
-  - envoyer `baseVersion` et `base` **capturés à la mise en file**, et non relus après un rejeu ;
-  - appliquer `removedWorkOrders` ;
-  - traiter 410 par un téléchargement complet qui conserve la file ;
-  - afficher les conflits ;
-  - envoyer les groupes en parallèle (≤ 4, ENF-12).
-- **7b (web)** : page des conflits et badge `SYNC_CONFLICT`.
+- **7b (mobile)** : livré, voir §8.
+- **7b (web)**, à venir : page des conflits et badge `SYNC_CONFLICT`.
 - Tests :
+  - mobile : `sync_replay_test` (même OT envoyé dans l'ordre avec la parallélisation active, sortie refusée isolée, ENF-12 sur 10 OT, base gelée, en-tête de conflit, 404 après retrait), `downloader_test` (incrémental, 410, OT retiré gardé puis supprimé, conflits), test de migration v1 → v2, `test/e2e/sync_stack_test.dart` contre la vraie pile (`E2E_API_URL`, hors CI) ;
+  - `RemovedTechnicianIT` : ajouts avant le retrait acceptés, ajouts après refusés ;
   - `ConflictResolverTest`, `ChangeCursorTest` (unitaires) ;
   - `SyncChangesIT` : complet puis incrémental, technicien retiré, lien supprimé, transaction longue, 410 et purge ;
   - `ConflictMergeIT` : champ, cas A, annulation, dépassé, `occurredAt`, périmètre du responsable ;
