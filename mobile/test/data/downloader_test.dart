@@ -25,11 +25,39 @@ Map<String, dynamic> summary(String id, String number, {String status = 'IN_PROG
   'allowedTransitions': ['WAITING_PARTS', 'DONE'],
 };
 
+const _equipmentTrn = {'id': 'e-trn', 'code': 'CAS-TRN-03', 'name': 'Tour bi-broche', 'status': 'DOWN', 'criticality': 'B', 'qrToken': 'QrTokenTRN03xyz', 'version': 2};
+const _equipmentPrs = {'id': 'e-prs', 'code': 'CAS-PRS-02', 'name': 'Presse', 'status': 'RUNNING', 'qrToken': 'QrTokenPRS02xyz', 'version': 1};
+
+/// Réponse de `GET /api/sync/changes` (ADR 0015).
+Map<String, dynamic> feed({
+  required String cursor,
+  bool full = false,
+  List<Map<String, dynamic>> workOrders = const [],
+  List<String> removedWorkOrders = const [],
+  List<Map<String, dynamic>> equipment = const [],
+  List<String> equipmentDetails = const [],
+  List<Map<String, dynamic>> failureCodes = const [],
+  List<Map<String, dynamic>> conflicts = const [],
+}) => {
+  'cursor': cursor,
+  'full': full,
+  'workOrders': workOrders,
+  'removedWorkOrders': removedWorkOrders,
+  'equipment': equipment,
+  'removedEquipment': <String>[],
+  'equipmentDetails': equipmentDetails,
+  'failureCodes': failureCodes,
+  'removedFailureCodes': <String>[],
+  'conflicts': conflicts,
+};
+
 void main() {
   late AppDatabase db;
   late PendingOperationQueue queue;
   late TestClient client;
   late Downloader downloader;
+  /// Flux incrémental renvoyé quand le téléphone présente un curseur.
+  late Map<String, dynamic> Function(String cursor) incremental;
 
   setUp(() async {
     db = memoryDatabase();
@@ -40,17 +68,18 @@ void main() {
     final api = client.fake;
     api.on('GET', '/auth/me', (_) => FakeResponse.ok(meJson()));
     api.on('GET', '/meta/work-order-transitions', (_) => FakeResponse.problem(404, 'RESOURCE_NOT_FOUND'));
-    api.on('GET', '/failure-codes', (_) => FakeResponse.ok([
-      {'id': 'fc1', 'type': 'SYMPTOM', 'code': 'VIB', 'labelFr': 'Vibrations', 'labelAr': 'اهتزازات'},
-    ]));
-    api.on('GET', '/equipment', (r) => FakeResponse.ok({
-      'content': [
-        {'id': 'e-trn', 'code': 'CAS-TRN-03', 'name': 'Tour bi-broche', 'status': 'DOWN', 'criticality': 'B', 'qrToken': 'QrTokenTRN03xyz', 'version': 2},
-        {'id': 'e-prs', 'code': 'CAS-PRS-02', 'name': 'Presse', 'status': 'RUNNING', 'qrToken': 'QrTokenPRS02xyz', 'version': 1},
-      ],
-      'totalPages': 1,
-    }));
-    api.on('GET', '/work-orders', (_) => FakeResponse.ok({'content': [summary('wo1', 'OT-2026-000101')], 'totalPages': 1}));
+    incremental = (cursor) => feed(cursor: 'v1.2');
+    api.on('GET', '/sync/changes', (r) {
+      final cursor = r.query['cursor'] as String?;
+      if (cursor != null) return FakeResponse.ok(incremental(cursor));
+      return FakeResponse.ok(feed(
+        cursor: 'v1.1',
+        full: true,
+        workOrders: [{'id': 'wo1', 'status': 'IN_PROGRESS', 'version': 4}],
+        equipment: [_equipmentTrn, _equipmentPrs],
+        failureCodes: [{'id': 'fc1', 'type': 'SYMPTOM', 'code': 'VIB', 'labelFr': 'Vibrations', 'labelAr': 'اهتزازات'}],
+      ));
+    });
     api.on('GET', '/work-orders/wo1', (_) => FakeResponse.ok({
       'summary': summary('wo1', 'OT-2026-000101'),
       'description': 'Bruit anormal',
@@ -103,7 +132,7 @@ void main() {
         throwsA(isA<EquipmentNotFound>().having((e) => e.offline, 'offline', isTrue)));
   });
 
-  test('a work order with pending local changes is not overwritten; a vanished one is removed only without pending changes',
+  test('a work order with pending local changes is not overwritten; a removed one is deleted only without pending changes',
       () async {
     await downloader.pull();
     await (db.update(db.workOrders)..where((t) => t.id.equals('wo1')))
@@ -113,6 +142,8 @@ void main() {
     await db.into(db.workOrders).insert(WorkOrdersCompanion.insert(
       id: 'wo-old', number: 'OT-2026-000001', title: 'Ancien', type: 'CORRECTIVE', priority: 'LOW',
       status: 'PLANNED', equipmentId: 'e-prs', equipmentCode: 'CAS-PRS-02', equipmentName: 'Presse'));
+    incremental = (_) => feed(cursor: 'v1.2', workOrders: [{'id': 'wo1', 'status': 'IN_PROGRESS', 'version': 5}],
+        removedWorkOrders: ['wo-old']);
 
     await downloader.pull();
 
@@ -137,5 +168,75 @@ void main() {
     client.fake.on('GET', '/meta/work-order-transitions', (_) => FakeResponse.ok({'contractVersion': 1, 'transitions': []}));
     await downloader.pull();
     expect(jsonDecode((await db.readState(SyncKeys.transitionsContract))!)['contractVersion'], 1);
+  });
+
+  group('incremental feed (ADR 0015)', () {
+    test('the second download sends the cursor and rereads only what changed', () async {
+      await downloader.pull();
+      expect(await db.readState(SyncKeys.changesCursor), 'v1.1');
+      incremental = (_) => feed(cursor: 'v1.2');
+
+      await downloader.pull();
+
+      final calls = client.fake.calls('GET', '/sync/changes');
+      expect(calls.last.query['cursor'], 'v1.1');
+      expect(client.fake.calls('GET', '/work-orders/wo1'), hasLength(1), reason: 'nothing changed: no detail read');
+      expect(await db.readState(SyncKeys.changesCursor), 'v1.2');
+      expect((await db.select(db.workOrders).get()).single.id, 'wo1', reason: 'an incremental feed removes nothing');
+    });
+
+    test('a cursor older than 30 days (410) restarts a full download and keeps the queue', () async {
+      await downloader.pull();
+      await queue.enqueue(type: 'LABOR_ADD', entityType: 'Labor', entityId: 'l9',
+          groupId: OperationGroup.workOrder('wo1'), payload: {'workOrderId': 'wo1'});
+      client.fake.on('GET', '/sync/changes', (r) => r.query['cursor'] == null
+          ? FakeResponse.ok(feed(cursor: 'v1.3', full: true, workOrders: [{'id': 'wo1', 'status': 'IN_PROGRESS', 'version': 4}]))
+          : FakeResponse.problem(410, 'SYNC_CURSOR_EXPIRED'));
+
+      await downloader.pull();
+
+      expect(client.fake.calls('GET', '/sync/changes').last.query['cursor'], isNull);
+      expect(await db.readState(SyncKeys.changesCursor), 'v1.3');
+      expect(await queue.count(), 1, reason: 'a 410 never empties the queue');
+    });
+
+    test('a technician removed from a work order: kept with the banner while operations wait, deleted after', () async {
+      await downloader.pull();
+      await queue.enqueue(type: 'LABOR_ADD', entityType: 'Labor', entityId: 'l9',
+          groupId: OperationGroup.workOrder('wo1'), payload: {'workOrderId': 'wo1'});
+      final op = (await queue.ordered()).single;
+      await queue.markFailed(op, code: 'RESOURCE_NOT_FOUND');
+      incremental = (_) => feed(cursor: 'v1.2', removedWorkOrders: ['wo1']);
+
+      await downloader.pull();
+
+      final wo = await db.select(db.workOrders).getSingle();
+      expect(wo.removedAt, isNotNull, reason: 'pending inputs: the work order stays, with the banner');
+      expect((await queue.ordered()).single.lastErrorCode, removedFromWorkOrder);
+
+      await queue.complete(op.seq); // envoyé (avant le retrait) ou abandonné : la file est vide pour cet OT
+      incremental = (_) => feed(cursor: 'v1.3');
+      await downloader.pull();
+      expect(await db.select(db.workOrders).get(), isEmpty);
+    });
+
+    test('a closed work order leaves the phone; conflicts are stored for the banner', () async {
+      await downloader.pull();
+      incremental = (_) => feed(cursor: 'v1.2', workOrders: [{'id': 'wo1', 'status': 'CLOSED', 'version': 9}],
+          conflicts: [{'id': 'c1', 'workOrderId': 'wo1', 'kind': 'FIELD', 'field': 'actionReport', 'status': 'OPEN'}]);
+
+      await downloader.pull();
+
+      expect(await db.select(db.workOrders).get(), isEmpty);
+      expect(await db.select(db.syncConflicts).get(), isEmpty, reason: 'removed with its work order');
+
+      // Conflit d'un OT encore ouvert : gardé pour le bandeau.
+      client.fake.on('GET', '/sync/changes', (_) => FakeResponse.ok(feed(cursor: 'v1.4', full: true,
+          workOrders: [{'id': 'wo1', 'status': 'IN_PROGRESS', 'version': 10}],
+          conflicts: [{'id': 'c2', 'workOrderId': 'wo1', 'kind': 'STATUS_ROLLBACK', 'status': 'OPEN'}])));
+      await db.writeState(SyncKeys.changesCursor, null);
+      await downloader.pull();
+      expect((await db.select(db.syncConflicts).getSingle()).kind, 'STATUS_ROLLBACK');
+    });
   });
 }
