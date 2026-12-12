@@ -11,22 +11,51 @@ import 'json.dart';
 /// Statuts d'OT téléchargés : ouverts, plus Terminé (en attente de clôture par le responsable).
 const downloadedStatuses = 'NEW,PLANNED,IN_PROGRESS,WAITING_PARTS,DONE';
 
-/// Téléchargement complet du périmètre du technicien (phase 6, ADR 0014 §3). Un objet qui a des
-/// opérations en attente garde ses valeurs locales. La phase 7 le remplacera par un flux incrémental.
+/// Téléchargement du périmètre du technicien par le flux `GET /api/sync/changes` (ADR 0015) : complet au
+/// premier appel (ou après un 410), puis seulement ce qui a changé depuis le curseur. Un objet qui a des
+/// opérations en attente garde ses valeurs locales ; aucun chemin ne touche à la file.
 class Downloader {
-  Downloader(this._api, this._db, this._queue);
+  Downloader(this._api, this._db, this._queue, {DateTime Function()? now}) : _now = now ?? DateTime.now;
 
   final ApiClient _api;
   final AppDatabase _db;
   final PendingOperationQueue _queue;
+  final DateTime Function() _now;
 
   Future<void> pull() async {
-    final me = await _profile();
+    await _profile();
     await _transitions();
-    await _failureCodes();
-    await _equipment(me.siteId);
-    final equipmentIds = await _workOrders();
-    await forEachLimited(equipmentIds, 4, equipmentDetails);
+    final feed = await _changes();
+    final full = feed['full'] == true;
+    await _failureCodes(feed, full);
+    await _equipment(feed);
+    final fetchedEquipment = await _workOrders(feed, full);
+    await _conflicts(feed, full);
+    final details = <String>{...fetchedEquipment};
+    if (!full) {
+      // Dossiers machines signalés modifiés, s'ils sont gardés sur le téléphone.
+      final kept = await (_db.select(_db.equipmentItems)..where((t) => t.detailsSyncedAt.isNotNull())).get();
+      final keptIds = kept.map((e) => e.id).toSet();
+      details.addAll(asStrings(feed['equipmentDetails']).where(keptIds.contains));
+    }
+    await forEachLimited(details.toList(), 4, equipmentDetails);
+    // Curseur écrit en dernier : un téléchargement interrompu repart du curseur précédent.
+    await _db.writeState(SyncKeys.changesCursor, feed['cursor'] as String?);
+  }
+
+  /// Flux de changements. Curseur trop ancien (410) ou illisible (400) : téléchargement complet, sans
+  /// toucher à la file d'opérations (règle de la phase 7).
+  Future<Map<String, dynamic>> _changes() async {
+    final cursor = await _db.readState(SyncKeys.changesCursor);
+    if (cursor != null) {
+      try {
+        return await _api.get<Map<String, dynamic>>('/sync/changes', query: {'cursor': cursor});
+      } on ApiError catch (e) {
+        if (e.status != 410 && e.code != 'SYNC_CURSOR_INVALID') rethrow;
+        await _db.writeState(SyncKeys.changesCursor, null);
+      }
+    }
+    return _api.get<Map<String, dynamic>>('/sync/changes');
   }
 
   Future<LocalUser> _profile() async {
@@ -46,71 +75,100 @@ class Downloader {
     }
   }
 
-  Future<void> _failureCodes() async {
-    final codes = asList(await _api.get<List<dynamic>>('/failure-codes'));
+  Future<void> _failureCodes(Map<String, dynamic> feed, bool full) async {
+    final codes = asList(feed['failureCodes']);
     await _db.transaction(() async {
-      await _db.delete(_db.failureCodes).go();
-      await _db.batch((b) => b.insertAll(_db.failureCodes, codes.map((c) => FailureCodesCompanion.insert(
-            id: c['id'] as String,
-            type: c['type'] as String,
-            code: c['code'] as String,
-            labelFr: c['labelFr'] as String,
-            labelAr: Value(c['labelAr'] as String?),
-            equipmentFamily: Value(c['equipmentFamily'] as String?),
-          ))));
+      if (full) await _db.delete(_db.failureCodes).go();
+      final removed = asStrings(feed['removedFailureCodes']);
+      if (removed.isNotEmpty) await (_db.delete(_db.failureCodes)..where((t) => t.id.isIn(removed))).go();
+      for (final c in codes) {
+        await _db.into(_db.failureCodes).insertOnConflictUpdate(FailureCodesCompanion.insert(
+          id: c['id'] as String,
+          type: c['type'] as String,
+          code: c['code'] as String,
+          labelFr: c['labelFr'] as String,
+          labelAr: Value(c['labelAr'] as String?),
+          equipmentFamily: Value(c['equipmentFamily'] as String?),
+        ));
+      }
     });
   }
 
-  /// Tous les équipements du site, avec leur jeton de QR (scan hors ligne, ENF-11).
-  Future<void> _equipment(String? siteId) async {
-    var page = 0;
-    var totalPages = 1;
-    while (page < totalPages) {
-      final data = await _api.get<Map<String, dynamic>>('/equipment', query: {
-        'page': page,
-        'size': 100,
-        'sort': 'code,asc',
-        'siteId': ?siteId,
-      });
-      totalPages = (data['totalPages'] as num?)?.toInt() ?? 1;
-      final items = asList(data['content']);
-      await _db.batch((b) {
-        for (final e in items) {
-          b.insert(_db.equipmentItems, equipmentCompanion(e), onConflict: DoUpdate((_) => equipmentCompanion(e)));
-        }
-      });
-      page++;
-    }
+  /// Équipements du site, avec leur jeton de QR (scan hors ligne, ENF-11).
+  Future<void> _equipment(Map<String, dynamic> feed) async {
+    final items = asList(feed['equipment']);
+    final removed = asStrings(feed['removedEquipment']);
+    await _db.batch((b) {
+      for (final e in items) {
+        b.insert(_db.equipmentItems, equipmentCompanion(e), onConflict: DoUpdate((_) => equipmentCompanion(e)));
+      }
+      if (removed.isNotEmpty) b.deleteWhere(_db.equipmentItems, (t) => t.id.isIn(removed));
+    });
   }
 
-  /// Mes OT (l'API ne renvoie que ceux du technicien) ; renvoie les machines concernées.
-  Future<Set<String>> _workOrders() async {
-    final data = await _api.get<Map<String, dynamic>>('/work-orders', query: {
-      'status': downloadedStatuses,
-      'size': 100,
-      'sort': 'plannedStart,asc',
-    });
-    final summaries = asList(data['content']);
+  /// OT du flux : relus s'ils sont ouverts, retirés sinon. Un OT qui a encore des opérations dans la file
+  /// n'est jamais supprimé : retiré du technicien, il reste avec le bandeau « retiré de cet OT ».
+  /// Renvoie les machines des OT relus (dossiers à rafraîchir).
+  Future<Set<String>> _workOrders(Map<String, dynamic> feed, bool full) async {
+    final open = downloadedStatuses.split(',').toSet();
     final pendingGroups = await _queue.pendingGroups();
-    final serverIds = <String>{};
-    final equipmentIds = <String>{};
+    final withOperations = await _queue.workOrdersWithOperations();
     final toFetch = <String>[];
-    for (final s in summaries) {
-      final id = s['id'] as String;
-      serverIds.add(id);
-      final equipmentId = idOf(s['equipment']);
-      if (equipmentId != null) equipmentIds.add(equipmentId);
-      if (!pendingGroups.contains(OperationGroup.workOrder(id))) toFetch.add(id);
-    }
-    await forEachLimited(toFetch, 4, _workOrderDetail);
-    // OT clôturés, annulés ou réaffectés depuis : retirés, sauf s'ils ont des saisies non envoyées.
-    final local = await _db.select(_db.workOrders).get();
-    for (final wo in local) {
-      if (!serverIds.contains(wo.id) && !pendingGroups.contains(OperationGroup.workOrder(wo.id))) {
-        await deleteWorkOrder(wo.id);
+    final gone = <String>{};
+    final feedIds = <String>{};
+    for (final change in asList(feed['workOrders'])) {
+      final id = change['id'] as String;
+      feedIds.add(id);
+      if (!open.contains(change['status'])) {
+        gone.add(id); // clôturé ou annulé
+      } else {
+        if (!pendingGroups.contains(OperationGroup.workOrder(id))) toFetch.add(id);
+        // De nouveau affecté (ou toujours) : plus « retiré », même s'il n'est pas relu.
+        await (_db.update(_db.workOrders)..where((t) => t.id.equals(id)))
+            .write(const WorkOrdersCompanion(removedAt: Value(null)));
       }
     }
-    return equipmentIds;
+    await forEachLimited(toFetch, 4, _workOrderDetail);
+    final now = _now().toUtc();
+    for (final id in asStrings(feed['removedWorkOrders'])) {
+      if (withOperations.contains(id)) {
+        await (_db.update(_db.workOrders)..where((t) => t.id.equals(id)))
+            .write(WorkOrdersCompanion(removedAt: Value(now)));
+        await _queue.markRemovedFromWorkOrder(id);
+      } else {
+        await deleteWorkOrder(id);
+      }
+    }
+    final local = await _db.select(_db.workOrders).get();
+    for (final wo in local) {
+      final stale = gone.contains(wo.id) || (full && !feedIds.contains(wo.id)) || wo.removedAt != null;
+      if (stale && !withOperations.contains(wo.id)) await deleteWorkOrder(wo.id);
+    }
+    final fetched = await (_db.select(_db.workOrders)..where((t) => t.id.isIn(toFetch))).get();
+    return fetched.map((w) => w.equipmentId).toSet();
+  }
+
+  /// Conflits du technicien : ouverts (bandeau sur l'OT) ou tranchés. Le flux complet ne renvoie que les
+  /// conflits ouverts : les autres sont oubliés.
+  Future<void> _conflicts(Map<String, dynamic> feed, bool full) async {
+    final conflicts = asList(feed['conflicts']);
+    await _db.transaction(() async {
+      if (full) await _db.delete(_db.syncConflicts).go();
+      // Seulement pour les OT encore sur le téléphone (un OT clôturé part avec ses conflits).
+      final local = (await _db.select(_db.workOrders).get()).map((w) => w.id).toSet();
+      for (final c in conflicts.where((c) => local.contains(c['workOrderId']))) {
+        await _db.into(_db.syncConflicts).insertOnConflictUpdate(SyncConflictsCompanion.insert(
+          id: c['id'] as String,
+          workOrderId: c['workOrderId'] as String,
+          taskId: Value(c['taskId'] as String?),
+          kind: Value(c['kind'] as String?),
+          field: Value(c['field'] as String?),
+          status: Value((c['status'] as String?) ?? 'OPEN'),
+          resolution: Value(c['resolution'] as String?),
+          seenAt: _now().toUtc(),
+        ));
+      }
+    });
   }
 
   Future<void> _workOrderDetail(String id) async {
@@ -261,6 +319,7 @@ class Downloader {
     await (_db.delete(_db.attachments)..where((t) => t.workOrderId.equals(id))).go();
     await (_db.delete(_db.workOrderPartLines)..where((t) => t.workOrderId.equals(id))).go();
     await (_db.delete(_db.stockMovements)..where((t) => t.workOrderId.equals(id) & t.pending.equals(false))).go();
+    await (_db.delete(_db.syncConflicts)..where((t) => t.workOrderId.equals(id))).go();
     await (_db.delete(_db.workOrders)..where((t) => t.id.equals(id))).go();
   });
 }
@@ -335,6 +394,8 @@ WorkOrdersCompanion workOrderCompanion(Map<String, dynamic> detail) {
     tasksDone: Value((tasks['done'] as num?)?.toInt() ?? 0),
     serverVersion: Value((s['version'] as num?)?.toInt()),
     serverUpdatedAt: Value(parseDate(s['updatedAt'])),
+    // De nouveau affecté : plus « retiré ».
+    removedAt: const Value(null),
   );
 }
 

@@ -1615,6 +1615,24 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'OT affectés'**
   String get pushChannelDefault;
+
+  /// No description provided for @removedFromWorkOrder.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous avez été retiré de cet OT. Vos saisies faites avant le retrait sont transmises au responsable ; les autres ne seront pas acceptées.'**
+  String get removedFromWorkOrder;
+
+  /// No description provided for @conflictPending.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Une saisie attend la décision du responsable (conflit de synchronisation).} other{{count} saisies attendent la décision du responsable (conflits de synchronisation).}}'**
+  String conflictPending(int count);
+
+  /// No description provided for @errorRemovedFromWorkOrder.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retiré de cet OT : saisie faite après le retrait, refusée par le serveur.'**
+  String get errorRemovedFromWorkOrder;
 }
 
 class _AppLocalizationsDelegate

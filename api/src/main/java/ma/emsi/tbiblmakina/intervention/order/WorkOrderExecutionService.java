@@ -11,6 +11,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
+import ma.emsi.tbiblmakina.intervention.order.WorkOrderAccess.AdditionAccess;
 import ma.emsi.tbiblmakina.attachment.Attachment;
 import ma.emsi.tbiblmakina.attachment.AttachmentKind;
 import ma.emsi.tbiblmakina.attachment.AttachmentRepository;
@@ -150,6 +151,10 @@ public class WorkOrderExecutionService {
         switch (entity) {
             case "LABOR" -> laborRepository.findById(entityId).ifPresent(l -> l.markDeleted(now));
             case "ATTACHMENT" -> attachmentRepository.findById(entityId).ifPresent(a -> a.markDeleted(now));
+            case "STOCK_MOVEMENT" -> {
+                // Une pièce sortie est un fait physique : le stock, recalculé à partir des mouvements, en tient
+                // déjà compte. « Garder le bureau » ne l'efface pas ; un retour en magasin la corrige au besoin.
+            }
             default -> throw ApiException.conflict(ErrorCodes.CONFLICT_NOT_RESOLVABLE, "Unknown addition " + entity);
         }
     }
@@ -205,17 +210,27 @@ public class WorkOrderExecutionService {
      */
     @Transactional
     public WorkOrderDetail addLabor(UUID id, LaborEntryRequest r) {
-        WorkOrder wo = executable(id);
+        AdditionAccess a = access.forAddition(id, r.occurredAt() != null ? r.occurredAt() : r.finishedAt());
+        WorkOrder wo = a.workOrder();
+        if (!a.removed()) {
+            workOrderService.requireExecute(wo);
+        }
         if (r.id() != null && laborRepository.existsById(r.id())) {
             return mapper.detail(wo);
         }
         UUID me = CurrentUser.requireId();
         UUID technician = r.technicianId() == null ? me : r.technicianId();
-        if (!technician.equals(me)) {
-            workOrderService.requireManage(wo);
+        if (a.removed()) {
+            if (!technician.equals(me)) {
+                throw ApiException.notFound("WorkOrder", id);
+            }
+        } else {
+            if (!technician.equals(me)) {
+                workOrderService.requireManage(wo);
+            }
+            requireAssignee(wo, technician);
         }
-        requireAssignee(wo, technician);
-        boolean late = lateMobileAddition(wo);
+        boolean late = a.removed() || lateMobileAddition(wo);
         if (!late) {
             requireStatus(wo, REPORTABLE, "Time can be recorded once the work has started");
         }
@@ -231,17 +246,36 @@ public class WorkOrderExecutionService {
         laborRepository.saveAndFlush(labor);
         if (late) {
             conflicts.record(wo, new Draft(null, labor.getId(), ConflictKind.LATE_ADDITION, null, null, null,
-                    wo.getStatus(), mapOf("entity", "LABOR", "id", labor.getId().toString(),
-                            "startedAt", r.startedAt().toString(), "finishedAt", r.finishedAt().toString())));
+                    lateReason(wo, a), mapOf("entity", "LABOR", "id", labor.getId().toString(),
+                            "startedAt", r.startedAt().toString(), "finishedAt", r.finishedAt().toString(),
+                            "removedAt", a.removed() ? a.removedAt().toString() : null)));
         }
         return mapper.detail(wo);
     }
+
+    /** Valeur « serveur » d'un ajout tardif : technicien retiré de l'OT, ou statut final de l'OT. */
+    static Object lateReason(WorkOrder wo, AdditionAccess a) {
+        return a.removed() ? REMOVED_FROM_WORK_ORDER : wo.getStatus();
+    }
+
+    /** Raison d'un ajout tardif fait par un technicien retiré de l'OT depuis (ADR 0015). */
+    public static final String REMOVED_FROM_WORK_ORDER = "REMOVED_FROM_WORK_ORDER";
 
     // ---- Photos, signature, preuve de consignation (EF-15, EI-07) ----
 
     @Transactional
     public Upload upload(UUID id, MultipartFile file, AttachmentKind kind, UUID clientId) {
-        WorkOrder wo = executable(id);
+        return upload(id, file, kind, clientId, null);
+    }
+
+    /** {@code occurredAt} : heure de la prise de vue sur le téléphone (technicien retiré depuis, ADR 0015). */
+    @Transactional
+    public Upload upload(UUID id, MultipartFile file, AttachmentKind kind, UUID clientId, Instant occurredAt) {
+        AdditionAccess a = access.forAddition(id, occurredAt);
+        WorkOrder wo = a.workOrder();
+        if (!a.removed()) {
+            workOrderService.requireExecute(wo);
+        }
         if (!WORK_ORDER_KINDS.contains(kind)) {
             throw ApiException.badRequest(ErrorCodes.VALIDATION_FAILED, "Allowed kinds: " + WORK_ORDER_KINDS);
         }
@@ -250,7 +284,7 @@ public class WorkOrderExecutionService {
         if (replayed.isPresent()) {
             return new Upload(AttachmentResponse.from(replayed.get()), true);
         }
-        boolean late = lateMobileAddition(wo);
+        boolean late = a.removed() || lateMobileAddition(wo);
         if (!late) {
             WorkOrderService.requireEditable(wo);
         }
@@ -259,8 +293,8 @@ public class WorkOrderExecutionService {
                 Map.of("attachment", attachment.getId(), "kind", kind));
         if (late) {
             conflicts.record(wo, new Draft(null, attachment.getId(), ConflictKind.LATE_ADDITION, null, null, null,
-                    wo.getStatus(), mapOf("entity", "ATTACHMENT", "id", attachment.getId().toString(),
-                            "kind", kind.name(), null, null)));
+                    lateReason(wo, a), mapOf("entity", "ATTACHMENT", "id", attachment.getId().toString(),
+                            "kind", kind.name(), "removedAt", a.removed() ? a.removedAt().toString() : null)));
         }
         return new Upload(AttachmentResponse.from(attachment), false);
     }

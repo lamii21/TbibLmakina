@@ -73,6 +73,7 @@ class _WorkOrderBody extends ConsumerWidget {
             ],
           ),
         ),
+        _SyncBanners(wo),
         Card(
           margin: const EdgeInsets.symmetric(horizontal: 12),
           child: ListTile(
@@ -115,4 +116,62 @@ class _WorkOrderBody extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// Bandeaux de synchronisation (ADR 0015) : technicien retiré de l'OT avec des saisies non envoyées, et
+/// conflits qui attendent la décision du responsable.
+class _SyncBanners extends ConsumerWidget {
+  const _SyncBanners(this.wo);
+
+  final WorkOrder wo;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final conflicts = ref.watch(openConflictsProvider(wo.id)).value ?? const [];
+    return Column(
+      children: [
+        if (wo.removedAt != null)
+          _Banner(
+            key: const Key('removed-banner'),
+            color: AppTheme.danger(context),
+            foreground: Colors.white,
+            icon: Icons.person_remove_outlined,
+            text: l10n.removedFromWorkOrder,
+          ),
+        if (conflicts.isNotEmpty)
+          _Banner(
+            key: const Key('conflict-banner'),
+            color: AppTheme.warning(context),
+            foreground: Colors.black,
+            icon: Icons.call_split,
+            text: l10n.conflictPending(conflicts.length),
+          ),
+      ],
+    );
+  }
+}
+
+class _Banner extends StatelessWidget {
+  const _Banner({super.key, required this.color, required this.foreground, required this.icon, required this.text});
+
+  final Color color;
+  final Color foreground;
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(8)),
+    child: Row(
+      children: [
+        Icon(icon, color: foreground, size: 28),
+        const SizedBox(width: 12),
+        Expanded(child: Text(text, style: TextStyle(color: foreground, fontWeight: FontWeight.w600))),
+      ],
+    ),
+  );
 }

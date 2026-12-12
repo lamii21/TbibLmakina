@@ -27,6 +27,10 @@ class OperationType {
 
 /// Groupes de blocage : une opération en échec bloque les suivantes de son groupe, pas les autres.
 /// Les sorties et retours de pièces ont un groupe par pièce : un refus de stock ne bloque jamais l'OT.
+///
+/// Groupes d'envoi (phase 7, ADR 0015) : distincts des groupes de blocage. Toutes les opérations d'un même
+/// OT, sorties et retours de pièces compris, partent dans l'ordre de saisie (`work-order:<id>`) ; seuls des
+/// groupes d'envoi différents (OT différents, compteurs, DI) partent en parallèle.
 class OperationGroup {
   OperationGroup._();
 
@@ -46,6 +50,24 @@ class OperationState {
   static const failed = 'FAILED';
 }
 
+/// Code local d'un envoi refusé (404) parce que le technicien a été retiré de l'OT depuis la saisie.
+const removedFromWorkOrder = 'REMOVED_FROM_WORK_ORDER';
+
+/// Groupe d'envoi effectif : [PendingOperation.sendGroup], ou le groupe de blocage (file de la phase 6).
+extension SendGroup on PendingOperation {
+  String get effectiveSendGroup => sendGroup ?? groupId;
+
+  /// OT concerné par l'opération (`workOrderId` du corps), null pour un relevé ou une DI.
+  String? get workOrderId {
+    try {
+      final payload = jsonDecode(this.payload);
+      return payload is Map ? payload['workOrderId'] as String? : null;
+    } on FormatException {
+      return null;
+    }
+  }
+}
+
 /// File locale des modifications à envoyer (EF-43). Une opération n'est retirée qu'après une réponse
 /// 2xx du serveur ; aucune autre voie ne la supprime (ni une erreur d'authentification, ni un redémarrage).
 class PendingOperationQueue {
@@ -62,6 +84,7 @@ class PendingOperationQueue {
     required String groupId,
     required Map<String, dynamic> payload,
     int? baseVersion,
+    String? sendGroup,
   }) async {
     final id = newId();
     await _db.into(_db.pendingOperations).insert(PendingOperationsCompanion.insert(
@@ -70,6 +93,7 @@ class PendingOperationQueue {
       entityType: entityType,
       entityId: entityId,
       groupId: groupId,
+      sendGroup: Value(sendGroup),
       baseVersion: Value(baseVersion),
       payload: jsonEncode(payload),
       createdAt: _now().toUtc(),
@@ -100,6 +124,24 @@ class PendingOperationQueue {
   Future<Set<String>> pendingGroups() async {
     final rows = await _db.select(_db.pendingOperations).get();
     return rows.map((r) => r.groupId).toSet();
+  }
+
+  /// OT qui ont encore des opérations dans la file (en attente ou en échec) : le téléchargement ne les
+  /// supprime pas, même retirés ou clôturés (aucune saisie perdue).
+  Future<Set<String>> workOrdersWithOperations() async {
+    final rows = await _db.select(_db.pendingOperations).get();
+    return {for (final r in rows) ?r.workOrderId};
+  }
+
+  /// Opérations refusées (404) d'un OT dont le technicien a été retiré : affichées « retiré de cet OT ».
+  Future<void> markRemovedFromWorkOrder(String workOrderId) async {
+    for (final op in await ordered()) {
+      if (op.state == OperationState.failed && op.workOrderId == workOrderId &&
+          (op.lastErrorCode == 'RESOURCE_NOT_FOUND' || op.lastErrorCode == 'HTTP_404')) {
+        await (_db.update(_db.pendingOperations)..where((t) => t.seq.equals(op.seq)))
+            .write(const PendingOperationsCompanion(lastErrorCode: Value(removedFromWorkOrder)));
+      }
+    }
   }
 
   /// Envoyée et acceptée par le serveur.

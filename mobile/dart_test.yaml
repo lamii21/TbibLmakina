@@ -1,0 +1,3 @@
+# Tests de bout en bout contre la pile Docker (E2E_API_URL) : ignorés sans cette variable (CI).
+tags:
+  stack:

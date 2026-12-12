@@ -76,7 +76,7 @@ Future<void> offlineExecutionScenario(WidgetTester tester) async {
   expect(server.api.calls('POST', '/work-orders/w3/attachments'), hasLength(1));
   final transition = server.api.calls('POST', '/work-orders/w3/transitions').single.json;
   expect(transition['to'], 'DONE');
-  expect(transition['version'], 6, reason: 'version returned by the report sent just before');
+  expect(transition['baseVersion'], 4, reason: 'version read before the offline input, frozen in the queue (ADR 0015)');
   expect(transition['machineRestartedAt'], isNotNull);
 
   final left = await h.queue.ordered();
@@ -95,12 +95,22 @@ class _TechnicianServer {
   _TechnicianServer(this.api) {
     api.on('GET', '/auth/me', (_) => FakeResponse.ok(meJson(permissions: technicianPermissions)));
     api.on('POST', '/auth/refresh', (_) => FakeResponse.ok(tokenResponse('access', 'refresh-2')));
-    api.on('GET', '/failure-codes', (_) => FakeResponse.ok([
-      {'id': 'c1', 'type': 'CAUSE', 'code': 'WEAR', 'labelFr': 'Usure'},
-      {'id': 'r1', 'type': 'REMEDY', 'code': 'REPLACE', 'labelFr': 'Remplacement'},
-    ]));
-    api.on('GET', '/equipment', (_) => FakeResponse.ok({'content': [], 'totalPages': 1}));
-    api.on('GET', '/work-orders', (_) => FakeResponse.ok({'content': [_summary()]}));
+    // Flux de synchro (ADR 0015) : complet sans curseur, puis l'OT modifié par la file.
+    api.on('GET', '/sync/changes', (r) => FakeResponse.ok({
+      'cursor': 'v1.${version + 1}',
+      'full': r.query['cursor'] == null,
+      'workOrders': [{'id': 'w3', 'status': status, 'version': version}],
+      'removedWorkOrders': <String>[],
+      'equipment': <Object>[],
+      'removedEquipment': <String>[],
+      'equipmentDetails': <String>[],
+      'failureCodes': [
+        {'id': 'c1', 'type': 'CAUSE', 'code': 'WEAR', 'labelFr': 'Usure'},
+        {'id': 'r1', 'type': 'REMEDY', 'code': 'REPLACE', 'labelFr': 'Remplacement'},
+      ],
+      'removedFailureCodes': <String>[],
+      'conflicts': <Object>[],
+    }));
     api.on('GET', '/work-orders/w3', (_) => FakeResponse.ok(_detail()));
     api.on('GET', '/work-orders/w3/parts', (_) => FakeResponse.ok({'lines': []}));
     api.on('GET', '/equipment/e-trn/meters', (_) => FakeResponse.ok([]));

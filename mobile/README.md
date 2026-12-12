@@ -2,7 +2,8 @@
 
 Application Android du technicien de maintenance (EF-40 à EF-45), **hors ligne d'abord** : l'interface ne
 lit et n'écrit que la base locale chiffrée. La synchronisation est la seule à parler à l'API.
-Décisions : [ADR 0014](../docs/adr/0014-application-mobile-hors-ligne.md).
+Décisions : [ADR 0014](../docs/adr/0014-application-mobile-hors-ligne.md) et
+[ADR 0015](../docs/adr/0015-synchronisation-incrementale-et-conflits.md) (synchronisation).
 
 - Phase 6a : connexion, « Mes OT du jour », synchronisation, scan QR hors ligne, dossier de l'équipement
   (compteurs, historique, documents, pièces compatibles), saisie de relevés.
@@ -12,6 +13,10 @@ Décisions : [ADR 0014](../docs/adr/0014-application-mobile-hors-ligne.md).
   rapport (codes de panne, compte rendu, heure de remise en marche), photos avant/après, signature,
   passage à Terminé avec la liste de ce qui manque, DI rapide depuis le dossier d'une machine.
   Notifications push préparées mais inactives tant qu'aucun projet Firebase n'est configuré.
+- Phase 7b-1 : synchronisation robuste. Téléchargement incrémental (`/api/sync/changes`, curseur, 410 =
+  téléchargement complet sans toucher à la file), version et valeurs de base gelées à la saisie (fusion
+  champ par champ et retour en arrière détectés par le serveur), envoi en parallèle de 4 OT au plus,
+  conflits et retrait d'un OT affichés sur la fiche.
 
 ## Lancer l'application
 
@@ -59,9 +64,9 @@ lib/
   data/
     local/      base drift chiffrée par SQLCipher (clé de 256 bits dans le Keystore), secrets
     remote/     client dio : en-tête X-Client: mobile, refresh unique avec rotation, erreurs RFC 9457
-    queue/      file pending_operations, rejeu dans l'ordre (groupes de blocage), un gestionnaire par type
+    queue/      file pending_operations, rejeu par groupe d'envoi (ordre) et groupe de blocage (refus), un gestionnaire par type
     push/       enregistrement facultatif du jeton de notification (PUT/DELETE /api/me/push-device)
-    sync/       synchronisation : envoi de la file puis téléchargement du périmètre
+    sync/       synchronisation : envoi de la file puis flux incrémental /api/sync/changes
     repositories/  ce que lisent et écrivent les écrans
   ui/           écrans (connexion, Mes OT, synchro, scan, équipement, OT, réglages)
   l10n/         textes FR / AR (ARB) et code généré
@@ -74,9 +79,14 @@ Règles à respecter :
 - **Une opération ne quitte la file qu'après une réponse 2xx.** Ni une erreur réseau, ni une session
   expirée, ni un redémarrage ne la suppriment. Une session expirée redemande la connexion, sans toucher à
   la base locale (CLAUDE.md, phase 7).
-- Les opérations sont rejouées dans l'ordre de saisie. Un refus du serveur (4xx) met l'opération en
-  échec et bloque **son groupe** seulement (`work-order:<id>`, `part:<id>`, `meter:<id>`) : une sortie
-  de pièce refusée ne bloque jamais le rapport ni le passage à Terminé (ADR 0014).
+- Les opérations d'un même **groupe d'envoi** partent une à une dans l'ordre de saisie. Toutes celles
+  d'un OT, sorties et retours de pièces compris, ont `work-order:<id>` ; jusqu'à 4 groupes (OT différents,
+  compteurs, DI) partent en parallèle (ENF-12). Un refus du serveur (4xx) met l'opération en échec et
+  bloque **son groupe de blocage** seulement (`work-order:<id>`, `part:<id>`, `meter:<id>`) : une sortie
+  de pièce refusée ne bloque jamais le rapport ni le passage à Terminé (ADR 0014, ADR 0015).
+- Une transition envoie la version lue **au moment de la saisie** (`base_version`, jamais relue), et le
+  rapport et la gamme envoient les valeurs lues avant la saisie (`payload.base`). Le serveur fusionne champ
+  par champ ; un conflit réel est gardé (`X-Sync-Conflict`) et tranché par le responsable.
 - Les horodatages saisis sur le téléphone sont corrigés de l'écart d'horloge mesuré sur l'en-tête `Date`
   de l'API, au moment de l'envoi. Au-delà de 5 minutes, l'app avertit le technicien.
 - Une base locale appartient à un technicien. Un autre compte n'est accepté que si la file est vide.
@@ -99,6 +109,11 @@ flutter gen-l10n                                           # textes (lib/l10n/ge
 
 Les dates sont stockées en texte ISO 8601 UTC (`build.yaml`) et relues en UTC.
 
+Changer le schéma de la base : incrémenter `schemaVersion`, puis lancer `dart run drift_dev make-migrations`.
+Il fige le schéma dans `drift_schemas/` et génère `lib/data/local/database.steps.dart` et
+`test/drift/default/generated/`. Écrire ensuite l'étape `from<N>To<N+1>` et compléter
+`test/drift/default/migration_test.dart`.
+
 ## Tests
 
 ```bash
@@ -113,6 +128,12 @@ synchronisé ; la sortie de pièce refusée reste en échec sans bloquer le rest
 ```bash
 flutter test test/integration                       # sur le PC et en CI (comprise dans flutter test)
 flutter test integration_test -d <id de l'appareil>  # sur le téléphone (flutter devices), vrai SQLCipher Android
+```
+
+Bout en bout contre la vraie pile Docker (données de démo, hors CI), sur deux techniciens et le bureau :
+
+```bash
+E2E_API_URL=http://localhost:8080/api flutter test test/e2e
 ```
 
 Les tests de l'hôte utilisent la même bibliothèque SQLCipher que le téléphone (hook de `package:sqlite3`,

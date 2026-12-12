@@ -77,8 +77,9 @@ public class WorkOrderExecutionController {
             description = "id (UUID v7) facultatif, fourni par le mobile : un renvoi du même fichier répond 200 avec "
                     + "la pièce jointe existante ; le même id avec un autre fichier répond 409 DATA_INTEGRITY_VIOLATION.")
     public ResponseEntity<AttachmentResponse> upload(@PathVariable UUID id, @RequestPart("file") MultipartFile file,
-            @RequestParam AttachmentKind kind, @RequestParam(name = "id", required = false) UUID clientId) {
-        Upload upload = service.upload(id, file, kind, clientId);
+            @RequestParam AttachmentKind kind, @RequestParam(name = "id", required = false) UUID clientId,
+            @RequestParam(required = false) java.time.Instant occurredAt) {
+        Upload upload = service.upload(id, file, kind, clientId, occurredAt);
         if (upload.replayed()) {
             return ResponseEntity.ok(upload.attachment());
         }

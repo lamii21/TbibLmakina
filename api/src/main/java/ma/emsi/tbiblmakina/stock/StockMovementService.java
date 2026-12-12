@@ -22,6 +22,10 @@ import ma.emsi.tbiblmakina.intervention.UserDirectory;
 import ma.emsi.tbiblmakina.intervention.UserDirectory.PersonRef;
 import ma.emsi.tbiblmakina.intervention.order.WorkOrder;
 import ma.emsi.tbiblmakina.intervention.order.WorkOrderAccess;
+import ma.emsi.tbiblmakina.intervention.order.WorkOrderAccess.AdditionAccess;
+import ma.emsi.tbiblmakina.intervention.order.WorkOrderExecutionService;
+import ma.emsi.tbiblmakina.sync.ConflictKind;
+import ma.emsi.tbiblmakina.sync.SyncConflictRecorder;
 import ma.emsi.tbiblmakina.intervention.order.WorkOrderStatus;
 import ma.emsi.tbiblmakina.security.CurrentUser;
 import ma.emsi.tbiblmakina.stock.MovementDtos.AdjustmentRequest;
@@ -66,6 +70,7 @@ public class StockMovementService {
     private final PartService partService;
     private final StockMovementRepository movementRepository;
     private final WorkOrderAccess workOrderAccess;
+    private final SyncConflictRecorder conflicts;
     private final UserDirectory userDirectory;
     private final AuditService auditService;
     private final NamedParameterJdbcTemplate jdbc;
@@ -89,23 +94,44 @@ public class StockMovementService {
     /** Sortie sur un OT : technicien affecté ou magasinier (ADR 0004), OT planifié ou en cours. */
     @Transactional
     public MovementResult issue(UUID workOrderId, WorkOrderMovementRequest r) {
-        WorkOrder wo = workOrderAccess.readable(workOrderId);
+        AdditionAccess a = workOrderAccess.forAddition(workOrderId, r.occurredAt());
+        WorkOrder wo = a.workOrder();
         requireStatus(wo, ISSUE_STATUSES);
         Result result = ledger.record(new Entry(r.id(), r.partId(), MovementType.ISSUE, r.quantity(), null,
                 workOrderId, null, CurrentUser.requireId(), r.occurredAt(), r.reason()));
         audit(result);
+        flagRemoved(wo, a, result);
         return toResult(result);
     }
 
     /** Retour d'une pièce non utilisée sur l'OT d'origine, tant qu'il n'est pas clôturé. */
     @Transactional
     public MovementResult giveBack(UUID workOrderId, WorkOrderMovementRequest r) {
-        WorkOrder wo = workOrderAccess.readable(workOrderId);
+        AdditionAccess a = workOrderAccess.forAddition(workOrderId, r.occurredAt());
+        WorkOrder wo = a.workOrder();
         requireStatus(wo, RETURN_STATUSES);
         Result result = ledger.record(new Entry(r.id(), r.partId(), MovementType.RETURN, r.quantity(), null,
                 workOrderId, null, CurrentUser.requireId(), r.occurredAt(), r.reason()));
         audit(result);
+        flagRemoved(wo, a, result);
         return toResult(result);
+    }
+
+    /** Mouvement saisi hors ligne par un technicien retiré de l'OT depuis : enregistré et signalé (ADR 0015). */
+    private void flagRemoved(WorkOrder wo, AdditionAccess a, Result result) {
+        if (!a.removed()) {
+            return;
+        }
+        StockMovement m = result.movement();
+        Map<String, Object> payload = new java.util.LinkedHashMap<>();
+        payload.put("entity", "STOCK_MOVEMENT");
+        payload.put("id", m.getId().toString());
+        payload.put("type", m.getType().name());
+        payload.put("partId", m.getPartId().toString());
+        payload.put("quantity", m.getQuantity().toPlainString());
+        payload.put("removedAt", a.removedAt().toString());
+        conflicts.record(wo, new SyncConflictRecorder.Draft(null, m.getId(), ConflictKind.LATE_ADDITION, null, null,
+                null, WorkOrderExecutionService.REMOVED_FROM_WORK_ORDER, payload));
     }
 
     @Transactional(readOnly = true)

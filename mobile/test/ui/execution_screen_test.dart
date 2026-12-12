@@ -10,6 +10,40 @@ import '../support/harness.dart';
 void main() {
   setUpAll(initTimeZones);
 
+  testWidgets('sync banners (ADR 0015): removed from the work order, and conflicts awaiting the manager, in French '
+      'and Arabic', (tester) async {
+    for (final locale in const [Locale('fr'), Locale('ar')]) {
+      final h = Harness();
+      await signedInTechnician(h);
+      await h.db.into(h.db.workOrders).insert(WorkOrdersCompanion.insert(
+        id: 'w3', number: 'OT-2026-000003', title: 'Roulements de broche tour bi-broche', type: 'CORRECTIVE',
+        priority: 'HIGH', status: 'IN_PROGRESS', equipmentId: 'e-trn', equipmentCode: 'CAS-TRN-03',
+        equipmentName: 'Tour bi-broche', removedAt: Value(DateTime.utc(2026, 12, 8, 9))));
+      for (final id in ['c1', 'c2']) {
+        await h.db.into(h.db.syncConflicts).insert(SyncConflictsCompanion.insert(
+            id: id, workOrderId: 'w3', kind: const Value('FIELD'), seenAt: DateTime.utc(2026, 12, 8, 10)));
+      }
+      await h.db.into(h.db.syncConflicts).insert(SyncConflictsCompanion.insert(
+          id: 'c3', workOrderId: 'w3', status: const Value('RESOLVED'), seenAt: DateTime.utc(2026, 12, 8, 10)));
+      h.api.offline = true;
+      await h.pump(tester, locale: locale);
+
+      await tester.tap(find.byKey(const Key('work-order-OT-2026-000003')));
+      await h.settle(tester);
+
+      expect(find.byKey(const Key('removed-banner')), findsOneWidget);
+      expect(find.byKey(const Key('conflict-banner')), findsOneWidget);
+      if (locale.languageCode == 'fr') {
+        expect(find.textContaining('retiré de cet OT'), findsOneWidget);
+        expect(find.textContaining('2 saisies attendent la décision du responsable'), findsOneWidget,
+            reason: 'only the open conflicts are counted');
+      } else {
+        expect(find.textContaining('تم سحبك'), findsOneWidget);
+      }
+      await h.dispose(tester);
+    }
+  });
+
   testWidgets('CAS-TRN-03 offline: DONE stays disabled with what is missing, then the whole report is queued',
       (tester) async {
     final h = Harness();

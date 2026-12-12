@@ -133,7 +133,13 @@ public final class WorkOrderDtos {
             UUID technicianId,
             @NotNull Instant startedAt,
             @NotNull Instant finishedAt,
-            @Size(max = 1000) String notes) {
+            @Size(max = 1000) String notes,
+            /** Heure de la saisie sur le téléphone (technicien retiré depuis, ADR 0015) ; à défaut finishedAt. */
+            Instant occurredAt) {
+
+        public LaborEntryRequest(UUID id, UUID technicianId, Instant startedAt, Instant finishedAt, String notes) {
+            this(id, technicianId, startedAt, finishedAt, notes, null);
+        }
     }
 
     public record LaborStartRequest(@Size(max = 1000) String notes) {

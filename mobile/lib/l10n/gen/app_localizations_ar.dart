@@ -876,4 +876,23 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get pushChannelDefault => 'أوامر عمل مسندة';
+
+  @override
+  String get removedFromWorkOrder =>
+      'تم سحبك من أمر العمل هذا. إدخالاتك السابقة للسحب تُرسل إلى المسؤول، والإدخالات اللاحقة لن تُقبل.';
+
+  @override
+  String conflictPending(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count إدخالات في انتظار قرار المسؤول (تعارضات في المزامنة).',
+      one: 'إدخال واحد في انتظار قرار المسؤول (تعارض في المزامنة).',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get errorRemovedFromWorkOrder =>
+      'تم سحبك من أمر العمل: إدخال بعد السحب، رفضه الخادم.';
 }

@@ -190,7 +190,10 @@ class ConflictMergeIT extends SyncTestSupport {
         Instant startedOffline = plannedAt.plus(1, ChronoUnit.HOURS);
         mobileTransition(tech, wo, "IN_PROGRESS", base, UUID.randomUUID(), Map.of("occurredAt", startedOffline))
                 .andExpect(status().isOk());
-        assertThat(Instant.parse(workOrder(manager, wo).get("actualStart").asText())).isEqualTo(startedOffline);
+        JsonNode detail = workOrder(manager, wo);
+        // Démarré avant la date prévue : l'heure réelle est gardée, plannedStart ne borne pas occurredAt.
+        assertThat(startedOffline).isBefore(Instant.parse(detail.get("summary").get("plannedStart").asText()));
+        assertThat(Instant.parse(detail.get("actualStart").asText())).isEqualTo(startedOffline);
     }
 
     @Test

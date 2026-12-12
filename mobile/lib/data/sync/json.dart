@@ -28,3 +28,6 @@ Future<void> forEachLimited<T>(Iterable<T> items, int limit, Future<void> Functi
 
   await Future.wait(List.generate(limit, (_) => worker()));
 }
+
+/// Liste d'identifiants (UUID en texte) ; vide si absente.
+List<String> asStrings(Object? value) => value is List ? value.whereType<String>().toList() : const [];

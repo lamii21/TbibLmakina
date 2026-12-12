@@ -327,8 +327,9 @@ révoqué redemande la connexion sans perdre la file. La consignation bloque le 
 
 ## Phase 7 — Synchronisation hors ligne et conflits
 
-> Les étapes 1 à 4 demandent l'application mobile de la phase 7b (téléchargement incrémental, écran des
-> conflits) et la page web des conflits. Avec la seule 7a, l'étape 5 se fait dans Swagger.
+> Application mobile : phase 7b-1 (téléchargement incrémental, bandeaux de conflit et de retrait, envoi en
+> parallèle). Les décisions sur les conflits se prennent dans la page web des conflits (7b-2) ; avant elle,
+> dans Swagger : `GET /api/sync-conflicts?workOrderId=…`, puis `POST /api/sync-conflicts/{id}/resolve`.
 
 **Préparation**
 - [ ] Données fraîches (`demo-reset`). Deux appareils : téléphone USB (`adb reverse tcp:3000 tcp:3000`) et
@@ -343,6 +344,8 @@ révoqué redemande la connexion sans perdre la file. La consignation bloque le 
 - [ ] Hamza : démarrer, 3 temps, 2 photos, compte rendu « Courroie retendue ».
 - [ ] Remettre le réseau sur l'appareil d'Imane et synchroniser, puis sur celui de Hamza.
 - [ ] Sur le web : 6 temps et 4 photos, aucun doublon. Le compte rendu est celui d'Imane.
+- [ ] Sur le téléphone de Hamza, après « Synchroniser », la fiche de l'OT montre le bandeau orange « Une
+      saisie attend la décision du responsable ». Il disparaît après la décision (synchro suivante).
 - [ ] Khadija reçoit une notification « conflit de synchronisation ». La page des conflits montre le
       compte rendu : valeur lue, valeur de Hamza, valeur du serveur.
 - [ ] « Appliquer le mobile » : le compte rendu devient celui de Hamza. Une seconde décision est refusée
@@ -366,14 +369,29 @@ révoqué redemande la connexion sans perdre la file. La consignation bloque le 
 - [ ] Khadija retire Hamza des affectations d'un OT (il ne reste qu'Imane).
 - [ ] Hamza synchronise : l'OT **disparaît** de sa liste ; il reste chez Imane.
 - [ ] Le réaffecter : l'OT revient chez Hamza au téléchargement suivant.
+- [ ] Saisies en attente : Hamza, en mode avion, saisit un temps et une photo sur l'OT. Khadija le retire
+      ensuite de l'OT. Hamza saisit encore un temps (après le retrait), puis resynchronise :
+  - l'OT reste sur son téléphone avec le bandeau rouge « Vous avez été retiré de cet OT » ;
+  - le temps et la photo saisis **avant** le retrait sont sur le web, avec 2 conflits « ajout tardif » ;
+  - le temps saisi **après** le retrait est en échec dans l'écran Synchronisation : « Retiré de cet OT ».
+
+**4 bis. Sortie de pièce puis Terminé sur le même OT**
+- [ ] Hors ligne, sur un OT en cours : sortir une pièce disponible, puis passer à Terminé (rapport complet).
+      Saisir aussi un temps sur un autre OT.
+- [ ] Resynchroniser : la sortie est acceptée (onglet Pièces sur le web) **et** l'OT est Terminé.
+- [ ] Refaire avec une pièce épuisée sur le web : la sortie est en échec (« Stock insuffisant ») et l'OT
+      passe quand même à Terminé.
 
 **5. Curseur expiré (410)**
 - [ ] Swagger, connecté en technicien : `GET /api/sync/changes` sans curseur renvoie `full: true` et un
       `cursor` de la forme `v1.<nombre>`.
 - [ ] Avec `cursor=v1.1` (date très ancienne) : 410 `SYNC_CURSOR_EXPIRED`. Avec `cursor=abc` : 400
       `SYNC_CURSOR_INVALID`.
-- [ ] Sur le téléphone (7b), un 410 déclenche un téléchargement complet **sans vider** la file en attente.
+- [ ] Sur le téléphone, un 410 déclenche un téléchargement complet **sans vider** la file en attente.
+      C'est difficile à provoquer à la main (30 jours sans synchro) : c'est couvert par `downloader_test` et
+      par le test de bout en bout `E2E_API_URL=http://localhost:8080/api flutter test test/e2e`.
 
 **Résultat attendu** : deux techniciens hors ligne sur le même OT ne perdent aucune saisie et ne créent
 aucun doublon. Seul un vrai conflit va au responsable, qui le tranche. Une réouverture décidée au bureau
-n'est pas annulée par un téléphone resté sur l'ancienne situation. Un OT retiré disparaît du téléphone.
+n'est pas annulée par un téléphone resté sur l'ancienne situation. Un OT retiré disparaît du téléphone, sauf
+s'il garde des saisies à envoyer : celles d'avant le retrait arrivent au responsable, les autres sont refusées.

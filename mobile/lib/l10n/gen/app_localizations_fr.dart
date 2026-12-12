@@ -899,4 +899,24 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get pushChannelDefault => 'OT affectés';
+
+  @override
+  String get removedFromWorkOrder =>
+      'Vous avez été retiré de cet OT. Vos saisies faites avant le retrait sont transmises au responsable ; les autres ne seront pas acceptées.';
+
+  @override
+  String conflictPending(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count saisies attendent la décision du responsable (conflits de synchronisation).',
+      one: 'Une saisie attend la décision du responsable (conflit de synchronisation).',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get errorRemovedFromWorkOrder =>
+      'Retiré de cet OT : saisie faite après le retrait, refusée par le serveur.';
 }

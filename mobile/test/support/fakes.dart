@@ -55,6 +55,13 @@ class FakeApi implements HttpClientAdapter {
   bool offline = false;
   DateTime Function()? serverNow;
 
+  /// Aller-retour simulé de chaque requête (ENF-12 : 100 ms).
+  Duration latency = Duration.zero;
+
+  /// Requêtes en cours, et le plus grand nombre observé en même temps (envoi en parallèle).
+  int inFlight = 0;
+  int maxInFlight = 0;
+
   void on(String method, String path, FakeResponse Function(RecordedRequest r) respond) {
     _routes.add((r) => r.method == method && _matches(path, r.path) ? respond(r) : null);
   }
@@ -77,6 +84,17 @@ class FakeApi implements HttpClientAdapter {
     requests.add(request);
     // Lit le corps comme un vrai serveur (multipart : libère le fichier envoyé).
     await requestStream?.drain<void>();
+    inFlight++;
+    if (inFlight > maxInFlight) maxInFlight = inFlight;
+    try {
+      if (latency > Duration.zero) await Future<void>.delayed(latency);
+      return _respond(options, request);
+    } finally {
+      inFlight--;
+    }
+  }
+
+  ResponseBody _respond(RequestOptions options, RecordedRequest request) {
     if (offline) {
       throw DioException(requestOptions: options, type: DioExceptionType.connectionError, message: 'offline');
     }

@@ -4104,6 +4104,17 @@ class $WorkOrdersTable extends WorkOrders
         type: DriftSqlType.dateTime,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _removedAtMeta = const VerificationMeta(
+    'removedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> removedAt = GeneratedColumn<DateTime>(
+    'removed_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -4138,6 +4149,7 @@ class $WorkOrdersTable extends WorkOrders
     tasksDone,
     serverVersion,
     serverUpdatedAt,
+    removedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -4424,6 +4436,12 @@ class $WorkOrdersTable extends WorkOrders
         ),
       );
     }
+    if (data.containsKey('removed_at')) {
+      context.handle(
+        _removedAtMeta,
+        removedAt.isAcceptableOrUnknown(data['removed_at']!, _removedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -4561,6 +4579,10 @@ class $WorkOrdersTable extends WorkOrders
         DriftSqlType.dateTime,
         data['${effectivePrefix}server_updated_at'],
       ),
+      removedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}removed_at'],
+      ),
     );
   }
 
@@ -4609,6 +4631,10 @@ class WorkOrder extends DataClass implements Insertable<WorkOrder> {
   final int tasksDone;
   final int? serverVersion;
   final DateTime? serverUpdatedAt;
+
+  /// Technicien retiré de l'OT (flux de synchro) alors que des saisies restent à envoyer : l'OT est gardé,
+  /// avec le bandeau « retiré de cet OT », jusqu'à ce que la file soit vide pour lui.
+  final DateTime? removedAt;
   const WorkOrder({
     required this.id,
     required this.number,
@@ -4642,6 +4668,7 @@ class WorkOrder extends DataClass implements Insertable<WorkOrder> {
     required this.tasksDone,
     this.serverVersion,
     this.serverUpdatedAt,
+    this.removedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4711,6 +4738,9 @@ class WorkOrder extends DataClass implements Insertable<WorkOrder> {
     }
     if (!nullToAbsent || serverUpdatedAt != null) {
       map['server_updated_at'] = Variable<DateTime>(serverUpdatedAt);
+    }
+    if (!nullToAbsent || removedAt != null) {
+      map['removed_at'] = Variable<DateTime>(removedAt);
     }
     return map;
   }
@@ -4783,6 +4813,9 @@ class WorkOrder extends DataClass implements Insertable<WorkOrder> {
       serverUpdatedAt: serverUpdatedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(serverUpdatedAt),
+      removedAt: removedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(removedAt),
     );
   }
 
@@ -4834,6 +4867,7 @@ class WorkOrder extends DataClass implements Insertable<WorkOrder> {
       tasksDone: serializer.fromJson<int>(json['tasksDone']),
       serverVersion: serializer.fromJson<int?>(json['serverVersion']),
       serverUpdatedAt: serializer.fromJson<DateTime?>(json['serverUpdatedAt']),
+      removedAt: serializer.fromJson<DateTime?>(json['removedAt']),
     );
   }
   @override
@@ -4874,6 +4908,7 @@ class WorkOrder extends DataClass implements Insertable<WorkOrder> {
       'tasksDone': serializer.toJson<int>(tasksDone),
       'serverVersion': serializer.toJson<int?>(serverVersion),
       'serverUpdatedAt': serializer.toJson<DateTime?>(serverUpdatedAt),
+      'removedAt': serializer.toJson<DateTime?>(removedAt),
     };
   }
 
@@ -4910,6 +4945,7 @@ class WorkOrder extends DataClass implements Insertable<WorkOrder> {
     int? tasksDone,
     Value<int?> serverVersion = const Value.absent(),
     Value<DateTime?> serverUpdatedAt = const Value.absent(),
+    Value<DateTime?> removedAt = const Value.absent(),
   }) => WorkOrder(
     id: id ?? this.id,
     number: number ?? this.number,
@@ -4962,6 +4998,7 @@ class WorkOrder extends DataClass implements Insertable<WorkOrder> {
     serverUpdatedAt: serverUpdatedAt.present
         ? serverUpdatedAt.value
         : this.serverUpdatedAt,
+    removedAt: removedAt.present ? removedAt.value : this.removedAt,
   );
   WorkOrder copyWithCompanion(WorkOrdersCompanion data) {
     return WorkOrder(
@@ -5043,6 +5080,7 @@ class WorkOrder extends DataClass implements Insertable<WorkOrder> {
       serverUpdatedAt: data.serverUpdatedAt.present
           ? data.serverUpdatedAt.value
           : this.serverUpdatedAt,
+      removedAt: data.removedAt.present ? data.removedAt.value : this.removedAt,
     );
   }
 
@@ -5080,7 +5118,8 @@ class WorkOrder extends DataClass implements Insertable<WorkOrder> {
           ..write('tasksTotal: $tasksTotal, ')
           ..write('tasksDone: $tasksDone, ')
           ..write('serverVersion: $serverVersion, ')
-          ..write('serverUpdatedAt: $serverUpdatedAt')
+          ..write('serverUpdatedAt: $serverUpdatedAt, ')
+          ..write('removedAt: $removedAt')
           ..write(')'))
         .toString();
   }
@@ -5119,6 +5158,7 @@ class WorkOrder extends DataClass implements Insertable<WorkOrder> {
     tasksDone,
     serverVersion,
     serverUpdatedAt,
+    removedAt,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -5155,7 +5195,8 @@ class WorkOrder extends DataClass implements Insertable<WorkOrder> {
           other.tasksTotal == this.tasksTotal &&
           other.tasksDone == this.tasksDone &&
           other.serverVersion == this.serverVersion &&
-          other.serverUpdatedAt == this.serverUpdatedAt);
+          other.serverUpdatedAt == this.serverUpdatedAt &&
+          other.removedAt == this.removedAt);
 }
 
 class WorkOrdersCompanion extends UpdateCompanion<WorkOrder> {
@@ -5191,6 +5232,7 @@ class WorkOrdersCompanion extends UpdateCompanion<WorkOrder> {
   final Value<int> tasksDone;
   final Value<int?> serverVersion;
   final Value<DateTime?> serverUpdatedAt;
+  final Value<DateTime?> removedAt;
   final Value<int> rowid;
   const WorkOrdersCompanion({
     this.id = const Value.absent(),
@@ -5225,6 +5267,7 @@ class WorkOrdersCompanion extends UpdateCompanion<WorkOrder> {
     this.tasksDone = const Value.absent(),
     this.serverVersion = const Value.absent(),
     this.serverUpdatedAt = const Value.absent(),
+    this.removedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   WorkOrdersCompanion.insert({
@@ -5260,6 +5303,7 @@ class WorkOrdersCompanion extends UpdateCompanion<WorkOrder> {
     this.tasksDone = const Value.absent(),
     this.serverVersion = const Value.absent(),
     this.serverUpdatedAt = const Value.absent(),
+    this.removedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        number = Value(number),
@@ -5303,6 +5347,7 @@ class WorkOrdersCompanion extends UpdateCompanion<WorkOrder> {
     Expression<int>? tasksDone,
     Expression<int>? serverVersion,
     Expression<DateTime>? serverUpdatedAt,
+    Expression<DateTime>? removedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -5342,6 +5387,7 @@ class WorkOrdersCompanion extends UpdateCompanion<WorkOrder> {
       if (tasksDone != null) 'tasks_done': tasksDone,
       if (serverVersion != null) 'server_version': serverVersion,
       if (serverUpdatedAt != null) 'server_updated_at': serverUpdatedAt,
+      if (removedAt != null) 'removed_at': removedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -5379,6 +5425,7 @@ class WorkOrdersCompanion extends UpdateCompanion<WorkOrder> {
     Value<int>? tasksDone,
     Value<int?>? serverVersion,
     Value<DateTime?>? serverUpdatedAt,
+    Value<DateTime?>? removedAt,
     Value<int>? rowid,
   }) {
     return WorkOrdersCompanion(
@@ -5415,6 +5462,7 @@ class WorkOrdersCompanion extends UpdateCompanion<WorkOrder> {
       tasksDone: tasksDone ?? this.tasksDone,
       serverVersion: serverVersion ?? this.serverVersion,
       serverUpdatedAt: serverUpdatedAt ?? this.serverUpdatedAt,
+      removedAt: removedAt ?? this.removedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -5524,6 +5572,9 @@ class WorkOrdersCompanion extends UpdateCompanion<WorkOrder> {
     if (serverUpdatedAt.present) {
       map['server_updated_at'] = Variable<DateTime>(serverUpdatedAt.value);
     }
+    if (removedAt.present) {
+      map['removed_at'] = Variable<DateTime>(removedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -5565,6 +5616,7 @@ class WorkOrdersCompanion extends UpdateCompanion<WorkOrder> {
           ..write('tasksDone: $tasksDone, ')
           ..write('serverVersion: $serverVersion, ')
           ..write('serverUpdatedAt: $serverUpdatedAt, ')
+          ..write('removedAt: $removedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -10498,6 +10550,17 @@ class $PendingOperationsTable extends PendingOperations
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _sendGroupMeta = const VerificationMeta(
+    'sendGroup',
+  );
+  @override
+  late final GeneratedColumn<String> sendGroup = GeneratedColumn<String>(
+    'send_group',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _baseVersionMeta = const VerificationMeta(
     'baseVersion',
   );
@@ -10583,6 +10646,7 @@ class $PendingOperationsTable extends PendingOperations
     entityType,
     entityId,
     groupId,
+    sendGroup,
     baseVersion,
     payload,
     createdAt,
@@ -10645,6 +10709,12 @@ class $PendingOperationsTable extends PendingOperations
       );
     } else if (isInserting) {
       context.missing(_groupIdMeta);
+    }
+    if (data.containsKey('send_group')) {
+      context.handle(
+        _sendGroupMeta,
+        sendGroup.isAcceptableOrUnknown(data['send_group']!, _sendGroupMeta),
+      );
     }
     if (data.containsKey('base_version')) {
       context.handle(
@@ -10731,6 +10801,10 @@ class $PendingOperationsTable extends PendingOperations
         DriftSqlType.string,
         data['${effectivePrefix}group_id'],
       )!,
+      sendGroup: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}send_group'],
+      ),
       baseVersion: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}base_version'],
@@ -10779,8 +10853,14 @@ class PendingOperation extends DataClass
   final String entityType;
   final String entityId;
 
-  /// Groupe de blocage : `work-order:<id>`, `part:<id>`, `meter:<id>`…
+  /// Groupe de blocage : `work-order:<id>`, `part:<id>`, `meter:<id>`… Une opération refusée bloque les
+  /// suivantes de son groupe, pas les autres.
   final String groupId;
+
+  /// Groupe d'envoi (phase 7, ADR 0015) : ses opérations partent dans l'ordre de [seq], une à la fois ; des
+  /// groupes différents partent en parallèle. Toutes les opérations d'un OT (pièces comprises) partagent
+  /// `work-order:<id>`. Null = [groupId] (opérations antérieures à la phase 7).
+  final String? sendGroup;
   final int? baseVersion;
   final String payload;
   final DateTime createdAt;
@@ -10797,6 +10877,7 @@ class PendingOperation extends DataClass
     required this.entityType,
     required this.entityId,
     required this.groupId,
+    this.sendGroup,
     this.baseVersion,
     required this.payload,
     required this.createdAt,
@@ -10814,6 +10895,9 @@ class PendingOperation extends DataClass
     map['entity_type'] = Variable<String>(entityType);
     map['entity_id'] = Variable<String>(entityId);
     map['group_id'] = Variable<String>(groupId);
+    if (!nullToAbsent || sendGroup != null) {
+      map['send_group'] = Variable<String>(sendGroup);
+    }
     if (!nullToAbsent || baseVersion != null) {
       map['base_version'] = Variable<int>(baseVersion);
     }
@@ -10838,6 +10922,9 @@ class PendingOperation extends DataClass
       entityType: Value(entityType),
       entityId: Value(entityId),
       groupId: Value(groupId),
+      sendGroup: sendGroup == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sendGroup),
       baseVersion: baseVersion == null && nullToAbsent
           ? const Value.absent()
           : Value(baseVersion),
@@ -10866,6 +10953,7 @@ class PendingOperation extends DataClass
       entityType: serializer.fromJson<String>(json['entityType']),
       entityId: serializer.fromJson<String>(json['entityId']),
       groupId: serializer.fromJson<String>(json['groupId']),
+      sendGroup: serializer.fromJson<String?>(json['sendGroup']),
       baseVersion: serializer.fromJson<int?>(json['baseVersion']),
       payload: serializer.fromJson<String>(json['payload']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
@@ -10885,6 +10973,7 @@ class PendingOperation extends DataClass
       'entityType': serializer.toJson<String>(entityType),
       'entityId': serializer.toJson<String>(entityId),
       'groupId': serializer.toJson<String>(groupId),
+      'sendGroup': serializer.toJson<String?>(sendGroup),
       'baseVersion': serializer.toJson<int?>(baseVersion),
       'payload': serializer.toJson<String>(payload),
       'createdAt': serializer.toJson<DateTime>(createdAt),
@@ -10902,6 +10991,7 @@ class PendingOperation extends DataClass
     String? entityType,
     String? entityId,
     String? groupId,
+    Value<String?> sendGroup = const Value.absent(),
     Value<int?> baseVersion = const Value.absent(),
     String? payload,
     DateTime? createdAt,
@@ -10916,6 +11006,7 @@ class PendingOperation extends DataClass
     entityType: entityType ?? this.entityType,
     entityId: entityId ?? this.entityId,
     groupId: groupId ?? this.groupId,
+    sendGroup: sendGroup.present ? sendGroup.value : this.sendGroup,
     baseVersion: baseVersion.present ? baseVersion.value : this.baseVersion,
     payload: payload ?? this.payload,
     createdAt: createdAt ?? this.createdAt,
@@ -10936,6 +11027,7 @@ class PendingOperation extends DataClass
           : this.entityType,
       entityId: data.entityId.present ? data.entityId.value : this.entityId,
       groupId: data.groupId.present ? data.groupId.value : this.groupId,
+      sendGroup: data.sendGroup.present ? data.sendGroup.value : this.sendGroup,
       baseVersion: data.baseVersion.present
           ? data.baseVersion.value
           : this.baseVersion,
@@ -10959,6 +11051,7 @@ class PendingOperation extends DataClass
           ..write('entityType: $entityType, ')
           ..write('entityId: $entityId, ')
           ..write('groupId: $groupId, ')
+          ..write('sendGroup: $sendGroup, ')
           ..write('baseVersion: $baseVersion, ')
           ..write('payload: $payload, ')
           ..write('createdAt: $createdAt, ')
@@ -10978,6 +11071,7 @@ class PendingOperation extends DataClass
     entityType,
     entityId,
     groupId,
+    sendGroup,
     baseVersion,
     payload,
     createdAt,
@@ -10996,6 +11090,7 @@ class PendingOperation extends DataClass
           other.entityType == this.entityType &&
           other.entityId == this.entityId &&
           other.groupId == this.groupId &&
+          other.sendGroup == this.sendGroup &&
           other.baseVersion == this.baseVersion &&
           other.payload == this.payload &&
           other.createdAt == this.createdAt &&
@@ -11012,6 +11107,7 @@ class PendingOperationsCompanion extends UpdateCompanion<PendingOperation> {
   final Value<String> entityType;
   final Value<String> entityId;
   final Value<String> groupId;
+  final Value<String?> sendGroup;
   final Value<int?> baseVersion;
   final Value<String> payload;
   final Value<DateTime> createdAt;
@@ -11026,6 +11122,7 @@ class PendingOperationsCompanion extends UpdateCompanion<PendingOperation> {
     this.entityType = const Value.absent(),
     this.entityId = const Value.absent(),
     this.groupId = const Value.absent(),
+    this.sendGroup = const Value.absent(),
     this.baseVersion = const Value.absent(),
     this.payload = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -11041,6 +11138,7 @@ class PendingOperationsCompanion extends UpdateCompanion<PendingOperation> {
     required String entityType,
     required String entityId,
     required String groupId,
+    this.sendGroup = const Value.absent(),
     this.baseVersion = const Value.absent(),
     required String payload,
     required DateTime createdAt,
@@ -11062,6 +11160,7 @@ class PendingOperationsCompanion extends UpdateCompanion<PendingOperation> {
     Expression<String>? entityType,
     Expression<String>? entityId,
     Expression<String>? groupId,
+    Expression<String>? sendGroup,
     Expression<int>? baseVersion,
     Expression<String>? payload,
     Expression<DateTime>? createdAt,
@@ -11077,6 +11176,7 @@ class PendingOperationsCompanion extends UpdateCompanion<PendingOperation> {
       if (entityType != null) 'entity_type': entityType,
       if (entityId != null) 'entity_id': entityId,
       if (groupId != null) 'group_id': groupId,
+      if (sendGroup != null) 'send_group': sendGroup,
       if (baseVersion != null) 'base_version': baseVersion,
       if (payload != null) 'payload': payload,
       if (createdAt != null) 'created_at': createdAt,
@@ -11094,6 +11194,7 @@ class PendingOperationsCompanion extends UpdateCompanion<PendingOperation> {
     Value<String>? entityType,
     Value<String>? entityId,
     Value<String>? groupId,
+    Value<String?>? sendGroup,
     Value<int?>? baseVersion,
     Value<String>? payload,
     Value<DateTime>? createdAt,
@@ -11109,6 +11210,7 @@ class PendingOperationsCompanion extends UpdateCompanion<PendingOperation> {
       entityType: entityType ?? this.entityType,
       entityId: entityId ?? this.entityId,
       groupId: groupId ?? this.groupId,
+      sendGroup: sendGroup ?? this.sendGroup,
       baseVersion: baseVersion ?? this.baseVersion,
       payload: payload ?? this.payload,
       createdAt: createdAt ?? this.createdAt,
@@ -11139,6 +11241,9 @@ class PendingOperationsCompanion extends UpdateCompanion<PendingOperation> {
     }
     if (groupId.present) {
       map['group_id'] = Variable<String>(groupId.value);
+    }
+    if (sendGroup.present) {
+      map['send_group'] = Variable<String>(sendGroup.value);
     }
     if (baseVersion.present) {
       map['base_version'] = Variable<int>(baseVersion.value);
@@ -11173,6 +11278,7 @@ class PendingOperationsCompanion extends UpdateCompanion<PendingOperation> {
           ..write('entityType: $entityType, ')
           ..write('entityId: $entityId, ')
           ..write('groupId: $groupId, ')
+          ..write('sendGroup: $sendGroup, ')
           ..write('baseVersion: $baseVersion, ')
           ..write('payload: $payload, ')
           ..write('createdAt: $createdAt, ')
@@ -11180,6 +11286,521 @@ class PendingOperationsCompanion extends UpdateCompanion<PendingOperation> {
           ..write('lastError: $lastError, ')
           ..write('lastErrorCode: $lastErrorCode, ')
           ..write('state: $state')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SyncConflictsTable extends SyncConflicts
+    with TableInfo<$SyncConflictsTable, SyncConflictEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncConflictsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _workOrderIdMeta = const VerificationMeta(
+    'workOrderId',
+  );
+  @override
+  late final GeneratedColumn<String> workOrderId = GeneratedColumn<String>(
+    'work_order_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _taskIdMeta = const VerificationMeta('taskId');
+  @override
+  late final GeneratedColumn<String> taskId = GeneratedColumn<String>(
+    'task_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fieldMeta = const VerificationMeta('field');
+  @override
+  late final GeneratedColumn<String> field = GeneratedColumn<String>(
+    'field',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('OPEN'),
+  );
+  static const VerificationMeta _resolutionMeta = const VerificationMeta(
+    'resolution',
+  );
+  @override
+  late final GeneratedColumn<String> resolution = GeneratedColumn<String>(
+    'resolution',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _seenAtMeta = const VerificationMeta('seenAt');
+  @override
+  late final GeneratedColumn<DateTime> seenAt = GeneratedColumn<DateTime>(
+    'seen_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    workOrderId,
+    taskId,
+    kind,
+    field,
+    status,
+    resolution,
+    seenAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_conflicts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncConflictEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('work_order_id')) {
+      context.handle(
+        _workOrderIdMeta,
+        workOrderId.isAcceptableOrUnknown(
+          data['work_order_id']!,
+          _workOrderIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_workOrderIdMeta);
+    }
+    if (data.containsKey('task_id')) {
+      context.handle(
+        _taskIdMeta,
+        taskId.isAcceptableOrUnknown(data['task_id']!, _taskIdMeta),
+      );
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    }
+    if (data.containsKey('field')) {
+      context.handle(
+        _fieldMeta,
+        field.isAcceptableOrUnknown(data['field']!, _fieldMeta),
+      );
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('resolution')) {
+      context.handle(
+        _resolutionMeta,
+        resolution.isAcceptableOrUnknown(data['resolution']!, _resolutionMeta),
+      );
+    }
+    if (data.containsKey('seen_at')) {
+      context.handle(
+        _seenAtMeta,
+        seenAt.isAcceptableOrUnknown(data['seen_at']!, _seenAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_seenAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SyncConflictEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncConflictEntry(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      workOrderId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}work_order_id'],
+      )!,
+      taskId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}task_id'],
+      ),
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      ),
+      field: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}field'],
+      ),
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      resolution: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}resolution'],
+      ),
+      seenAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}seen_at'],
+      )!,
+    );
+  }
+
+  @override
+  $SyncConflictsTable createAlias(String alias) {
+    return $SyncConflictsTable(attachedDatabase, alias);
+  }
+}
+
+class SyncConflictEntry extends DataClass
+    implements Insertable<SyncConflictEntry> {
+  final String id;
+  final String workOrderId;
+  final String? taskId;
+
+  /// FIELD, LATE_UPDATE, STATUS_ROLLBACK, CANCELLED_WORK, LATE_ADDITION ; null tant que seul l'en-tête
+  /// `X-Sync-Conflict` est connu.
+  final String? kind;
+  final String? field;
+  final String status;
+
+  /// KEEP_SERVER ou TAKE_MOBILE.
+  final String? resolution;
+  final DateTime seenAt;
+  const SyncConflictEntry({
+    required this.id,
+    required this.workOrderId,
+    this.taskId,
+    this.kind,
+    this.field,
+    required this.status,
+    this.resolution,
+    required this.seenAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['work_order_id'] = Variable<String>(workOrderId);
+    if (!nullToAbsent || taskId != null) {
+      map['task_id'] = Variable<String>(taskId);
+    }
+    if (!nullToAbsent || kind != null) {
+      map['kind'] = Variable<String>(kind);
+    }
+    if (!nullToAbsent || field != null) {
+      map['field'] = Variable<String>(field);
+    }
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || resolution != null) {
+      map['resolution'] = Variable<String>(resolution);
+    }
+    map['seen_at'] = Variable<DateTime>(seenAt);
+    return map;
+  }
+
+  SyncConflictsCompanion toCompanion(bool nullToAbsent) {
+    return SyncConflictsCompanion(
+      id: Value(id),
+      workOrderId: Value(workOrderId),
+      taskId: taskId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(taskId),
+      kind: kind == null && nullToAbsent ? const Value.absent() : Value(kind),
+      field: field == null && nullToAbsent
+          ? const Value.absent()
+          : Value(field),
+      status: Value(status),
+      resolution: resolution == null && nullToAbsent
+          ? const Value.absent()
+          : Value(resolution),
+      seenAt: Value(seenAt),
+    );
+  }
+
+  factory SyncConflictEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncConflictEntry(
+      id: serializer.fromJson<String>(json['id']),
+      workOrderId: serializer.fromJson<String>(json['workOrderId']),
+      taskId: serializer.fromJson<String?>(json['taskId']),
+      kind: serializer.fromJson<String?>(json['kind']),
+      field: serializer.fromJson<String?>(json['field']),
+      status: serializer.fromJson<String>(json['status']),
+      resolution: serializer.fromJson<String?>(json['resolution']),
+      seenAt: serializer.fromJson<DateTime>(json['seenAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'workOrderId': serializer.toJson<String>(workOrderId),
+      'taskId': serializer.toJson<String?>(taskId),
+      'kind': serializer.toJson<String?>(kind),
+      'field': serializer.toJson<String?>(field),
+      'status': serializer.toJson<String>(status),
+      'resolution': serializer.toJson<String?>(resolution),
+      'seenAt': serializer.toJson<DateTime>(seenAt),
+    };
+  }
+
+  SyncConflictEntry copyWith({
+    String? id,
+    String? workOrderId,
+    Value<String?> taskId = const Value.absent(),
+    Value<String?> kind = const Value.absent(),
+    Value<String?> field = const Value.absent(),
+    String? status,
+    Value<String?> resolution = const Value.absent(),
+    DateTime? seenAt,
+  }) => SyncConflictEntry(
+    id: id ?? this.id,
+    workOrderId: workOrderId ?? this.workOrderId,
+    taskId: taskId.present ? taskId.value : this.taskId,
+    kind: kind.present ? kind.value : this.kind,
+    field: field.present ? field.value : this.field,
+    status: status ?? this.status,
+    resolution: resolution.present ? resolution.value : this.resolution,
+    seenAt: seenAt ?? this.seenAt,
+  );
+  SyncConflictEntry copyWithCompanion(SyncConflictsCompanion data) {
+    return SyncConflictEntry(
+      id: data.id.present ? data.id.value : this.id,
+      workOrderId: data.workOrderId.present
+          ? data.workOrderId.value
+          : this.workOrderId,
+      taskId: data.taskId.present ? data.taskId.value : this.taskId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      field: data.field.present ? data.field.value : this.field,
+      status: data.status.present ? data.status.value : this.status,
+      resolution: data.resolution.present
+          ? data.resolution.value
+          : this.resolution,
+      seenAt: data.seenAt.present ? data.seenAt.value : this.seenAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncConflictEntry(')
+          ..write('id: $id, ')
+          ..write('workOrderId: $workOrderId, ')
+          ..write('taskId: $taskId, ')
+          ..write('kind: $kind, ')
+          ..write('field: $field, ')
+          ..write('status: $status, ')
+          ..write('resolution: $resolution, ')
+          ..write('seenAt: $seenAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    workOrderId,
+    taskId,
+    kind,
+    field,
+    status,
+    resolution,
+    seenAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncConflictEntry &&
+          other.id == this.id &&
+          other.workOrderId == this.workOrderId &&
+          other.taskId == this.taskId &&
+          other.kind == this.kind &&
+          other.field == this.field &&
+          other.status == this.status &&
+          other.resolution == this.resolution &&
+          other.seenAt == this.seenAt);
+}
+
+class SyncConflictsCompanion extends UpdateCompanion<SyncConflictEntry> {
+  final Value<String> id;
+  final Value<String> workOrderId;
+  final Value<String?> taskId;
+  final Value<String?> kind;
+  final Value<String?> field;
+  final Value<String> status;
+  final Value<String?> resolution;
+  final Value<DateTime> seenAt;
+  final Value<int> rowid;
+  const SyncConflictsCompanion({
+    this.id = const Value.absent(),
+    this.workOrderId = const Value.absent(),
+    this.taskId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.field = const Value.absent(),
+    this.status = const Value.absent(),
+    this.resolution = const Value.absent(),
+    this.seenAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SyncConflictsCompanion.insert({
+    required String id,
+    required String workOrderId,
+    this.taskId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.field = const Value.absent(),
+    this.status = const Value.absent(),
+    this.resolution = const Value.absent(),
+    required DateTime seenAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       workOrderId = Value(workOrderId),
+       seenAt = Value(seenAt);
+  static Insertable<SyncConflictEntry> custom({
+    Expression<String>? id,
+    Expression<String>? workOrderId,
+    Expression<String>? taskId,
+    Expression<String>? kind,
+    Expression<String>? field,
+    Expression<String>? status,
+    Expression<String>? resolution,
+    Expression<DateTime>? seenAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (workOrderId != null) 'work_order_id': workOrderId,
+      if (taskId != null) 'task_id': taskId,
+      if (kind != null) 'kind': kind,
+      if (field != null) 'field': field,
+      if (status != null) 'status': status,
+      if (resolution != null) 'resolution': resolution,
+      if (seenAt != null) 'seen_at': seenAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SyncConflictsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? workOrderId,
+    Value<String?>? taskId,
+    Value<String?>? kind,
+    Value<String?>? field,
+    Value<String>? status,
+    Value<String?>? resolution,
+    Value<DateTime>? seenAt,
+    Value<int>? rowid,
+  }) {
+    return SyncConflictsCompanion(
+      id: id ?? this.id,
+      workOrderId: workOrderId ?? this.workOrderId,
+      taskId: taskId ?? this.taskId,
+      kind: kind ?? this.kind,
+      field: field ?? this.field,
+      status: status ?? this.status,
+      resolution: resolution ?? this.resolution,
+      seenAt: seenAt ?? this.seenAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (workOrderId.present) {
+      map['work_order_id'] = Variable<String>(workOrderId.value);
+    }
+    if (taskId.present) {
+      map['task_id'] = Variable<String>(taskId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (field.present) {
+      map['field'] = Variable<String>(field.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (resolution.present) {
+      map['resolution'] = Variable<String>(resolution.value);
+    }
+    if (seenAt.present) {
+      map['seen_at'] = Variable<DateTime>(seenAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncConflictsCompanion(')
+          ..write('id: $id, ')
+          ..write('workOrderId: $workOrderId, ')
+          ..write('taskId: $taskId, ')
+          ..write('kind: $kind, ')
+          ..write('field: $field, ')
+          ..write('status: $status, ')
+          ..write('resolution: $resolution, ')
+          ..write('seenAt: $seenAt, ')
+          ..write('rowid: $rowid')
           ..write(')'))
         .toString();
   }
@@ -11213,6 +11834,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $WorkRequestsTable workRequests = $WorkRequestsTable(this);
   late final $PendingOperationsTable pendingOperations =
       $PendingOperationsTable(this);
+  late final $SyncConflictsTable syncConflicts = $SyncConflictsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -11237,6 +11859,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     stockMovements,
     workRequests,
     pendingOperations,
+    syncConflicts,
   ];
   @override
   DriftDatabaseOptions get options =>
@@ -13233,6 +13856,7 @@ typedef $$WorkOrdersTableCreateCompanionBuilder = WorkOrdersCompanion Function({
   Value<int> tasksDone,
   Value<int?> serverVersion,
   Value<DateTime?> serverUpdatedAt,
+  Value<DateTime?> removedAt,
   Value<int> rowid,
 });
 typedef $$WorkOrdersTableUpdateCompanionBuilder = WorkOrdersCompanion Function({
@@ -13268,6 +13892,7 @@ typedef $$WorkOrdersTableUpdateCompanionBuilder = WorkOrdersCompanion Function({
   Value<int> tasksDone,
   Value<int?> serverVersion,
   Value<DateTime?> serverUpdatedAt,
+  Value<DateTime?> removedAt,
   Value<int> rowid,
 });
 
@@ -13437,6 +14062,11 @@ class $$WorkOrdersTableFilterComposer
 
   ColumnFilters<DateTime> get serverUpdatedAt => $composableBuilder(
     column: $table.serverUpdatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get removedAt => $composableBuilder(
+    column: $table.removedAt,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -13609,6 +14239,11 @@ class $$WorkOrdersTableOrderingComposer
     column: $table.serverUpdatedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<DateTime> get removedAt => $composableBuilder(
+    column: $table.removedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$WorkOrdersTableAnnotationComposer
@@ -13761,6 +14396,9 @@ class $$WorkOrdersTableAnnotationComposer
     column: $table.serverUpdatedAt,
     builder: (column) => column,
   );
+
+  GeneratedColumn<DateTime> get removedAt =>
+      $composableBuilder(column: $table.removedAt, builder: (column) => column);
 }
 
 class $$WorkOrdersTableTableManager
@@ -13826,6 +14464,7 @@ class $$WorkOrdersTableTableManager
                 Value<int> tasksDone = const Value.absent(),
                 Value<int?> serverVersion = const Value.absent(),
                 Value<DateTime?> serverUpdatedAt = const Value.absent(),
+                Value<DateTime?> removedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => WorkOrdersCompanion(
                 id: id,
@@ -13860,6 +14499,7 @@ class $$WorkOrdersTableTableManager
                 tasksDone: tasksDone,
                 serverVersion: serverVersion,
                 serverUpdatedAt: serverUpdatedAt,
+                removedAt: removedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -13896,6 +14536,7 @@ class $$WorkOrdersTableTableManager
                 Value<int> tasksDone = const Value.absent(),
                 Value<int?> serverVersion = const Value.absent(),
                 Value<DateTime?> serverUpdatedAt = const Value.absent(),
+                Value<DateTime?> removedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => WorkOrdersCompanion.insert(
                 id: id,
@@ -13930,6 +14571,7 @@ class $$WorkOrdersTableTableManager
                 tasksDone: tasksDone,
                 serverVersion: serverVersion,
                 serverUpdatedAt: serverUpdatedAt,
+                removedAt: removedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -16541,6 +17183,7 @@ typedef $$PendingOperationsTableCreateCompanionBuilder =
       required String entityType,
       required String entityId,
       required String groupId,
+      Value<String?> sendGroup,
       Value<int?> baseVersion,
       required String payload,
       required DateTime createdAt,
@@ -16557,6 +17200,7 @@ typedef $$PendingOperationsTableUpdateCompanionBuilder =
       Value<String> entityType,
       Value<String> entityId,
       Value<String> groupId,
+      Value<String?> sendGroup,
       Value<int?> baseVersion,
       Value<String> payload,
       Value<DateTime> createdAt,
@@ -16602,6 +17246,11 @@ class $$PendingOperationsTableFilterComposer
 
   ColumnFilters<String> get groupId => $composableBuilder(
     column: $table.groupId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sendGroup => $composableBuilder(
+    column: $table.sendGroup,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -16680,6 +17329,11 @@ class $$PendingOperationsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get sendGroup => $composableBuilder(
+    column: $table.sendGroup,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get baseVersion => $composableBuilder(
     column: $table.baseVersion,
     builder: (column) => ColumnOrderings(column),
@@ -16744,6 +17398,9 @@ class $$PendingOperationsTableAnnotationComposer
 
   GeneratedColumn<String> get groupId =>
       $composableBuilder(column: $table.groupId, builder: (column) => column);
+
+  GeneratedColumn<String> get sendGroup =>
+      $composableBuilder(column: $table.sendGroup, builder: (column) => column);
 
   GeneratedColumn<int> get baseVersion => $composableBuilder(
     column: $table.baseVersion,
@@ -16817,6 +17474,7 @@ class $$PendingOperationsTableTableManager
                 Value<String> entityType = const Value.absent(),
                 Value<String> entityId = const Value.absent(),
                 Value<String> groupId = const Value.absent(),
+                Value<String?> sendGroup = const Value.absent(),
                 Value<int?> baseVersion = const Value.absent(),
                 Value<String> payload = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
@@ -16831,6 +17489,7 @@ class $$PendingOperationsTableTableManager
                 entityType: entityType,
                 entityId: entityId,
                 groupId: groupId,
+                sendGroup: sendGroup,
                 baseVersion: baseVersion,
                 payload: payload,
                 createdAt: createdAt,
@@ -16847,6 +17506,7 @@ class $$PendingOperationsTableTableManager
                 required String entityType,
                 required String entityId,
                 required String groupId,
+                Value<String?> sendGroup = const Value.absent(),
                 Value<int?> baseVersion = const Value.absent(),
                 required String payload,
                 required DateTime createdAt,
@@ -16861,6 +17521,7 @@ class $$PendingOperationsTableTableManager
                 entityType: entityType,
                 entityId: entityId,
                 groupId: groupId,
+                sendGroup: sendGroup,
                 baseVersion: baseVersion,
                 payload: payload,
                 createdAt: createdAt,
@@ -16905,6 +17566,280 @@ typedef $$PendingOperationsTableProcessedTableManager =
         >,
       ),
       PendingOperation,
+      PrefetchHooks Function()
+    >;
+typedef $$SyncConflictsTableCreateCompanionBuilder =
+    SyncConflictsCompanion Function({
+      required String id,
+      required String workOrderId,
+      Value<String?> taskId,
+      Value<String?> kind,
+      Value<String?> field,
+      Value<String> status,
+      Value<String?> resolution,
+      required DateTime seenAt,
+      Value<int> rowid,
+    });
+typedef $$SyncConflictsTableUpdateCompanionBuilder =
+    SyncConflictsCompanion Function({
+      Value<String> id,
+      Value<String> workOrderId,
+      Value<String?> taskId,
+      Value<String?> kind,
+      Value<String?> field,
+      Value<String> status,
+      Value<String?> resolution,
+      Value<DateTime> seenAt,
+      Value<int> rowid,
+    });
+
+class $$SyncConflictsTableFilterComposer
+    extends Composer<_$AppDatabase, $SyncConflictsTable> {
+  $$SyncConflictsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get workOrderId => $composableBuilder(
+    column: $table.workOrderId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get taskId => $composableBuilder(
+    column: $table.taskId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get field => $composableBuilder(
+    column: $table.field,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get resolution => $composableBuilder(
+    column: $table.resolution,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get seenAt => $composableBuilder(
+    column: $table.seenAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SyncConflictsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SyncConflictsTable> {
+  $$SyncConflictsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get workOrderId => $composableBuilder(
+    column: $table.workOrderId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get taskId => $composableBuilder(
+    column: $table.taskId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get field => $composableBuilder(
+    column: $table.field,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get resolution => $composableBuilder(
+    column: $table.resolution,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get seenAt => $composableBuilder(
+    column: $table.seenAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SyncConflictsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SyncConflictsTable> {
+  $$SyncConflictsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get workOrderId => $composableBuilder(
+    column: $table.workOrderId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get taskId =>
+      $composableBuilder(column: $table.taskId, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get field =>
+      $composableBuilder(column: $table.field, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get resolution => $composableBuilder(
+    column: $table.resolution,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get seenAt =>
+      $composableBuilder(column: $table.seenAt, builder: (column) => column);
+}
+
+class $$SyncConflictsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SyncConflictsTable,
+          SyncConflictEntry,
+          $$SyncConflictsTableFilterComposer,
+          $$SyncConflictsTableOrderingComposer,
+          $$SyncConflictsTableAnnotationComposer,
+          $$SyncConflictsTableCreateCompanionBuilder,
+          $$SyncConflictsTableUpdateCompanionBuilder,
+          (
+            SyncConflictEntry,
+            BaseReferences<
+              _$AppDatabase,
+              $SyncConflictsTable,
+              SyncConflictEntry
+            >,
+          ),
+          SyncConflictEntry,
+          PrefetchHooks Function()
+        > {
+  $$SyncConflictsTableTableManager(_$AppDatabase db, $SyncConflictsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncConflictsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncConflictsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncConflictsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> workOrderId = const Value.absent(),
+                Value<String?> taskId = const Value.absent(),
+                Value<String?> kind = const Value.absent(),
+                Value<String?> field = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> resolution = const Value.absent(),
+                Value<DateTime> seenAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncConflictsCompanion(
+                id: id,
+                workOrderId: workOrderId,
+                taskId: taskId,
+                kind: kind,
+                field: field,
+                status: status,
+                resolution: resolution,
+                seenAt: seenAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String workOrderId,
+                Value<String?> taskId = const Value.absent(),
+                Value<String?> kind = const Value.absent(),
+                Value<String?> field = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> resolution = const Value.absent(),
+                required DateTime seenAt,
+                Value<int> rowid = const Value.absent(),
+              }) => SyncConflictsCompanion.insert(
+                id: id,
+                workOrderId: workOrderId,
+                taskId: taskId,
+                kind: kind,
+                field: field,
+                status: status,
+                resolution: resolution,
+                seenAt: seenAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SyncConflictsTable, SyncConflictEntry>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SyncConflictsTable,
+                    SyncConflictEntry
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SyncConflictsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SyncConflictsTable,
+      SyncConflictEntry,
+      $$SyncConflictsTableFilterComposer,
+      $$SyncConflictsTableOrderingComposer,
+      $$SyncConflictsTableAnnotationComposer,
+      $$SyncConflictsTableCreateCompanionBuilder,
+      $$SyncConflictsTableUpdateCompanionBuilder,
+      (
+        SyncConflictEntry,
+        BaseReferences<_$AppDatabase, $SyncConflictsTable, SyncConflictEntry>,
+      ),
+      SyncConflictEntry,
       PrefetchHooks Function()
     >;
 
@@ -16952,4 +17887,6 @@ class $AppDatabaseManager {
       $$WorkRequestsTableTableManager(_db, _db.workRequests);
   $$PendingOperationsTableTableManager get pendingOperations =>
       $$PendingOperationsTableTableManager(_db, _db.pendingOperations);
+  $$SyncConflictsTableTableManager get syncConflicts =>
+      $$SyncConflictsTableTableManager(_db, _db.syncConflicts);
 }

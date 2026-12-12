@@ -82,18 +82,48 @@ public abstract class SyncTestSupport extends StockTestSupport {
 
     protected ResultActions mobileLabor(User technician, UUID workOrderId, UUID id, Instant start, Instant end)
             throws Exception {
+        return mobileLabor(technician, workOrderId, id, start, end, null);
+    }
+
+    /** Temps rejoué par le mobile ; {@code occurredAt} = heure de la saisie sur le téléphone (corrigée). */
+    protected ResultActions mobileLabor(User technician, UUID workOrderId, UUID id, Instant start, Instant end,
+            Instant occurredAt) throws Exception {
+        Map<String, Object> body = new HashMap<>(Map.of("id", id, "startedAt", start, "finishedAt", end));
+        if (occurredAt != null) {
+            body.put("occurredAt", occurredAt);
+        }
         return mvc.perform(post("/api/work-orders/" + workOrderId + "/labor")
                 .header("Authorization", bearer(technician)).header("X-Client", "mobile")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(toJson(Map.of("id", id, "startedAt", start, "finishedAt", end))));
+                .contentType(MediaType.APPLICATION_JSON).content(toJson(body)));
     }
 
     protected ResultActions mobilePhoto(User technician, UUID workOrderId, UUID id, byte[] content) throws Exception {
-        return mvc.perform(multipart("/api/work-orders/" + workOrderId + "/attachments")
+        return mobilePhoto(technician, workOrderId, id, content, null);
+    }
+
+    protected ResultActions mobilePhoto(User technician, UUID workOrderId, UUID id, byte[] content, Instant occurredAt)
+            throws Exception {
+        var request = multipart("/api/work-orders/" + workOrderId + "/attachments")
                 .file(new MockMultipartFile("file", "photo.png", "image/png", content))
                 .param("kind", "PHOTO_AFTER")
-                .param("id", id.toString())
-                .header("Authorization", bearer(technician)).header("X-Client", "mobile"));
+                .param("id", id.toString());
+        if (occurredAt != null) {
+            request.param("occurredAt", occurredAt.toString());
+        }
+        return mvc.perform(request.header("Authorization", bearer(technician)).header("X-Client", "mobile"));
+    }
+
+    /** Sortie de pièce rejouée par le mobile. */
+    protected ResultActions mobileIssue(User technician, UUID workOrderId, UUID id, UUID partId, String quantity,
+            Instant occurredAt) throws Exception {
+        Map<String, Object> body = new HashMap<>();
+        body.put("id", id);
+        body.put("partId", partId);
+        body.put("quantity", new java.math.BigDecimal(quantity));
+        body.put("occurredAt", occurredAt);
+        return mvc.perform(post("/api/work-orders/" + workOrderId + "/parts/issues")
+                .header("Authorization", bearer(technician)).header("X-Client", "mobile")
+                .contentType(MediaType.APPLICATION_JSON).content(toJson(body)));
     }
 
     protected JsonNode conflicts(User manager, UUID workOrderId) throws Exception {
