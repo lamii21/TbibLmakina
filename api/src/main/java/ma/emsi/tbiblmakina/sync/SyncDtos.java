@@ -78,7 +78,46 @@ public final class SyncDtos {
             Instant resolvedAt,
             String resolutionComment,
             Instant createdAt,
-            long version) {
+            long version,
+            /** Statut actuel de l'OT. */
+            WorkOrderStatus workOrderStatus,
+            /** Valeur actuelle du champ (FIELD, LATE_UPDATE) : elle a pu changer depuis le conflit. */
+            String currentValue,
+            /** Étape de gamme concernée (conflit sur une étape). */
+            TaskRef task,
+            /** Élément ajouté (LATE_ADDITION). */
+            AdditionSubject subject,
+            /**
+             * CANCELLED_WORK ouvert : ajouts tardifs ouverts du même OT nés de l'annulation, tranchés « appliquer »
+             * avec lui s'il est tranché « appliquer » (ADR 0015).
+             */
+            int linkedAdditions) {
+    }
+
+    public record TaskRef(String label, String type, String unit, java.math.BigDecimal minValue,
+            java.math.BigDecimal maxValue) {
+    }
+
+    /**
+     * Élément d'un ajout tardif : temps ({@code LABOR}), photo ({@code ATTACHMENT}) ou mouvement de pièce
+     * ({@code STOCK_MOVEMENT}). {@code removedAt} : retrait du technicien, si c'est la cause.
+     */
+    public record AdditionSubject(
+            String entity,
+            UUID id,
+            Instant startedAt,
+            Instant finishedAt,
+            Long minutes,
+            String attachmentKind,
+            String fileName,
+            String movementType,
+            java.math.BigDecimal quantity,
+            String partReference,
+            String partName,
+            String unit,
+            Instant removedAt,
+            /** L'élément a été retiré (« garder le bureau » sur un temps ou une photo). */
+            boolean discarded) {
     }
 
     public record ResolveRequest(@NotNull ConflictResolution resolution, @Size(max = 2000) String comment,
