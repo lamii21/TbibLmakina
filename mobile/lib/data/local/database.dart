@@ -1,5 +1,7 @@
 import 'package:drift/drift.dart';
 
+import 'database.steps.dart';
+
 part 'database.g.dart';
 
 // Base locale du technicien (EF-43, ADR 0014). L'interface ne lit et n'écrit que ces tables ; seule la
@@ -159,6 +161,29 @@ class WorkOrders extends Table {
   IntColumn get tasksDone => integer().withDefault(const Constant(0))();
   IntColumn get serverVersion => integer().nullable()();
   DateTimeColumn get serverUpdatedAt => dateTime().nullable()();
+  /// Technicien retiré de l'OT (flux de synchro) alors que des saisies restent à envoyer : l'OT est gardé,
+  /// avec le bandeau « retiré de cet OT », jusqu'à ce que la file soit vide pour lui.
+  DateTimeColumn get removedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Conflits de synchronisation du technicien (ADR 0015) : saisie gardée par le serveur, en attente de la
+/// décision du responsable (OPEN) ou tranchée (RESOLVED).
+@DataClassName('SyncConflictEntry')
+class SyncConflicts extends Table {
+  TextColumn get id => text()();
+  TextColumn get workOrderId => text()();
+  TextColumn get taskId => text().nullable()();
+  /// FIELD, LATE_UPDATE, STATUS_ROLLBACK, CANCELLED_WORK, LATE_ADDITION ; null tant que seul l'en-tête
+  /// `X-Sync-Conflict` est connu.
+  TextColumn get kind => text().nullable()();
+  TextColumn get field => text().nullable()();
+  TextColumn get status => text().withDefault(const Constant('OPEN'))();
+  /// KEEP_SERVER ou TAKE_MOBILE.
+  TextColumn get resolution => text().nullable()();
+  DateTimeColumn get seenAt => dateTime()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -325,8 +350,13 @@ class PendingOperations extends Table {
   TextColumn get type => text()();
   TextColumn get entityType => text()();
   TextColumn get entityId => text()();
-  /// Groupe de blocage : `work-order:<id>`, `part:<id>`, `meter:<id>`…
+  /// Groupe de blocage : `work-order:<id>`, `part:<id>`, `meter:<id>`… Une opération refusée bloque les
+  /// suivantes de son groupe, pas les autres.
   TextColumn get groupId => text()();
+  /// Groupe d'envoi (phase 7, ADR 0015) : ses opérations partent dans l'ordre de [seq], une à la fois ; des
+  /// groupes différents partent en parallèle. Toutes les opérations d'un OT (pièces comprises) partagent
+  /// `work-order:<id>`. Null = [groupId] (opérations antérieures à la phase 7).
+  TextColumn get sendGroup => text().nullable()();
   IntColumn get baseVersion => integer().nullable()();
   TextColumn get payload => text()();
   DateTimeColumn get createdAt => dateTime()();
@@ -358,13 +388,26 @@ class PendingOperations extends Table {
     StockMovements,
     WorkRequests,
     PendingOperations,
+    SyncConflicts,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: stepByStep(
+      // v2 (phase 7b, ADR 0015) : groupe d'envoi, OT retiré, conflits de synchronisation.
+      from1To2: (m, schema) async {
+        await m.addColumn(schema.pendingOperations, schema.pendingOperations.sendGroup);
+        await m.addColumn(schema.workOrders, schema.workOrders.removedAt);
+        await m.createTable(schema.syncConflicts);
+      },
+    ),
+  );
 
   /// Tables du cache de lecture, vidées quand un autre technicien prend le téléphone sans opération en
   /// attente (ADR 0014 §4). Jamais [pendingOperations] ni les saisies locales en attente.
@@ -386,6 +429,7 @@ class AppDatabase extends _$AppDatabase {
     workOrderPartLines,
     stockMovements,
     workRequests,
+    syncConflicts,
   ];
 
   Future<String?> readState(String key) async {
@@ -417,4 +461,6 @@ class SyncKeys {
   static const clockOffsetMs = 'clock_offset_ms';
   static const transitionsContract = 'work_order_transitions';
   static const pushToken = 'push_token';
+  /// Curseur du flux `GET /api/sync/changes` (ADR 0015) ; absent = prochain téléchargement complet.
+  static const changesCursor = 'changes_cursor';
 }

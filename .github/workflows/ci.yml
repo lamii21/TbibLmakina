@@ -169,6 +169,12 @@ jobs:
           dart run build_runner build --delete-conflicting-outputs
           flutter gen-l10n
           git diff --exit-code -- lib/data/local/database.g.dart lib/l10n/gen
+      # Schémas de la base locale figés par version (migrations testées, ADR 0015) : à régénérer avec le schéma.
+      - name: Schémas drift à jour
+        run: |
+          dart run drift_dev make-migrations
+          git diff --exit-code -- drift_schemas lib/data/local/database.steps.dart test/drift
+          test -z "$(git status --porcelain -- drift_schemas test/drift)"
       - run: flutter analyze
       # Les tests de l'hôte chargent SQLCipher (hook de package:sqlite3) : le chiffrement de la base est testé ici.
       - run: flutter test --coverage --file-reporter json:test-results.json
