@@ -137,7 +137,14 @@ void main() {
       expect(upload.query['kind'], 'PHOTO_AFTER');
       final transition = client.fake.calls('POST', '/work-orders/wo1/transitions').single.json;
       expect(transition['to'], 'DONE');
-      expect(transition['version'], 6, reason: 'version returned by the report, not the stale base version');
+      // Phase 7 (ADR 0015) : la version de base est celle lue AVANT la saisie, gelée dans la file, même si le
+      // rapport a fait avancer la version entre-temps ; le serveur s'en sert pour détecter un retour en arrière.
+      expect(transition['baseVersion'], 5, reason: 'base frozen at enqueue, not the version returned by the report');
+      expect(transition['version'], 5);
+      expect(transition['operationId'], isNotEmpty);
+      expect(transition['occurredAt'], isNotNull);
+      expect(put['base'], {'symptomCodeId': null, 'causeCodeId': null, 'remedyCodeId': null, 'actionReport': null},
+          reason: 'report values read before the offline input');
       expect(transition['machineRestartedAt'], '2026-12-08T12:27:00.000Z');
 
       final left = await queue.ordered();
@@ -166,7 +173,9 @@ void main() {
       final second = await replay();
 
       expect(second.failed, 0);
-      expect(client.fake.calls('POST', '/work-orders/wo1/transitions').single.json['version'], 6);
+      expect(client.fake.calls('POST', '/work-orders/wo1/transitions').single.json['baseVersion'], 5,
+          reason: 'the frozen base survives the cut and the acknowledged report version (ADR 0015)');
+      expect((await db.select(db.workOrders).getSingle()).serverVersion, 7);
       expect(await queue.count(), 0);
     });
   });
@@ -252,8 +261,8 @@ void main() {
 
       expect((await replay()).sent, 5);
       expect(client.fake.calls('POST', '/work-orders/wo1/attachments').single.query['kind'], 'LOTO_PROOF');
-      expect(client.fake.calls('POST', '/work-orders/wo1/transitions').single.json['version'], 6,
-          reason: 'completing the lockout changes the work order version');
+      expect(client.fake.calls('POST', '/work-orders/wo1/transitions').single.json['baseVersion'], 5,
+          reason: 'base read before the offline start, even though completing the lockout changed the version');
     });
   });
 
@@ -296,10 +305,23 @@ void main() {
 
       expect((await replay()).failed, 0);
       final puts = client.fake.calls('PUT', '/work-orders/wo1/tasks/*');
-      expect(puts[0].json, {'checked': true, 'measuredValue': null, 'comment': null, 'version': 1});
+      expect(puts[0].json, {
+        'checked': true,
+        'measuredValue': null,
+        'comment': null,
+        'version': 1,
+        'base': {'checked': false, 'measuredValue': null, 'comment': null},
+        'operationId': isNotEmpty,
+      });
       expect(puts[1].json['measuredValue'], 240);
-      expect(puts[2].json, {'checked': null, 'measuredValue': 180, 'comment': 'Après réglage', 'version': 3},
-          reason: 'second PUT on t2 uses the version returned by the first');
+      expect(puts[2].json, {
+        'checked': null,
+        'measuredValue': 180,
+        'comment': 'Après réglage',
+        'version': 3,
+        'base': {'checked': null, 'measuredValue': 240, 'comment': null},
+        'operationId': isNotEmpty,
+      }, reason: 'second input on t2: its base is the value of the first one (sent before it)');
     });
 
     test('the routine is filled only while the work is in progress', () async {

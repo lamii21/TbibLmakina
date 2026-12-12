@@ -58,15 +58,17 @@ void main() {
     }
 
     await add('A', 'g1');
+    await add('A', 'g1');
     await add('A', 'g2');
     final report = await OperationReplayer(queue, {'A': handler}).replay(context());
 
     expect(report.stoppedOffline, isTrue);
-    expect(calls, 1, reason: 'nothing else is attempted while offline');
+    // Les groupes d'envoi g1 et g2 partent en parallèle : chacun tente sa première opération, puis plus rien.
+    expect(calls, 2, reason: 'nothing else is attempted while offline');
     final ops = await queue.ordered();
-    expect(ops, hasLength(2));
-    expect(ops.first.attempts, 1);
-    expect(ops.first.state, OperationState.pending);
+    expect(ops, hasLength(3));
+    expect(ops.map((o) => o.attempts), [1, 0, 1]);
+    expect(ops.every((o) => o.state == OperationState.pending), isTrue);
   });
 
   test('an expired session stops the replay without touching the queue', () async {

@@ -118,7 +118,9 @@ class AuthRepository {
     for (final table in _db.readCacheTables) {
       await _db.delete(table).go();
     }
-    for (final key in [SyncKeys.lastSyncAt, SyncKeys.lastSyncError, SyncKeys.transitionsContract]) {
+    // Le curseur du flux appartient au technicien précédent : le nouveau repart d'un téléchargement complet.
+    for (final key in [SyncKeys.lastSyncAt, SyncKeys.lastSyncError, SyncKeys.transitionsContract,
+        SyncKeys.changesCursor]) {
       await _db.writeState(key, null);
     }
   });

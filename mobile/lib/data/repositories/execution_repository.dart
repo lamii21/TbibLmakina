@@ -158,8 +158,10 @@ class ExecutionRepository {
       status: Value(to),
       downtimeEnd: restart == null ? const Value.absent() : Value(_skew.correct(restart)),
     ));
+    // Version lue avant la saisie, gelée dans la file (ADR 0015) ; heure réelle de la transition.
     await _enqueue(OperationType.workOrderTransition, workOrderId, {
       'to': to,
+      'occurredAt': _phoneNow().toIso8601String(),
       if (restart != null) 'machineRestartedAt': restart.toIso8601String(),
     }, baseVersion: wo.serverVersion);
   });
@@ -182,11 +184,19 @@ class ExecutionRepository {
       remedyCodeId: Value(remedyCodeId),
       actionReport: Value(text),
     ));
+    // `base` : valeurs lues AVANT cette saisie (ligne locale), gelées dans la file. Après une saisie
+    // précédente non encore envoyée, c'est sa valeur : la file part dans l'ordre, le serveur l'aura reçue.
     await _enqueue(OperationType.workOrderReport, workOrderId, {
       'symptomCodeId': symptomCodeId,
       'causeCodeId': causeCodeId,
       'remedyCodeId': remedyCodeId,
       'actionReport': text,
+      'base': {
+        'symptomCodeId': wo.symptomCodeId,
+        'causeCodeId': wo.causeCodeId,
+        'remedyCodeId': wo.remedyCodeId,
+        'actionReport': wo.actionReport,
+      },
     }, baseVersion: wo.serverVersion);
     return true;
   });
@@ -262,6 +272,8 @@ class ExecutionRepository {
       'startedAt': entry.startedAt.toIso8601String(),
       'finishedAt': finished.toIso8601String(),
       'notes': entry.notes,
+      // Heure de la saisie : un technicien retiré de l'OT depuis voit encore accepter ce temps (ADR 0015).
+      'occurredAt': _phoneNow().toIso8601String(),
     }, entityType: 'Labor', entityId: entry.id);
   }
 
@@ -338,6 +350,7 @@ class ExecutionRepository {
       'path': file.path,
       'fileName': attachment.fileName,
       'contentType': contentType,
+      'occurredAt': attachment.createdAt.toIso8601String(),
     }, entityType: 'Attachment', entityId: id);
     return attachment;
   });
@@ -375,8 +388,16 @@ class ExecutionRepository {
   Future<void> _updateTask(WorkOrderTask task, WorkOrderTasksCompanion changes, Map<String, dynamic> body) async {
     await (_db.update(_db.workOrderTasks)..where((t) => t.id.equals(task.id))).write(changes);
     await _refreshTaskProgress(task.workOrderId);
-    await _enqueue(OperationType.taskUpdate, task.workOrderId, {'taskId': task.id, ...body},
-        entityType: 'WorkOrderTask', entityId: task.id, baseVersion: task.serverVersion);
+    // `base` : état de l'étape lu avant la saisie (fusion champ par champ, ADR 0015).
+    await _enqueue(OperationType.taskUpdate, task.workOrderId, {
+      'taskId': task.id,
+      ...body,
+      'base': {
+        'checked': task.type == 'CHECK' ? task.done : null,
+        'measuredValue': task.measuredValue,
+        'comment': task.comment,
+      },
+    }, entityType: 'WorkOrderTask', entityId: task.id, baseVersion: task.serverVersion);
   }
 
   /// Photo d'une étape PHOTO : l'étape est faite dès la photo prise.
@@ -458,6 +479,8 @@ class ExecutionRepository {
       entityType: 'StockMovement',
       entityId: id,
       groupId: OperationGroup.part(partId),
+      // Envoyée dans l'ordre avec les autres saisies de l'OT (avant Terminé), bloquée seulement avec sa pièce.
+      sendGroup: OperationGroup.workOrder(workOrderId),
       payload: {
         'id': id,
         'workOrderId': workOrderId,

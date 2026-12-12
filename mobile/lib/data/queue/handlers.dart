@@ -67,23 +67,46 @@ Future<void> storeWorkOrderVersion(ReplayContext ctx, String id, Map<String, dyn
       .write(WorkOrdersCompanion(serverVersion: Value(version)));
 }
 
+/// Conflits signalés par le serveur (en-tête `X-Sync-Conflict`, ADR 0015) : la saisie est acceptée (2xx) et
+/// gardée, la décision revient au responsable. Gardés en local jusqu'au flux de synchro, qui les complète.
+Future<void> recordConflicts(ReplayContext ctx, String workOrderId, Response<dynamic> response,
+    {String? taskId}) async {
+  for (final value in response.headers['x-sync-conflict'] ?? const <String>[]) {
+    for (final id in value.split(',').map((v) => v.trim()).where((v) => v.isNotEmpty)) {
+      await ctx.db.into(ctx.db.syncConflicts).insert(
+        SyncConflictsCompanion.insert(id: id, workOrderId: workOrderId, taskId: Value(taskId),
+            seenAt: DateTime.now().toUtc()),
+        mode: InsertMode.insertOrIgnore,
+      );
+    }
+  }
+}
+
 Future<Map<String, dynamic>> _workOrderDetail(ReplayContext ctx, String id) =>
     ctx.api.get<Map<String, dynamic>>('/work-orders/$id');
 
 // ---- OT : statut, rapport, temps ----
 
-/// `POST /work-orders/{id}/transitions`. Un 409 `INVALID_TRANSITION` dont le statut serveur (`from`) est
-/// déjà la cible veut dire que le premier envoi est passé : succès.
+/// `POST /work-orders/{id}/transitions` en mode synchro (ADR 0015) : `baseVersion` est la version lue AVANT
+/// la saisie, gelée dans la file ([PendingOperation.baseVersion]) et jamais relue après un téléchargement ou
+/// un rejeu ; le serveur y voit un retour en arrière décidé au bureau depuis (conflit). `occurredAt` est
+/// l'heure de la saisie, corrigée de l'écart d'horloge. Un 409 `INVALID_TRANSITION` dont le statut serveur
+/// (`from`) est déjà la cible veut dire que le premier envoi est passé : succès.
 Future<void> transitionHandler(PendingOperation op, Map<String, dynamic> p, ReplayContext ctx) async {
   final id = p['workOrderId'] as String;
   final to = p['to'] as String;
   try {
+    final base = op.baseVersion;
     final response = await ctx.api.post<Map<String, dynamic>>('/work-orders/$id/transitions', data: {
       'to': to,
-      'version': await workOrderVersion(op, ctx, id),
+      'version': base ?? await workOrderVersion(op, ctx, id),
+      'baseVersion': ?base,
+      'occurredAt': ctx.phoneTime(p['occurredAt']),
+      'operationId': op.id,
       'machineRestartedAt': ctx.phoneTime(p['machineRestartedAt']),
     });
     await storeWorkOrderVersion(ctx, id, response.data);
+    await recordConflicts(ctx, id, response);
   } on ApiError catch (e) {
     if (e.code != 'INVALID_TRANSITION' || e.details['from'] != to) rethrow;
     await storeWorkOrderVersion(ctx, id, await _workOrderDetail(ctx, id));
@@ -100,10 +123,17 @@ Future<void> reportHandler(PendingOperation op, Map<String, dynamic> p, ReplayCo
     'remedyCodeId': p['remedyCodeId'],
     'actionReport': p['actionReport'],
   };
+  // Valeurs lues avant la saisie (gelées dans la file) : fusion champ par champ côté serveur (ADR 0015).
+  final base = p['base'];
   try {
-    final response = await ctx.api.put<Map<String, dynamic>>('/work-orders/$id/report',
-        data: {...report, 'version': await workOrderVersion(op, ctx, id)});
+    final response = await ctx.api.put<Map<String, dynamic>>('/work-orders/$id/report', data: {
+      ...report,
+      'version': await workOrderVersion(op, ctx, id),
+      if (base is Map) 'base': base,
+      if (base is Map) 'operationId': op.id,
+    });
     await storeWorkOrderVersion(ctx, id, response.data);
+    await recordConflicts(ctx, id, response);
   } on ApiError catch (e) {
     if (e.code != _concurrentModification) rethrow;
     final detail = await _workOrderDetail(ctx, id);
@@ -133,8 +163,10 @@ Future<void> laborHandler(PendingOperation op, Map<String, dynamic> p, ReplayCon
     'startedAt': ctx.phoneTime(p['startedAt']),
     'finishedAt': ctx.phoneTime(p['finishedAt']),
     'notes': p['notes'],
+    'occurredAt': ctx.phoneTime(p['occurredAt']),
   });
   await storeWorkOrderVersion(ctx, id, response.data);
+  await recordConflicts(ctx, id, response);
   await (ctx.db.update(ctx.db.laborEntries)..where((t) => t.id.equals(p['id'] as String)))
       .write(const LaborEntriesCompanion(pending: Value(false)));
 }
@@ -165,8 +197,9 @@ Future<void> markUploaded(ReplayContext ctx, String attachmentId, String? path) 
 
 /// Photo avant / après, signature ou preuve de consignation : `id` client, un renvoi répond 200.
 Future<void> attachmentHandler(PendingOperation op, Map<String, dynamic> p, ReplayContext ctx) async {
-  await ctx.api.upload<Map<String, dynamic>>('/work-orders/${p['workOrderId']}/attachments', fileForm(p),
-      query: {'kind': p['kind'], 'id': p['id']});
+  final response = await ctx.api.upload<Map<String, dynamic>>('/work-orders/${p['workOrderId']}/attachments',
+      fileForm(p), query: {'kind': p['kind'], 'id': p['id'], 'occurredAt': ?ctx.phoneTime(p['occurredAt'])});
+  await recordConflicts(ctx, p['workOrderId'] as String, response);
   await markUploaded(ctx, p['id'] as String, p['path'] as String?);
 }
 
@@ -200,10 +233,16 @@ Future<void> taskUpdateHandler(PendingOperation op, Map<String, dynamic> p, Repl
   final workOrderId = p['workOrderId'] as String;
   final taskId = p['taskId'] as String;
   final body = {'checked': p['checked'], 'measuredValue': p['measuredValue'], 'comment': p['comment']};
+  final base = p['base'];
   try {
-    final response = await ctx.api.put<Map<String, dynamic>>('/work-orders/$workOrderId/tasks/$taskId',
-        data: {...body, 'version': await _taskVersion(op, ctx, workOrderId, taskId)});
+    final response = await ctx.api.put<Map<String, dynamic>>('/work-orders/$workOrderId/tasks/$taskId', data: {
+      ...body,
+      'version': await _taskVersion(op, ctx, workOrderId, taskId),
+      if (base is Map) 'base': base,
+      if (base is Map) 'operationId': op.id,
+    });
     await _storeTaskVersion(ctx, taskId, response.data);
+    await recordConflicts(ctx, workOrderId, response, taskId: taskId);
   } on ApiError catch (e) {
     if (e.code != _concurrentModification) rethrow;
     final task = await _fetchTask(ctx, workOrderId, taskId);
@@ -253,6 +292,7 @@ OperationHandler stockMovementHandler(String kind) => (op, p, ctx) async {
     'quantity': p['quantity'],
     'occurredAt': ctx.phoneTime(p['occurredAt']),
   });
+  await recordConflicts(ctx, p['workOrderId'] as String, response);
   await (ctx.db.update(ctx.db.stockMovements)..where((t) => t.id.equals(p['id'] as String)))
       .write(const StockMovementsCompanion(pending: Value(false)));
   final part = asMap(response.data?['part']);
