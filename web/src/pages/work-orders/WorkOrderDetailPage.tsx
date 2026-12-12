@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { workOrdersApi } from '@/lib/endpoints'
 import { errorMessage } from '@/lib/errors'
 import { WORK_ORDER_STATUSES, type WorkOrderDetail, type WorkOrderStatus } from '@/lib/types'
+import { SyncConflictsBanner } from '@/pages/sync-conflicts/SyncConflictsBanner'
 import { HistoryTab } from './tabs/HistoryTab'
 import { LaborTab } from './tabs/LaborTab'
 import { LockoutTab } from './tabs/LockoutTab'
@@ -96,6 +97,8 @@ export function WorkOrderDetailPage() {
           </Button>
         ))}
       />
+
+      <SyncConflictsBanner workOrderId={order.id} />
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList aria-label={t('workOrders.tabs.label')}>

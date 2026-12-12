@@ -8,6 +8,7 @@ import { PageLoading } from '@/components/PageLoading'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { AlertsBadge } from './AlertsBadge'
+import { SyncConflictsBadge } from './SyncConflictsBadge'
 import { NotificationBell } from './NotificationBell'
 import { Sidebar } from './Sidebar'
 
@@ -44,6 +45,7 @@ export function AppLayout() {
           </Button>
           <div className="flex-1" />
           <AlertsBadge />
+          <SyncConflictsBadge />
           <NotificationBell />
           <LanguageSwitcher />
           {user && (

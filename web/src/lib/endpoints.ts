@@ -36,6 +36,9 @@ import type {
   PurchaseRequestStatus,
   ReorderPoint,
   StockAlert,
+  SyncConflict,
+  SyncConflictResolution,
+  SyncConflictStatus,
   StockMovement,
   StockValuation,
   WorkOrderParts,
@@ -769,4 +772,26 @@ export const workOrderPartsApi = {
     apiFetch<MovementResult>(`/api/work-orders/${workOrderId}/parts/issues`, { method: 'POST', json: payload }),
   giveBack: (workOrderId: string, payload: WorkOrderMovementPayload) =>
     apiFetch<MovementResult>(`/api/work-orders/${workOrderId}/parts/returns`, { method: 'POST', json: payload }),
+}
+
+// --- Conflits de synchronisation (phase 7, ADR 0015) ---
+
+export interface SyncConflictSearch {
+  status?: SyncConflictStatus
+  workOrderId?: string
+  page?: number
+  size?: number
+}
+
+export const syncConflictsApi = {
+  search: (params: SyncConflictSearch) =>
+    apiFetch<PageResponse<SyncConflict>>('/api/sync-conflicts', { query: { ...params } }),
+  /** Nombre de conflits ouverts du site (pastille, bandeau de l'OT). */
+  openCount: (workOrderId?: string) =>
+    apiFetch<PageResponse<SyncConflict>>('/api/sync-conflicts', {
+      query: { status: 'OPEN', workOrderId, size: 1 },
+    }).then((page) => page.totalElements),
+  get: (id: string) => apiFetch<SyncConflict>(`/api/sync-conflicts/${id}`),
+  resolve: (id: string, payload: { resolution: SyncConflictResolution; comment: string | null; version: number }) =>
+    apiFetch<SyncConflict>(`/api/sync-conflicts/${id}/resolve`, { method: 'POST', json: payload }),
 }

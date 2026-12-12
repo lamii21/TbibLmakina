@@ -100,6 +100,23 @@ La phase 7 est découpée en 7a (API, cette ADR) et 7b (mobile et page web des c
 - `GET /api/sync-conflicts`, `GET /api/sync-conflicts/{id}` et `POST /api/sync-conflicts/{id}/resolve` (`KEEP_SERVER` ou `TAKE_MOBILE`, avec `version`) sont réservés à `WORK_ORDER_VALIDATE`, et filtrés sur le site du responsable (404 en dehors). Aucune nouvelle permission.
 - « Appliquer le mobile » repasse par les règles métier. Une précondition non remplie (rapport incomplet…) refuse la décision, et le conflit reste ouvert. Un conflit déjà tranché renvoie 409 `CONFLICT_ALREADY_RESOLVED`.
 
+### 7 bis. Page web des conflits (7b-2), décisions validées le 2026-12-12
+
+- **Lecture** : la réponse ajoute, sans rien retirer :
+  - `workOrderStatus`, le statut actuel de l'OT ;
+  - `currentValue`, la valeur actuelle du champ, qui a pu changer depuis le conflit ;
+  - `task` (`label`, `type`, `unit`), pour un conflit sur une étape de gamme ;
+  - `subject`, pour un ajout tardif : temps (début, fin, minutes), photo (type, nom du fichier), mouvement (référence, désignation, quantité, sortie ou retour), `removedAt` et `discarded` ;
+  - `linkedAdditions`, pour une annulation encore ouverte (voir plus bas).
+- **Commentaire** : il est obligatoire **seulement** pour « Appliquer la saisie du technicien » sur une transition refusée (`STATUS_ROLLBACK`, `CANCELLED_WORK`), car il entre dans l'historique de l'OT, comme une réouverture. Sans commentaire, la réponse est 422 `TRANSITION_PRECONDITION_FAILED` avec `reason = COMMENT_REQUIRED`. Ailleurs, le commentaire reste facultatif.
+- **OT clôturé** (`LATE_UPDATE`) : « Appliquer » reste autorisé. La page avertit que le rapport d'un OT clôturé sera modifié, et la décision est auditée.
+- **Ajouts liés à une annulation** :
+  - si un `CANCELLED_WORK` est tranché « Appliquer la saisie du technicien », l'OT est réactivé. Les `LATE_ADDITION` ouverts du même OT nés de l'annulation (`serverValue = CANCELLED`) sont alors tranchés « Appliquer » **dans la même transaction**, avec le commentaire « Suite à la réactivation de l'OT » et un audit chacun (`linkedTo` = le conflit d'annulation) ;
+  - les ajouts d'un technicien retiré (`REMOVED_FROM_WORK_ORDER`) ne sont pas concernés ;
+  - le panneau de l'annulation annonce cette conséquence sous le bouton (« et conserve les N ajouts liés ») ;
+  - si l'annulation est tranchée « Garder la version du bureau », les ajouts liés restent ouverts, pour une décision au cas par cas.
+- Tests : `SyncConflictReadIT`.
+
 ### 8. Côté mobile (7b)
 
 - **Base gelée à la saisie** :

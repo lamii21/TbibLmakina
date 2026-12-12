@@ -51,6 +51,10 @@ describe('notificationTarget', () => {
     expect(notificationTarget(base, false)).toBe('/work-requests?open=wr1')
     expect(notificationTarget({ ...base, type: 'WORK_REQUEST_REJECTED' }, true)).toBe('/portal')
   })
+  it('ouvre le conflit de synchronisation dans la page des conflits (phase 7)', () => {
+    expect(notificationTarget({ ...base, type: 'SYNC_CONFLICT', entityType: 'SyncConflict', entityId: 'sc1' }, false))
+      .toBe('/sync-conflicts?open=sc1')
+  })
   it("ouvre la fiche de l'OT affecté", () => {
     expect(notificationTarget({ ...base, type: 'WORK_ORDER_ASSIGNED', entityType: 'WorkOrder', entityId: 'wo1' }, false))
       .toBe('/work-orders/wo1')

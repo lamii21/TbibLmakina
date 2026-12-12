@@ -27,6 +27,7 @@ const EquipmentDetailPage = lazyPage(() => import('@/pages/equipment/EquipmentDe
 const EquipmentFormPage = lazyPage(() => import('@/pages/equipment/EquipmentFormPage'), 'EquipmentFormPage')
 const EquipmentListPage = lazyPage(() => import('@/pages/equipment/EquipmentListPage'), 'EquipmentListPage')
 const AlertsPage = lazyPage(() => import('@/pages/alerts/AlertsPage'), 'AlertsPage')
+const SyncConflictsPage = lazyPage(() => import('@/pages/sync-conflicts/SyncConflictsPage'), 'SyncConflictsPage')
 const PartDetailPage = lazyPage(() => import('@/pages/stock/PartDetailPage'), 'PartDetailPage')
 const PartsPage = lazyPage(() => import('@/pages/stock/PartsPage'), 'PartsPage')
 const PurchaseRequestsPage = lazyPage(() => import('@/pages/stock/PurchaseRequestsPage'), 'PurchaseRequestsPage')
@@ -88,6 +89,7 @@ export function App() {
           <Route path="preventive/:id" element={guard('PREVENTIVE_READ', <PlanDetailPage />)} />
           <Route path="preventive/:id/edit" element={guard('PREVENTIVE_WRITE', <PlanFormPage />)} />
           <Route path="alerts" element={guard('WORK_REQUEST_READ_ALL', <AlertsPage />)} />
+          <Route path="sync-conflicts" element={guard('WORK_ORDER_VALIDATE', <SyncConflictsPage />)} />
           <Route path="stock" element={guard('STOCK_READ', <PartsPage />)} />
           <Route path="stock/parts/:id" element={guard('STOCK_READ', <PartDetailPage />)} />
           <Route path="stock/receipts" element={guard('STOCK_WRITE', <ReceiptPage />)} />

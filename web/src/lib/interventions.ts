@@ -105,6 +105,7 @@ export function notificationTarget(notification: AppNotification, operatorPortal
   if (notification.entityType === 'WorkOrder') return `/work-orders/${notification.entityId}`
   if (notification.entityType === 'Alert') return `/alerts?open=${notification.entityId}`
   if (notification.entityType === 'Part') return `/stock/parts/${notification.entityId}`
+  if (notification.entityType === 'SyncConflict') return `/sync-conflicts?open=${notification.entityId}`
   if (operatorPortal) return '/portal'
   return `/work-requests?open=${notification.entityId}`
 }
