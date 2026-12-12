@@ -86,7 +86,7 @@ La phase 7 est découpée en 7a (API, cette ADR) et 7b (mobile et page web des c
   - ses ajouts venant du mobile (temps, photos, sorties et retours de pièces) sont acceptés comme `LATE_ADDITION` (valeur serveur `REMOVED_FROM_WORK_ORDER`), **seulement si** leur `occurredAt` (heure de la saisie, corrigée de l'écart d'horloge) est antérieur au retrait, c'est-à-dire au `changed_at` de la trace `WORK_ORDER_ASSIGNMENT` ;
   - un ajout daté après le retrait, ou sans heure, reste un 404 : le téléphone l'affiche « retiré de cet OT » ;
   - un temps sans `occurredAt` prend sa fin (`finishedAt`) comme heure ;
-  - « Garder le bureau » sur une pièce sortie ne l'efface pas : la sortie est un fait physique et le stock suit les mouvements (ADR 0013). Un retour en magasin la corrige si la pièce n'a pas servi.
+  - **Décision validée (2026-12-12)** : une sortie de pièce d'un technicien retiré est **conservée** même si le responsable choisit « Garder le bureau ». La sortie est un fait physique et le stock suit les mouvements (ADR 0013, le mobile n'envoie jamais une quantité). La correction passe par un **retour en magasin** sur l'OT si la pièce n'a pas servi. « Garder le bureau » ne fait que clore le conflit. Un temps ou une photo, eux, sont retirés (suppression logique).
 
 ### 7. Table `sync_conflicts` et décision du responsable
 
